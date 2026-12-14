@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, type LibrarySong } from '../../lib/api';
 import { Art, Pips } from '../../components/bits';
 import { Furigana } from '../../components/Furigana';
+import { AnkiExportButton } from '../../components/AnkiExportButton';
 import type { SongMapRow } from '../../../../shared/types';
 
 export function SongCard({
@@ -104,6 +105,7 @@ export function SongCard({
             ✕
           </button>
         )}
+        <AnkiExportButton songId={song.id} compact />
       </div>
     </div>
   );

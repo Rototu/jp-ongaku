@@ -9,9 +9,13 @@ import { DetailHostProvider } from "../lib/detailHost";
 import { Furigana } from "../components/Furigana";
 import { SongReadings } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
+import {
+  AnkiExportButton,
+  type AnkiExportButtonHandle,
+} from "../components/AnkiExportButton";
 import { clock } from "../components/bits";
 import { Stage } from "./Stage";
-import type { SongLine, VerseProgress } from "../../../shared/types";
+import type { VerseProgress } from "../../../shared/types";
 import { ROLE_CATEGORIES } from "../../../shared/roles";
 import { useSongWords } from "./song/useSongWords";
 import { ReadingEditor, ContextEditor, OffsetEditor } from "./song/editors";
@@ -86,6 +90,7 @@ export function SongView({
   const followPausedRef = useRef(false);
   const activeLineRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
+  const ankiRef = useRef<AnkiExportButtonHandle | null>(null);
 
   // The import message is a one-shot: it belongs to the page it opened, and
   // should not come back when the same song is opened again later.
@@ -465,6 +470,14 @@ export function SongView({
       run: () => onStudy(songId),
     },
     {
+      id: "anki-export",
+      label: "Export to Anki",
+      where: "Song",
+      run: () => {
+        ankiRef.current?.run();
+      },
+    },
+    {
       id: "song-stage",
       label: "Stage mode",
       hint: "⇧S",
@@ -771,11 +784,16 @@ export function SongView({
                 <span className="cap" style={{ color: "var(--sage-deep)" }}>
                   ⌘K for everything else
                 </span>
-                  <button className="study" onClick={() => onStudy(songId)}>
-                    Study this song ▸
-                  </button>
-                </div>
-              )
+                <AnkiExportButton
+                  ref={ankiRef}
+                  songId={songId}
+                  variant="forest"
+                />
+                <button className="study" onClick={() => onStudy(songId)}>
+                  Study this song ▸
+                </button>
+              </div>
+            )
             )}
           </div>
         </div>

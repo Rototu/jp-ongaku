@@ -37,6 +37,7 @@ import { LlmUnavailable, status as llmStatus } from "../llm/provider";
 import { annotateText, KNOWN_SCOPE } from "../nlp/annotate";
 import { tokenizeLine } from "../nlp/tokenize";
 import { ENROLL_THRESHOLD } from "../nlp/priority";
+import { exportSongToAnki } from "../anki/export";
 import type { AnalyzedToken } from "../nlp/tokenize";
 import type {
   AiChunk,
@@ -458,6 +459,13 @@ api.delete("/songs/:id", (c) => {
   const id = Number(c.req.param("id"));
   const res = getDb().prepare("DELETE FROM songs WHERE id = ?").run(id);
   return c.json({ deleted: res.changes > 0 });
+});
+
+api.post("/songs/:id/anki-export", async (c) => {
+  const id = Number(c.req.param("id"));
+  const outcome = await exportSongToAnki(id);
+  if (!outcome.ok) return c.json({ error: outcome.error }, outcome.status);
+  return c.json(outcome.result);
 });
 
 /**
