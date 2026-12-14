@@ -1,0 +1,217 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@600;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#f3f4ec;--canvas:#e7eade;--ink:#0b1710;--forest:#0b2e1c;--forest-2:#123c26;--forest-3:#2f5a41;--stage:#04150c;
+ --lime:#c8f24a;--lime-pale:#eefbc6;--leaf:#14b866;--mint-pale:#dff7e7;--coral:#ff6b5a;--coral-pale:#ffe3df;--amber:#ffb02e;--amber-pale:#fff3d6;
+ --muted:#4a5c50;--faint:#8a9a8f;--line:#dfe3d6;--sage:#9dbfa8;--on-forest:#e8f3e6;--gold:#ffd23f;--fever:#ff3d7f;
+ --disp:"Bricolage Grotesque",system-ui,sans-serif;--body:"Plus Jakarta Sans",system-ui,sans-serif;--mono:"JetBrains Mono",monospace;--jp:"Zen Maru Gothic","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+ruby{ruby-position:over;ruby-align:center}rt{text-align:center;ruby-align:center;letter-spacing:0;line-height:1}
+button{font-family:inherit;color:var(--ink);cursor:pointer}
+.wrap{display:flex;gap:22px;align-items:flex-start;flex-wrap:wrap}
+.device{width:428px;height:908px;border-radius:44px;border:8px solid #111;background:#111;overflow:hidden;flex:none;box-shadow:0 14px 40px rgba(0,0,0,.35);position:relative}
+.screen{width:412px;height:892px;display:flex;flex-direction:column;background:var(--paper);position:relative;overflow:hidden;font-family:var(--body);color:var(--ink)}
+.status{height:32px;flex:none;background:#0a0f0c;color:#e6e6e6;display:flex;justify-content:space-between;align-items:center;padding:0 22px;font:600 12px var(--body)}
+.chrome{height:56px;flex:none;background:#1b1f1d;display:flex;align-items:center;gap:10px;padding:0 12px}
+.url{flex:1;height:38px;border-radius:19px;background:#2c3230;color:#cfd6d2;font:500 13px var(--body);display:flex;align-items:center;padding:0 14px;gap:8px}
+.chrome i{color:#cfd6d2;font-style:normal;font-size:16px}
+.gesture{height:20px;flex:none;background:var(--canvas);display:grid;place-items:center}.gesture i{width:108px;height:4px;border-radius:4px;background:#222}
+.page{flex:1;display:flex;flex-direction:column;position:relative;overflow:hidden;transition:background .5s}
+.rhead{background:var(--forest);color:var(--on-forest);padding:10px 14px;display:flex;align-items:center;gap:10px;position:relative;z-index:3;transition:background .5s}
+.x{width:34px;height:34px;border-radius:10px;background:var(--forest-2);display:grid;place-items:center;font-size:14px;border:0;color:var(--on-forest)}
+.meta{flex:1;font:600 11px var(--body);color:var(--sage)}.meta b{color:var(--on-forest);font:800 14px var(--disp);display:block}
+.xp{font:800 13px var(--mono);color:var(--lime);text-align:right;line-height:1.1}.xp small{display:block;font:600 9px var(--mono);color:var(--sage)}
+.bar{height:6px;background:var(--forest-2);position:relative;z-index:3}.bar i{display:block;height:100%;width:0;background:var(--lime);transition:width .4s cubic-bezier(.3,1.6,.5,1)}
+.combo{margin:auto 0 6px;text-align:center;pointer-events:none}
+.combo b{font:900 64px/1 var(--disp);color:var(--ink);display:block;transition:transform .15s}
+.combo span{font:800 11px var(--mono);letter-spacing:.12em;color:var(--muted)}
+.combo.hot b{color:var(--fever);text-shadow:3px 3px 0 var(--ink)}
+.combo .pips{display:flex;gap:3px;justify-content:center;margin-top:6px}.combo .pips i{width:10px;height:10px;border-radius:50%;border:2px solid var(--ink);background:#fff}
+.combo .pips i.on{background:var(--gold)}
+.body{flex:1;padding:16px 14px;display:flex;flex-direction:column;gap:10px;position:relative;z-index:2}
+.card{background:#fff;border:2px solid var(--ink);border-radius:20px;box-shadow:5px 5px 0 rgba(11,23,16,.18);padding:18px;transition:transform .35s cubic-bezier(.5,-0.4,.6,1.4),opacity .3s}
+.card.out{transform:translateX(-130%) rotate(-12deg);opacity:0}
+.card.in{animation:in .35s cubic-bezier(.2,1.5,.5,1)}
+@keyframes in{from{transform:translateY(40px) scale(.92);opacity:0}}
+.kind{font:700 10px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+.prompt{font:900 30px/1.6 var(--jp);text-align:center;padding:26px 0 18px}
+.prompt u{text-decoration:none;border-bottom:3px solid var(--ink);padding:0 22px}
+.en{font:600 12.5px var(--body);color:var(--muted);text-align:center}
+.zone{background:var(--canvas);border-top:1.5px solid var(--line);padding:12px 12px 14px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:3;transition:background .5s}
+.ch{display:flex;align-items:center;gap:10px;min-height:60px;border:2px solid var(--ink);border-radius:16px;background:#fff;padding:6px 16px;font:700 20px var(--jp);box-shadow:3px 3px 0 rgba(11,23,16,.14);transition:transform .08s}
+.ch:active{transform:translate(2px,2px);box-shadow:1px 1px 0 rgba(11,23,16,.14)}
+.ch small{font:600 12px var(--mono);color:var(--leaf);margin-left:auto;display:none}
+.zone.peek .ch small{display:block}
+.ch rt,.prompt rt{font:700 10px var(--jp);color:var(--muted)}
+.prompt rt{font-size:12px}
+.en{line-height:2}.en rt,.meta rt{font:700 8px var(--jp)}
+.zrow{display:flex;justify-content:space-between;align-items:center;font:700 10px var(--mono);color:var(--muted);letter-spacing:.08em}
+.peekbtn{border:1.5px solid var(--line);background:transparent;color:var(--muted);border-radius:8px;height:24px;min-width:30px;padding:0 7px;font:800 11px var(--mono);letter-spacing:0;display:grid;place-items:center;transition:background .15s,color .15s}
+.zone.peek .peekbtn{background:var(--ink);border-color:var(--ink);color:var(--lime)}
+.rom{font:600 13px var(--mono);color:var(--leaf);text-align:center;margin-top:-8px;display:none}
+.peeked .rom{display:block}
+.assist{font:700 10px var(--mono);color:var(--amber);display:none}.zone.assisted .assist{display:inline}
+.scrim2{position:absolute;inset:0;z-index:7;background:rgba(4,21,12,.45);backdrop-filter:blur(6px) saturate(.7);-webkit-backdrop-filter:blur(6px) saturate(.7);animation:fade .25s}
+@keyframes fade{from{opacity:0}}
+.ch.ok{background:var(--lime);animation:pop .4s}.ch.bad{background:var(--coral-pale);border-color:var(--coral);animation:shake .35s}
+@keyframes pop{40%{transform:scale(1.05)}}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.again{height:60px;border-radius:16px;border:2px solid var(--ink);background:var(--coral-pale);font:800 17px var(--disp)}
+.fx{position:absolute;inset:0;pointer-events:none;z-index:6;overflow:hidden}
+.float{position:absolute;font:900 22px var(--disp);color:var(--ink);animation:up 1s ease-out forwards;text-shadow:2px 2px 0 var(--lime)}
+@keyframes up{to{transform:translateY(-90px);opacity:0}}
+.ball{position:absolute;top:-30px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#c9ced6 40%,#6d7480);box-shadow:0 2px 4px rgba(0,0,0,.4);animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(900px) rotate(720deg)}}
+.flash{position:absolute;inset:0;background:var(--gold);opacity:0;animation:flash .5s}
+@keyframes flash{20%{opacity:.55}}
+.page.fever{background:#1a0612}
+.page.fever .rhead,.page.fever .zone{background:#2a0a1d}
+.page.fever .bar i{background:linear-gradient(90deg,var(--fever),var(--gold),var(--lime));background-size:200% 100%;animation:slide 1s linear infinite}
+@keyframes slide{to{background-position:200% 0}}
+.page.fever .combo b,.page.fever .combo span{color:var(--gold)}
+.feverbanner{position:absolute;left:0;right:0;top:40%;z-index:7;text-align:center;font:900 64px/1 var(--jp);color:var(--gold);text-shadow:4px 4px 0 var(--fever),8px 8px 0 var(--ink);animation:banner 1.6s forwards;pointer-events:none}
+.feverbanner small{display:block;font:800 16px var(--mono);letter-spacing:.3em;color:#fff;text-shadow:2px 2px 0 var(--ink);margin-top:8px}
+@keyframes banner{0%{transform:scale(3) rotate(-8deg);opacity:0}15%{transform:scale(1) rotate(-4deg);opacity:1}80%{opacity:1}100%{transform:scale(.9) rotate(-4deg);opacity:0}}
+.ticker{display:none;height:30px;background:var(--fever);color:#fff;overflow:hidden;position:relative;z-index:3;border-bottom:2px solid var(--ink);align-items:center}
+.page.fever .ticker{display:flex}
+.ticker .run{display:flex;gap:28px;white-space:nowrap;animation:marq 6s linear infinite;font:800 13px var(--body);padding-left:12px}
+.ticker .run span{display:inline-flex;align-items:center;gap:6px}
+.ticker ruby{font:900 15px var(--jp)}.ticker rt{font:700 8px var(--jp);color:#ffe3ef}
+.ticker b{background:var(--gold);color:var(--ink);border-radius:6px;padding:1px 6px;font:900 12px var(--mono)}
+@keyframes marq{to{transform:translateX(-50%)}}
+.page.fever .xp{color:var(--gold)}
+.loot{position:absolute;left:14px;right:14px;top:90px;z-index:8;background:var(--ink);color:var(--on-forest);border:3px solid var(--gold);border-radius:20px;padding:16px;box-shadow:0 0 0 6px rgba(255,210,63,.25),6px 6px 0 #000;animation:drop .5s cubic-bezier(.2,1.6,.5,1)}
+@keyframes drop{from{transform:translateY(-60px) scale(.6);opacity:0}}
+.loot .t{font:900 13px var(--mono);color:var(--gold);letter-spacing:.14em}
+.loot .top{display:flex;gap:14px;align-items:center;margin:10px 0}
+.loot .kj{font:900 64px/1 var(--jp);color:#fff;width:84px;height:84px;display:grid;place-items:center;border:2px solid var(--forest-3);border-radius:16px;background:var(--forest)}
+.loot .rd{display:flex;flex-direction:column;gap:6px;font:700 15px var(--jp);color:#fff}
+.loot .rd span{display:flex;gap:8px;align-items:baseline}.loot .rd small{font:800 9px var(--mono);color:var(--sage);letter-spacing:.1em;width:28px}
+.loot .parts{display:flex;gap:8px;margin:6px 0 10px}
+.loot .pt{flex:1;display:flex;gap:8px;align-items:center;background:var(--forest);border-radius:12px;padding:8px}
+.loot .pt ruby{font:900 26px var(--jp);color:#fff}.loot .pt rt{font:700 10px var(--jp);color:var(--lime)}
+.loot .pt span{font:600 11px/1.3 var(--body);color:var(--sage)}
+.loot p ruby{font-weight:700;color:#fff}.loot p rt{font:700 9px var(--jp);color:var(--lime)}
+.loot p{line-height:2}
+.loot .lr,.loot .rd .lr{display:none;font:600 11px var(--mono);color:var(--leaf)}
+.loot.show-rom .lr,.loot.show-rom .rd .lr{display:inline}
+.loot .lhead{display:flex;justify-content:space-between;align-items:center}
+.loot .peekbtn{border-color:var(--forest-3);color:var(--sage)}
+.loot.show-rom .peekbtn{background:var(--lime);border-color:var(--lime);color:var(--ink)}
+.loot .t ruby rt{font:700 8px var(--jp);color:var(--gold)}
+.loot p{font:600 13px/1.5 var(--body);color:var(--sage)}
+.loot .keep{margin-top:12px;width:100%;height:46px;border-radius:14px;border:0;background:var(--gold);font:800 15px var(--disp)}
+.end{position:absolute;inset:0;z-index:9;background:var(--forest);color:var(--on-forest);display:flex;flex-direction:column;padding:28px 18px;gap:14px}
+.end h2{font:800 34px var(--disp)}
+.end .big{font:900 64px/1 var(--disp);color:var(--lime)}
+.end .lv{height:16px;border-radius:9px;background:var(--forest-2);overflow:hidden;border:2px solid #000}.end .lv i{display:block;height:100%;width:0;background:var(--lime);transition:width 1.4s cubic-bezier(.2,.8,.3,1)}
+.end .row{display:flex;justify-content:space-between;font:700 12px var(--mono);color:var(--sage)}
+.end .near{background:var(--forest-2);border-radius:14px;padding:12px;font:700 13px var(--body)}
+.end .near b{color:var(--gold)}
+.end button{height:58px;border-radius:16px;border:2px solid #000;background:var(--lime);font:800 18px var(--disp);box-shadow:3px 3px 0 #000}
+.end button.q{background:transparent;color:var(--sage);border-color:var(--forest-3);box-shadow:none}
+.notes{flex:1;min-width:250px;font:500 13px/1.55 var(--font-sans);color:var(--foreground)}
+.notes h3{font:700 15px var(--font-sans);margin:14px 0 4px}
+.notes h3:first-child{margin-top:0}
+.notes p,.notes li{color:var(--muted-foreground)}
+.notes ul{padding-left:18px}
+.notes b{color:var(--foreground)}
+.notes .tag{display:inline-block;font:700 10px var(--font-mono);padding:1px 6px;border-radius:5px;background:var(--secondary);color:var(--secondary-foreground)}
+.mute{border:0;background:var(--forest-2);color:var(--on-forest);border-radius:10px;height:34px;width:34px}
+</style></head><body>
+<div class="wrap">
+<div class="device"><div class="screen">
+ <div class="status"><span>9:41</span><span>5G ▮▮ 82%</span></div>
+ <div class="chrome"><i>⌂</i><div class="url">emanuels-macbook-pro:5272</div><i>⋮</i></div>
+ <div class="page" id="page">
+  <div class="rhead"><button class="x">✕</button><div class="meta"><b id="count">1 / 8</b><ruby>夜<rt>よる</rt></ruby>に<ruby>駆<rt>か</rt></ruby>ける · review</div><div class="xp"><span id="xp">0</span> XP<small id="lvl">LV 7</small></div><button class="mute" id="mute">🔊</button></div>
+  <div class="bar"><i id="prog"></i></div>
+  <div class="ticker"><div class="run"><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span><span><ruby>確変<rt>かくへん</rt></ruby> FEVER <b>XP ×2</b></span></div></div>
+  <div class="body"><div class="card in" id="card"><div class="kind"><span id="kind">Fill the gap</span><span id="flag"></span></div><div class="prompt" id="prompt"></div><div class="rom" id="rom"></div><div class="en" id="en"></div></div><div class="combo" id="combo"><b id="cn">0</b><span>COMBO</span><div class="pips" id="pips"></div></div></div>
+  <div class="zone" id="zone"></div>
+  <div class="fx" id="fx"></div>
+ </div>
+ <div class="gesture"><i></i></div>
+</div></div>
+<div class="notes">
+ <h3>Try it 👈</h3>
+ <p>Playable, at 1:1 Pixel 7 Pro size (412×892, with Chrome's bars). Turn sound on and answer the 8 cards. Five right in a row starts <b>確変 FEVER</b>. Some correct answers drop a <b>大当たり</b>. Miss one to feel the combo break.</p>
+ <h3>The hooks</h3>
+ <ul>
+  <li><b>Climbing pitch:</b> each correct answer plays the next note of the Japanese yo pentatonic scale, so the combo literally climbs. A miss drops it back to the root. <span class="tag">slot reel</span></li>
+  <li><b>大当たり drops:</b> an unpredictable bonus. It reveals a memory hook or kanji origin, content the app already generates. In the real app it's about 1 in 12; it's rigged high in this demo. <span class="tag">variable ratio</span></li>
+  <li><b>確変 Fever:</b> 5 in a row flips the screen into pachinko fever: XP ×2, steel balls raining, taiko hits. <span class="tag">bonus round</span></li>
+  <li><b>Haptics:</b> a tick on each pick, a double pulse when you're right, a long buzz on a jackpot. Uses <code>navigator.vibrate</code>, which Chrome on Android supports. <span class="tag">physical</span></li>
+  <li><b>Near-miss ending:</b> the XP count-up ticks like a payout, and "2 more for LV 8" sits right above Another round. <span class="tag">near miss</span></li>
+ </ul>
+ <h3>Romaji: a peek, not a crutch</h3>
+ <ul>
+  <li>Every kanji on screen gets <b>furigana</b>: prompts, choices, titles and reward cards. Romaji is hidden by default.</li>
+  <li>The small <b>Aa</b> chip toggles romaji on and off for <b>this card</b>. It resets to off on the next card.</li>
+  <li>Reward cards (大当たり) have the same <b>Aa</b> chip. Peeking there costs nothing, because it isn't a question.</li>
+  <li>A peeked answer still counts and still earns XP, but once you've peeked the combo <b>holds</b> instead of climbing, even if you toggle it back off, and it can't trigger a jackpot. Gentle pressure, no punishment.</li>
+  <li>Reading cards never show furigana on the prompt, since that would give the answer away.</li>
+ </ul>
+ <h3>Guardrails</h3>
+ <ul>
+  <li>Combo and drops only count <b>answers the app checks</b>: typed checks and multiple-choice picks. Again/Good/Easy self-grades pay flat XP whichever you pick, so lying to the scheduler never pays.</li>
+  <li>A miss is a soft thunk plus the right answer, never a punishment.</li>
+  <li>Mute is remembered per device. All sounds are synthesized in WebAudio, so there are no asset files.</li>
+ </ul>
+</div>
+</div>
+<script>
+const cards=[
+ {k:'Fill the gap',p:'<ruby>夜<rt>よる</rt></ruby>に<u></u>ように',r:'yoru ni ___ you ni',en:'like sinking into the night',c:[['<ruby>沈<rt>しず</rt></ruby>む','shizumu'],['<ruby>進<rt>すす</rt></ruby>む','susumu'],['<ruby>住<rt>す</rt></ruby>む','sumu'],['<ruby>包<rt>つつ</rt></ruby>む','tsutsumu']],a:0,loot:{k:'沈',on:'チン',kun:'しず(む)',onr:'chin',kunr:'shizu(mu)',tr:'shizumu · hi · yoru',kind:'HOOK',parts:[['氵','さんずい','water','sanzui'],['冘','いん','a man, sinking','in']],t:'Picture a man going under the water. He <ruby>沈<rt>しず</rt></ruby>む, like the <ruby>日<rt>ひ</rt></ruby> setting into the <ruby>夜<rt>よる</rt></ruby>.'}},
+ {k:'Reading?',p:'一言',r:'',en:'hitokoto: a single word',c:[['ひとこと','hitokoto'],['いちげん','ichigen'],['ひとごと','hitogoto'],['いちごん','ichigon']],a:0},
+ {k:'Fill the gap',p:'<ruby>全<rt>すべ</rt></ruby>てが<u></u>',r:'subete ga ___',en:'I understood everything',c:[['<ruby>分<rt>わ</rt></ruby>かった','wakatta'],['<ruby>変<rt>か</rt></ruby>わった','kawatta'],['<ruby>終<rt>お</rt></ruby>わった','owatta'],['<ruby>会<rt>あ</rt></ruby>った','atta']],a:0,loot:{k:'分',on:'ブン · フン',kun:'わ(かる)',onr:'bun · fun',kunr:'wa(karu)',tr:'wakaru',kind:'ORIGIN',parts:[['八','はち','split in two','hachi'],['刀','かたな','knife','katana']],t:'A knife cutting something in two. To divide is to understand: <ruby>分<rt>わ</rt></ruby>かる.'}},
+ {k:'Meaning?',p:'<ruby>溶<rt>と</rt></ruby>けてゆく',r:'tokete yuku',en:'from <ruby>夜<rt>よる</rt></ruby>に<ruby>駆<rt>か</rt></ruby>ける',c:[['melting away',''],['running off',''],['falling asleep',''],['shining on','']],a:0},
+ {k:'Fill the gap',p:'<ruby>君<rt>きみ</rt></ruby>の<u></u>が',r:'kimi no ___ ga',en:'your figure',c:[['<ruby>姿<rt>すがた</rt></ruby>','sugata'],['<ruby>空<rt>そら</rt></ruby>','sora'],['<ruby>声<rt>こえ</rt></ruby>','koe'],['<ruby>夢<rt>ゆめ</rt></ruby>','yume']],a:0},
+ {k:'Reading?',p:'駆ける',r:'',en:'to run, to dash',c:[['かける','kakeru'],['くける','kukeru'],['かかる','kakaru'],['けける','kekeru']],a:0,loot:{k:'駆',on:'ク',kun:'か(ける)',onr:'ku',kunr:'ka(keru)',tr:'yoru ni kakeru',kind:'HOOK',parts:[['馬','うま','horse','uma'],['区','く','district','ku']],t:'A horse dashing across the districts. The song title runs on it: <ruby>夜<rt>よる</rt></ruby>に<ruby>駆<rt>か</rt></ruby>ける.'}},
+ {k:'Fill the gap',p:'さよならだけ<u></u>',r:'sayonara dake ___',en:'it was only goodbye',c:[['だった','datta'],['ですね','desu ne'],['だろう','darou'],['ですか','desu ka']],a:0},
+ {k:'Meaning?',p:'<ruby>日<rt>ひ</rt></ruby>が<ruby>沈<rt>しず</rt></ruby>む',r:'hi ga shizumu',en:'from <ruby>夜<rt>よる</rt></ruby>に<ruby>駆<rt>か</rt></ruby>ける',c:[['the sun sets',''],['the day was over',''],['the sun came up',''],['it got cold','']],a:0},
+];
+cards.forEach(c=>{const o=c.c.map((x,i)=>({x,ok:i===c.a}));o.sort(()=>Math.random()-.5);c.o=o});
+let peeked=false,i=0,combo=0,best=0,xp=0,fever=false,muted=false,locked=false,ac=null;
+const $=id=>document.getElementById(id);
+const YO=[293.66,329.63,392,440,493.88,587.33,659.25,783.99,880,987.77,1174.66,1318.5];
+function ctx(){if(!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}return ac}
+function tone(f,t=0,d=.35,type='triangle',v=.22){const a=ctx();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain();o.type=type;o.frequency.value=f;const s=a.currentTime+t;g.gain.setValueAtTime(0,s);g.gain.linearRampToValueAtTime(v,s+.006);g.gain.exponentialRampToValueAtTime(.0008,s+d);o.connect(g).connect(a.destination);o.start(s);o.stop(s+d+.02)}
+function taiko(t=0){const a=ctx();if(!a||muted)return;const o=a.createOscillator(),g=a.createGain();o.type='sine';const s=a.currentTime+t;o.frequency.setValueAtTime(150,s);o.frequency.exponentialRampToValueAtTime(45,s+.3);g.gain.setValueAtTime(.7,s);g.gain.exponentialRampToValueAtTime(.001,s+.45);o.connect(g).connect(a.destination);o.start(s);o.stop(s+.5)}
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+function sCorrect(){const n=YO[Math.min(combo,YO.length-1)];tone(n,0,.4);tone(n*2,.06,.25,'sine',.08);if(fever)tone(n*1.5,.1,.3,'square',.04)}
+function sMiss(){tone(196,0,.25,'sine',.25);tone(146.8,.08,.35,'sine',.2)}
+function sJackpot(){[0,1,2,3,4,5,6,7].forEach(k=>tone(YO[k%YO.length]*(k>4?2:1),k*.06,.3,'square',.06));taiko(.5)}
+function sFever(){taiko(0);taiko(.18);taiko(.36);[4,5,6,7,8].forEach((k,j)=>tone(YO[k],.5+j*.07,.4,'sawtooth',.05))}
+function sTick(){tone(1400,0,.03,'square',.03)}
+function float(txt,x,y){const e=document.createElement('div');e.className='float';e.textContent=txt;e.style.left=x+'px';e.style.top=y+'px';$('fx').appendChild(e);setTimeout(()=>e.remove(),1000)}
+function balls(n){for(let k=0;k<n;k++){const b=document.createElement('div');b.className='ball';b.style.left=Math.random()*390+'px';b.style.animationDuration=(1+Math.random()*1.2)+'s';b.style.animationDelay=Math.random()*.6+'s';$('fx').appendChild(b);setTimeout(()=>b.remove(),3000)}}
+function flash(){const f=document.createElement('div');f.className='flash';$('fx').appendChild(f);setTimeout(()=>f.remove(),600)}
+function pips(){$('pips').innerHTML=Array.from({length:5},(_,k)=>`<i class="${k<Math.min(combo,5)?'on':''}"></i>`).join('')}
+function render(){const c=cards[i];$('count').textContent=`${i+1} / ${cards.length}`;$('prog').style.width=(i/cards.length*100)+'%';$('kind').textContent=c.k;$('flag').textContent=fever?'×2 XP':'';$('prompt').innerHTML=c.p;$('en').innerHTML=c.en;
+ const card=$('card');card.classList.remove('out');card.classList.remove('in');void card.offsetWidth;card.classList.add('in');
+ $('zone').classList.remove('peek','assisted');$('card').classList.remove('peeked');$('rom').textContent=c.r||'';peeked=false;
+ $('zone').innerHTML=`<div class="zrow"><span>PICK ONE <span class="assist">· ASSISTED: COMBO HOLDS</span></span><button class="peekbtn" id="pk" aria-pressed="false" title="Show romaji for this card">Aa</button></div>`+c.o.map((o,k)=>`<button class="ch" data-k="${k}"><span>${o.x[0]}</span>${o.x[1]?`<small>${o.x[1]}</small>`:''}</button>`).join('');
+ $('pk').onclick=()=>{const on=!$('zone').classList.contains('peek');if(on){peeked=true;$('zone').classList.add('assisted')}tone(on?880:660,0,.06,'sine',.06);$('zone').classList.toggle('peek',on);$('card').classList.toggle('peeked',on);$('pk').setAttribute('aria-pressed',on)};
+ locked=true;setTimeout(()=>locked=false,350);
+ $('zone').querySelectorAll('.ch').forEach(b=>b.onclick=()=>pick(+b.dataset.k,b))}
+function setCombo(){$('cn').textContent=combo;$('combo').classList.toggle('hot',combo>=3);const b=$('cn');b.style.transform='scale(1.4)';setTimeout(()=>b.style.transform='',150);pips()}
+function pick(k,btn){if(locked)return;locked=true;ctx();sTick();buzz(8);const c=cards[i],o=c.o[k];const r=btn.getBoundingClientRect(),pr=$('page').getBoundingClientRect();const x=r.left-pr.left+r.width/2-30,y=r.top-pr.top-10;
+ if(o.ok){btn.classList.add('ok');if(!peeked)combo++;best=Math.max(best,combo);const gain=peeked?5:10*(fever?2:1)+combo*2;xp+=gain;$('xp').textContent=xp;float('+'+gain,x,y);setCombo();sCorrect();buzz([20,40,20]);
+  if(!peeked&&combo===5&&!fever){fever=true;setTimeout(startFever,350)}
+  const jackpot=!peeked&&c.loot&&Math.random()<.85;
+  setTimeout(()=>jackpot?showLoot(c.loot):next(),650)}
+ else{btn.classList.add('bad');const right=[...$('zone').querySelectorAll('.ch')][c.o.findIndex(q=>q.ok)];right.classList.add('ok');if(combo>=3)float('COMBO BROKEN',120,140);combo=0;setCombo();sMiss();buzz(60);if(fever){fever=false;$('page').classList.remove('fever')}
+  $('zone').insertAdjacentHTML('beforeend','<button class="again" id="ag">Again · next</button>');setTimeout(()=>{$('ag').onclick=()=>next()},350)}}
+function startFever(){$('page').classList.add('fever');const b=document.createElement('div');b.className='feverbanner';b.innerHTML='<ruby>確変<rt style="font-size:16px;color:#fff">かくへん</rt></ruby>!<small>FEVER · XP ×2</small>';$('fx').appendChild(b);setTimeout(()=>b.remove(),1700);flash();balls(40);sFever();buzz([30,30,30,30,80])}
+function showLoot(l){flash();balls(25);sJackpot();buzz([40,40,200]);const sc=document.createElement('div');sc.className='scrim2';$('page').appendChild(sc);const d=document.createElement('div');d.className='loot';d.innerHTML=`<div class="lhead"><div class="t"><ruby>大当<rt>おおあ</rt></ruby>たり · JACKPOT · +50 XP</div><button class="peekbtn" aria-pressed="false" title="Show romaji">Aa</button></div><div class="top"><div class="kj">${l.k}</div><div class="rd"><span><small>ON</small>${l.on} <span class="lr">${l.onr}</span></span><span><small>KUN</small>${l.kun} <span class="lr">${l.kunr}</span></span><span><small></small><span class="t" style="color:var(--lime);font-size:11px">${l.kind}</span></span></div></div><div class="parts">${l.parts.map(p=>`<div class="pt"><ruby>${p[0]}<rt>${p[1]}</rt></ruby><span>${p[2]}<br><span class="lr">${p[3]}</span></span></div>`).join('')}</div><p>${l.t} <span class="lr">(${l.tr})</span></p><button class="keep">Keep it</button>`;$('page').appendChild(d);xp+=50;$('xp').textContent=xp;d.querySelector('.peekbtn').onclick=()=>{const on=d.classList.toggle('show-rom');d.querySelector('.peekbtn').setAttribute('aria-pressed',on);tone(on?880:660,0,.06,'sine',.06)};d.querySelector('.keep').onclick=()=>{d.remove();sc.remove();next()}}
+function next(){const card=$('card');card.classList.add('out');setTimeout(()=>{i++;if(i>=cards.length)return end();render()},250)}
+function end(){$('prog').style.width='100%';const e=document.createElement('div');e.className='end';e.innerHTML=`<h2>Set finished.</h2><div class="row"><span>XP EARNED</span><span>BEST COMBO ${best}</span></div><div class="big" id="cnt">0</div><div class="row"><span>LV 7</span><span>LV 8</span></div><div class="lv"><i id="lvb"></i></div><div class="near">Only <b>2 more cards</b> to reach LV 8. One more round?</div><div style="flex:1"></div><button id="again">Another round →</button><button class="q">Done for now</button>`;$('page').appendChild(e);
+ let n=0;const t=setInterval(()=>{n=Math.min(xp,n+Math.ceil(xp/40));$('cnt').textContent=n;sTick();if(n>=xp){clearInterval(t);tone(YO[5],0,.5);tone(YO[7],.08,.6)}},35);setTimeout(()=>$('lvb').style.width='88%',100);
+ $('again').onclick=()=>{e.remove();i=0;combo=0;fever=false;$('page').classList.remove('fever');setCombo();cards.forEach(c=>c.o.sort(()=>Math.random()-.5));render()}}
+$('mute').onclick=()=>{muted=!muted;$('mute').textContent=muted?'🔇':'🔊'};
+pips();render();
+</script></body></html>

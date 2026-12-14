@@ -1,0 +1,215 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Plus+Jakarta+Sans:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+ --paper:#f3f4ec;--canvas:#e7eade;--ink:#0b1710;--forest:#0b2e1c;--forest-2:#123c26;--forest-3:#2f5a41;--stage:#04150c;
+ --lime:#c8f24a;--lime-pale:#eefbc6;--leaf:#14b866;--mint-pale:#dff7e7;--coral:#ff6b5a;--coral-pale:#ffe3df;--amber:#ffb02e;--amber-pale:#fff3d6;
+ --muted:#4a5c50;--faint:#8a9a8f;--line:#dfe3d6;--sage:#9dbfa8;--on-forest:#e8f3e6;
+ --disp:"Bricolage Grotesque",system-ui,sans-serif;--body:"Plus Jakarta Sans",system-ui,sans-serif;--mono:"JetBrains Mono",monospace;--jp:"Zen Maru Gothic","Noto Sans JP",sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+button{color:var(--ink);font-family:inherit;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:20px 20px}
+figure{display:flex;flex-direction:column;align-items:center;gap:10px}
+figcaption{font:600 13px/1.4 var(--font-sans);color:var(--muted-foreground);text-align:center;max-width:320px}
+figcaption b{color:var(--foreground)}
+.phone{width:320px;height:560px;border-radius:34px;border:8px solid #111;background:var(--paper);overflow:hidden;position:relative;display:flex;flex-direction:column;font-family:var(--body);color:var(--ink);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sb{height:22px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 18px;font:700 10px var(--mono)}
+.dark .sb,.sb.dark{color:var(--on-forest)}
+.mono{font-family:var(--mono)}
+/* review */
+.rhead{background:var(--forest);color:var(--on-forest);padding:8px 14px 10px;display:flex;align-items:center;gap:10px}
+.rhead .x{width:28px;height:28px;border-radius:9px;background:var(--forest-2);display:grid;place-items:center;font-size:13px}
+.rhead .meta{flex:1;font:600 11px var(--body);color:var(--sage)}
+.rhead .meta b{color:var(--on-forest);font:800 13px var(--disp);display:block}
+.bar{height:4px;background:var(--forest-2)}.bar i{display:block;height:100%;width:38%;background:var(--lime)}
+.rbody{flex:1;padding:14px;display:flex;flex-direction:column;gap:10px;overflow:hidden}
+.card{background:#fff;border:2px solid var(--ink);border-radius:18px;box-shadow:4px 4px 0 rgba(11,23,16,.16);padding:16px}
+.kind{font:700 10px var(--mono);letter-spacing:.08em;color:var(--muted);text-transform:uppercase;display:flex;justify-content:space-between}
+.prompt{font:900 30px/1.5 var(--jp);text-align:center;padding:12px 0 8px}
+.prompt rt{font-size:11px;color:var(--muted);font-weight:500}
+.ctx{font:500 13px/1.6 var(--jp);color:var(--muted);text-align:center;border-top:1px dashed var(--line);padding-top:10px}
+.ctx mark{background:var(--lime-pale);padding:0 3px;border-radius:4px}
+.ans{background:var(--mint-pale);border-radius:12px;padding:10px 12px;margin-top:12px}
+.ans b{font:800 18px var(--disp);display:block}.ans span{font-size:12px;color:var(--muted)}
+.ghosts{display:flex;gap:6px;flex-wrap:wrap}
+.ghost{font:600 11px var(--body);border:1.5px solid var(--line);border-radius:99px;padding:5px 10px;background:#fff}
+.dock{padding:10px 14px 14px;background:var(--canvas);border-top:1.5px solid var(--line)}
+.big{width:100%;height:56px;border-radius:16px;border:2px solid var(--ink);background:var(--lime);font:800 17px var(--disp);box-shadow:3px 3px 0 var(--ink)}
+.grades{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.g{height:58px;border-radius:14px;border:2px solid var(--ink);font:800 15px var(--disp);display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.1}
+.g small{font:600 10px var(--mono);opacity:.7}
+.again{background:var(--coral-pale)}.hard{background:var(--amber-pale)}.good{background:var(--lime)}.easy{background:var(--mint-pale)}
+.typed{display:flex;gap:8px}.typed input{flex:1;height:52px;border-radius:14px;border:2px solid var(--ink);padding:0 14px;font:500 16px var(--jp)}
+.typed button{width:56px;border-radius:14px;border:2px solid var(--ink);background:var(--lime);font-size:20px}
+/* nav */
+.nav{display:flex;justify-content:space-around;align-items:flex-end;background:var(--forest);color:var(--sage);padding:6px 6px 12px;flex:none}
+.nav div{display:flex;flex-direction:column;align-items:center;gap:2px;font:600 9.5px var(--body);width:56px}
+.nav i{font-style:normal;font-size:17px}
+.nav .on{color:var(--lime)}
+.nav .fab{background:var(--lime);color:var(--ink);border-radius:18px;width:62px;height:50px;justify-content:center;margin-top:-18px;border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);font-weight:800}
+.nav .fab span{font:900 11px var(--mono)}
+/* song */
+.mini{background:var(--forest);color:var(--on-forest);padding:10px 14px;display:flex;flex-direction:column;gap:8px}
+.mini .row{display:flex;gap:10px;align-items:center}
+.vid{width:96px;height:54px;border-radius:9px;background:linear-gradient(135deg,#2f5a41,#04150c);flex:none;display:grid;place-items:center;font-size:16px}
+.mini .t{flex:1;min-width:0}.mini .t b{font:800 15px var(--disp);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini .t span{font:600 11px var(--body);color:var(--sage)}
+.play{width:40px;height:40px;border-radius:50%;background:var(--lime);color:var(--ink);display:grid;place-items:center;font-size:14px;border:2px solid var(--ink)}
+.scrub{height:6px;border-radius:9px;background:var(--forest-2);position:relative}.scrub i{position:absolute;inset:0 62% 0 0;background:var(--lime);border-radius:9px}
+.scrub b{position:absolute;left:38%;top:50%;width:16px;height:16px;border-radius:50%;background:var(--lime);border:2px solid var(--ink);transform:translate(-50%,-50%)}
+.seg{display:flex;margin:10px 14px 4px;background:var(--canvas);border-radius:12px;padding:3px}
+.seg div{flex:1;text-align:center;padding:7px;font:700 12px var(--body);border-radius:9px;color:var(--muted)}
+.seg .on{background:#fff;color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.chips{display:flex;gap:6px;overflow:hidden;padding:6px 14px 2px;white-space:nowrap}
+.chip{font:700 10.5px var(--mono);padding:5px 10px;border-radius:99px;background:#fff;border:1.5px solid var(--line)}
+.chip.on{background:var(--ink);color:var(--lime);border-color:var(--ink)}
+.lyrics{flex:1;overflow:hidden;padding:4px 14px}
+.ln{padding:10px 0;border-bottom:1px dashed var(--line)}
+.ln .jp{font:700 19px/1.7 var(--jp)}
+.ln .en{font:500 11.5px var(--body);color:var(--muted)}
+.ln.now{background:var(--lime-pale);margin:0 -14px;padding:10px 14px;border-left:4px solid var(--leaf)}
+.w{border-bottom:3px solid rgba(11,23,16,.18);padding-bottom:1px}
+.w.k{border-bottom-color:var(--leaf)}.w.sel{background:var(--lime);border-radius:5px;border-bottom-color:var(--ink)}
+.fabs{position:absolute;right:14px;bottom:76px;width:46px;height:46px;border-radius:15px;background:var(--ink);color:var(--lime);display:grid;place-items:center;font:900 18px var(--mono);box-shadow:3px 3px 0 rgba(0,0,0,.25)}
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(4,21,12,.35)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:22px 22px 0 0;border-top:2px solid var(--ink);padding:8px 16px 16px;display:flex;flex-direction:column;gap:10px}
+.grab{width:40px;height:5px;border-radius:9px;background:var(--line);margin:0 auto 4px}
+.wd{display:flex;align-items:baseline;gap:10px}.wd b{font:900 34px var(--jp)}.wd span{font:600 13px var(--jp);color:var(--muted)}
+.pos{font:700 10px var(--mono);color:var(--muted);letter-spacing:.06em}
+.gloss{font:700 16px var(--disp)}
+.kanji{display:flex;gap:8px}.kj{flex:1;border:1.5px solid var(--line);border-radius:12px;padding:8px;display:flex;gap:8px;align-items:center}
+.kj b{font:900 24px var(--jp)}.kj span{font:600 11px var(--body);color:var(--muted);line-height:1.3}
+.mast{display:flex;align-items:center;gap:8px;font:600 11px var(--body);color:var(--muted)}.mast i{flex:1;height:6px;border-radius:9px;background:var(--line);position:relative}.mast i:after{content:"";position:absolute;inset:0 55% 0 0;background:var(--leaf);border-radius:9px}
+.row2{display:flex;gap:8px}.row2 button{flex:1;height:46px;border-radius:13px;border:2px solid var(--ink);font:800 14px var(--disp);background:#fff}.row2 .p{background:var(--lime)}
+/* stage */
+.stagep{background:var(--stage);color:var(--on-forest)}
+.st-top{display:flex;justify-content:space-between;align-items:center;padding:8px 16px;font:600 11px var(--body);color:var(--sage)}
+.st-top b{font:800 14px var(--disp);color:var(--on-forest);display:block}
+.meter{display:flex;gap:2px;align-items:flex-end;height:18px}.meter i{width:3px;background:var(--lime);border-radius:2px}
+.lines{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 20px;gap:18px}
+.nb{font:600 14px/1.6 var(--jp);color:var(--forest-3)}
+.nowl{font:900 28px/1.6 var(--jp);color:#fff}.nowl .w{border-bottom-color:rgba(200,242,74,.35)}.nowl .w.sel{color:var(--ink)}
+.nowl rt{font-size:10px;color:var(--sage);font-weight:500}
+.rom{font:600 12px var(--mono);color:var(--sage)}.eng{font:600 14px var(--body);color:var(--on-forest);opacity:.85}
+.band{margin:0 14px;border:1.5px solid var(--forest-2);border-radius:14px;padding:8px 12px;font:600 11px var(--body);color:var(--sage);display:flex;justify-content:space-between}
+.band b{color:var(--lime)}
+.transport{background:var(--forest);padding:10px 14px 16px;display:flex;flex-direction:column;gap:10px;margin-top:12px}
+.tr{display:flex;justify-content:space-between;align-items:center}
+.tb{width:52px;height:52px;border-radius:16px;background:var(--forest-2);display:grid;place-items:center;font:800 15px var(--mono);color:var(--on-forest)}
+.tb.on{background:var(--lime-pale);color:var(--ink)}
+.tb.pl{width:68px;height:68px;border-radius:22px;background:var(--lime);color:var(--ink);font-size:22px;border:2px solid #000}
+.tl{display:flex;justify-content:space-between;font:600 9px var(--mono);color:var(--sage)}
+/* today */
+.today{flex:1;padding:14px;display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.h1{font:800 28px/1.1 var(--disp)}.sub{font:600 12px var(--body);color:var(--muted)}
+.due{background:var(--forest);color:var(--on-forest);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px}
+.due .n{font:800 44px/1 var(--disp);color:var(--lime)}.due .n small{font:600 13px var(--body);color:var(--sage);margin-left:6px}
+.due .mix{display:flex;gap:6px;flex-wrap:wrap}.due .mix span{font:700 10px var(--mono);background:var(--forest-2);padding:4px 8px;border-radius:99px}
+.lens{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lens div{background:var(--forest-2);border-radius:10px;padding:8px 4px;text-align:center;font:700 11px var(--body)}
+.lens div.on{background:var(--lime);color:var(--ink)}
+.streak{display:flex;gap:10px;align-items:center;background:#fff;border:2px solid var(--ink);border-radius:16px;padding:12px;box-shadow:4px 4px 0 rgba(11,23,16,.16)}
+.streak b{font:800 26px var(--disp)}.streak span{font:600 12px var(--body);color:var(--muted)}
+.songrow{display:flex;gap:10px;align-items:center;background:#fff;border-radius:14px;padding:8px;border:1.5px solid var(--line)}
+.songrow .vid{width:56px;height:40px}.songrow b{font:800 13px var(--disp);display:block}.songrow span{font:600 11px var(--body);color:var(--muted)}
+</style></head><body>
+<div class="grid">
+
+<figure><div class="phone">
+ <div class="sb"><span>9:41</span><span>▮▮ 82%</span></div>
+ <div class="today">
+  <div><div class="h1">おはよう, Emanuel</div><div class="sub">Day 23 · last studied yesterday</div></div>
+  <div class="due"><div class="n">42<small>cards due</small></div>
+   <div class="mix"><span>18 vocab</span><span>9 cloze</span><span>8 listening</span><span>7 grammar</span></div>
+   <div class="lens"><div>5 min</div><div class="on">15 min</div><div>All</div></div>
+   <button class="big">Start review →</button></div>
+  <div class="streak"><b>🔥 23</b><span>day streak<br>best 31</span></div>
+  <div class="songrow"><div class="vid">▶</div><div><b>夜に駆ける</b><span>YOASOBI · 64% known</span></div></div>
+ </div>
+ <div class="nav"><div class="on"><i>◉</i>Today</div><div><i>♪</i>Songs</div><div class="fab"><span>42</span>Review</div><div><i>▤</i>Progress</div><div><i>⚙</i>More</div></div>
+</div><figcaption><b>Shell · Today.</b> The sidebar becomes a bottom bar. Review is the fat centre button with the due count. Settings lives under "More".</figcaption></figure>
+
+<figure><div class="phone">
+ <div class="sb dark" style="background:var(--forest)"><span>9:42</span><span>▮▮ 82%</span></div>
+ <div class="rhead"><div class="x">✕</div><div class="meta"><b>16 / 42</b>夜に駆ける · vocab</div><div class="x">⋯</div></div>
+ <div class="bar"><i></i></div>
+ <div class="rbody">
+  <div class="card"><div class="kind"><span>Meaning?</span><span>●●○○ learning</span></div>
+   <div class="prompt"><ruby>沈<rt>しず</rt></ruby>む</div>
+   <div class="ctx">夜に<mark>沈む</mark>ように溶けてゆく</div></div>
+  <div class="ghosts"><span class="ghost">🔊 Hear it</span><span class="ghost">💡 Hook</span></div>
+ </div>
+ <div class="dock"><button class="big">Show answer</button></div>
+</div><figcaption><b>Review · question.</b> The card fills the screen and the one action sits in the thumb zone. No keyboard hints. Quit and Retire move under ✕ and ⋯.</figcaption></figure>
+
+<figure><div class="phone">
+ <div class="sb dark" style="background:var(--forest)"><span>9:42</span><span>▮▮ 82%</span></div>
+ <div class="rhead"><div class="x">✕</div><div class="meta"><b>16 / 42</b>夜に駆ける · vocab</div><div class="x">⋯</div></div>
+ <div class="bar"><i></i></div>
+ <div class="rbody">
+  <div class="card"><div class="kind"><span>Meaning?</span><span>●●○○ learning</span></div>
+   <div class="prompt" style="padding:12px 0 4px"><ruby>沈<rt>しず</rt></ruby>む</div>
+   <div class="ans"><b>to sink · to set</b><span>godan verb · しずむ · shizumu</span></div>
+   <div class="ctx" style="margin-top:10px">夜に<mark>沈む</mark>ように溶けてゆく<br><span style="font-family:var(--body);font-size:11px">like sinking into the night, melting away</span></div></div>
+  <div class="ghosts"><span class="ghost">🔊 Hear it</span><span class="ghost">💡 Hook</span></div>
+ </div>
+ <div class="dock"><div class="grades">
+  <button class="g again">Again<small>&lt;1m</small></button><button class="g hard">Hard<small>6m</small></button>
+  <button class="g good">Good<small>1d</small></button><button class="g easy">Easy<small>4d</small></button></div></div>
+</div><figcaption><b>Review · revealed.</b> Four 58px grade buttons in a 2×2 grid, Good and Easy on the thumb side. Typed cards put the input in the same dock.</figcaption></figure>
+
+<figure><div class="phone">
+ <div class="sb dark" style="background:var(--forest)"><span>9:44</span><span>▮▮ 81%</span></div>
+ <div class="mini"><div class="row"><div class="vid">▶</div><div class="t"><b>夜に駆ける</b><span>YOASOBI · 1:24 / 4:21</span></div><div class="play">❚❚</div></div>
+  <div class="scrub"><i></i><b></b></div></div>
+ <div class="seg"><div class="on">Lyrics</div><div>Words · 118</div><div>Study</div></div>
+ <div class="chips"><span class="chip">Intro</span><span class="chip on">Verse 1</span><span class="chip">Pre</span><span class="chip">Chorus</span><span class="chip">Verse 2</span></div>
+ <div class="lyrics">
+  <div class="ln"><div class="jp"><span class="w k">さよなら</span>だけだった</div><div class="en">It was only goodbye</div></div>
+  <div class="ln now"><div class="jp">その<span class="w">一言</span>で<span class="w k">全て</span>が<span class="w">分かった</span></div><div class="en">With that one word I understood everything</div></div>
+  <div class="ln"><div class="jp"><span class="w">日</span>が<span class="w">沈み</span><span class="w k">出した</span><span class="w">空</span>と</div><div class="en">The sky as the sun began to set</div></div>
+  <div class="ln"><div class="jp"><span class="w k">君</span>の<span class="w">姿</span>が</div><div class="en">And your figure</div></div>
+ </div>
+ <div class="fabs">⋯</div>
+ <div class="nav"><div><i>◉</i>Today</div><div class="on"><i>♪</i>Songs</div><div class="fab"><span>42</span>Review</div><div><i>▤</i>Progress</div><div><i>⚙</i>More</div></div>
+</div><figcaption><b>Song · lyrics.</b> A sticky mini-player with a scrub bar you can drag. Lyrics / Words / Study tabs, and section chips replace the sidebar spine. ⋯ opens the ⌘K actions.</figcaption></figure>
+
+<figure><div class="phone">
+ <div class="sb dark" style="background:var(--forest)"><span>9:44</span><span>▮▮ 81%</span></div>
+ <div class="mini"><div class="row"><div class="vid">▶</div><div class="t"><b>夜に駆ける</b><span>YOASOBI · paused</span></div><div class="play">▶</div></div>
+  <div class="scrub"><i></i><b></b></div></div>
+ <div class="seg"><div class="on">Lyrics</div><div>Words · 118</div><div>Study</div></div>
+ <div class="lyrics">
+  <div class="ln"><div class="jp"><span class="w k">さよなら</span>だけだった</div><div class="en">It was only goodbye</div></div>
+  <div class="ln now"><div class="jp">その<span class="w">一言</span>で<span class="w k">全て</span>が<span class="w">分かった</span></div><div class="en">With that one word I understood everything</div></div>
+  <div class="ln"><div class="jp"><span class="w">日</span>が<span class="w sel">沈み</span><span class="w k">出した</span><span class="w">空</span>と</div></div>
+ </div>
+ <div class="scrim"></div>
+ <div class="sheet"><div class="grab"></div>
+  <div class="wd"><b>沈む</b><span>しずむ · shizumu</span></div>
+  <div class="pos">GODAN VERB · HERE: 沈み (continuative)</div>
+  <div class="gloss">to sink · to set (of the sun)</div>
+  <div class="kanji"><div class="kj"><b>沈</b><span>sink<br>water + hidden</span></div><div class="kj"><b>日</b><span>sun, day<br>N5</span></div></div>
+  <div class="mast">Known<i></i>learning</div>
+  <div class="row2"><button>▶ Play line</button><button class="p">+ Add to deck</button></div>
+ </div>
+</div><figcaption><b>Song · word tapped.</b> Word details open in a bottom sheet rather than inline, so the line stays in view. Swipe down to close.</figcaption></figure>
+
+<figure><div class="phone stagep dark">
+ <div class="sb"><span>9:46</span><span>▮▮ 80%</span></div>
+ <div class="st-top"><div><b>夜に駆ける</b>YOASOBI</div><div class="meter"><i style="height:6px"></i><i style="height:12px"></i><i style="height:17px"></i><i style="height:9px"></i><i style="height:14px"></i></div><span>✕</span></div>
+ <div class="lines">
+  <div class="nb">さよならだけだった</div>
+  <div><div class="nowl">その<ruby><span class="w">一言</span><rt>ひとこと</rt></ruby>で<ruby><span class="w">全</span><rt>すべ</rt></ruby>てが<ruby><span class="w">分</span><rt>わ</rt></ruby>かった</div>
+   <div class="rom">sono hitokoto de subete ga wakatta</div><div class="eng">With that one word I understood everything</div></div>
+  <div class="nb">日が沈み出した空と</div>
+ </div>
+ <div class="band"><span>Literal · Grammar</span><b>show ▴</b></div>
+ <div class="transport"><div class="tl"><span>1:24</span><span>line 7 / 38</span><span>4:21</span></div>
+  <div class="scrub"><i></i><b></b></div>
+  <div class="tr"><div class="tb">◂◂</div><div class="tb on">⟲</div><div class="tb pl">❚❚</div><div class="tb">EN</div><div class="tb">▸▸</div></div></div>
+</div><figcaption><b>Stage.</b> Lines stacked, and the literal/grammar band folds away. Big transport controls: line back/forward, loop, play, English. Tapping a word pauses and opens the same sheet.</figcaption></figure>
+
+</div></body></html>

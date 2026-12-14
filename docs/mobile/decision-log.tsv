@@ -1,0 +1,38 @@
+ts	phase	decision	why	evidence	result
+2026-12-14T00:00:00Z	frame	done = a design spec Emanuel approves (screens, interactions, parity map, PR split), every desktop action has a phone home	measured redesign, functionality must stay	design-brief.md	open
+2026-12-14T00:01:00Z	frame	rigor medium-high: council of 3 models + own critique, no code yet	design is reversible but the PR plan is built on it	council-task.md	open
+2026-12-14T00:02:00Z	brainstorm	flagged double-tap reveal->grade with no undo	Review has no undo and grades share the reveal thumb spot	web/src/views/Review.tsx (no undo found)	open
+2026-12-14T00:03:00Z	brainstorm	riskiest unknown = YouTube playVideo on Android + mic over http; needs on-device spike first	listening cards, Stage and mini-player all depend on it	web/src/components/YouTubePlayer.tsx:148	open
+2026-12-14T16:15:58Z	council	GPT-6.2 Astra round 1: 7/10	read-only design critique	child thread GPT Astra	score 7
+2026-12-14T16:15:58Z	council	accepted: vocab card asks the reading, so the mock's ruby gave away the answer; redraw it	verified the prompt text	server/lesson/build.ts:448	open
+2026-12-14T16:15:58Z	council	accepted: auto-follow scrolls the window while you read an earlier verse; pause it on manual scroll	verified	web/src/views/SongView.tsx:125	open
+2026-12-14T16:15:58Z	council	accepted: Enter in the Q&A box ignores IME composition (Gboard)	verified	web/src/components/WordExtras.tsx:149	open
+2026-12-14T16:15:58Z	council	accepted: listening clip autoplays from an effect with no user gesture; part of the spike	verified	web/src/views/Review.tsx:130	open
+2026-12-14T16:15:58Z	design	phone CSS in new per-view files imported after styles.css, no 4k-line move PR	advisor: a pure move is about 8k changed lines and collides with the Anki thread	web/src/main.tsx:4	decided
+2026-12-14T16:16:19Z	council	Gemini 4 Neon round 1: 7.5/10	read-only design critique	child thread Gemini	score 7.5
+2026-12-14T16:16:19Z	council	GPT and Gemini agree: header ⋯ sheet listing the view's useCommands, not a FAB; usePhone + CSS, no fork; no section markers in the scrub	two of three independent picks agree	web/src/lib/shell.tsx:76	decided
+2026-12-14T16:16:19Z	council	split: undo (Gemini yes, GPT defer); nav inside SongView (Gemini drop, GPT keep)	disagreement, waiting on Fable	-	open
+2026-12-14T16:18:29Z	council	GPT-6.3 Astra round 1: 7/10 (takes the Astra seat; the 6.2 score is dropped)	Emanuel switched the council to 6.3	child thread GPT-6.3 Astra	score 7
+2026-12-14T16:18:29Z	council	new idea from 6.3: arm grades only on a pointer-down that starts after reveal, plus 350ms	blocks double-tap without guessing timing; no undo backend	web/src/views/Review.tsx:148	candidate
+2026-12-14T16:18:29Z	council	undo vote now 2-1 against (both Astras say defer, Gemini says add)	scope guard	-	leaning defer
+2026-12-14T16:19:34Z	coordination	Anki thread: export goes in SongView useCommands (phone ⋯ sheet picks it up) plus a .anki-export class at the end of SongCard's action area; we land first and they rebase	avoids layout ownership conflict; shared contract is the Command type	thread Anki sync orchestrator	agreed (proposed)
+2026-12-14T16:29:08Z	council	Fable 5.2 round 1: 6/10	read-only design critique	child thread Fable	score 6
+2026-12-14T16:29:08Z	synthesis	Review: one constant-height dock with 3 states (typed input + Check; Play clip / Show answer; grades 2x2 in desktop order)	all 3 reviewers: typed and listening are the main path; 2x2 already ships at <=900px	server/lesson/build.ts:448, Review.tsx:228, styles.css:4231	decided
+2026-12-14T16:29:08Z	synthesis	grades arm only on a pointer-down after reveal or card arrival, plus 350ms; busy gets a visible pressed state	Fable: a second tap also hits the next card; 6.3: fresh pointer-down	Review.tsx:82, Review.tsx:159	decided
+2026-12-14T16:29:08Z	synthesis	undo deferred	3 of 4 reviews against; store keeps no prior state	server store.ts:267-292	deferred
+2026-12-14T16:29:08Z	synthesis	hide the bottom nav on the song page and use a back arrow	Fable + Gemini vs 6.3; frees about 60px	-	decided
+2026-12-14T16:29:08Z	synthesis	word details: a sheet that renders the existing ChunkDetail / WordPanel unchanged, not a new merged card	the mock dropped WordExtras and invented features	ChunkedLine.tsx:102	decided
+2026-12-14T16:29:08Z	synthesis	Stage keeps the literal/grammar band; drop the previous-line neighbour instead	the code says the band never folds	Stage.tsx:20-23	decided
+2026-12-14T16:29:08Z	synthesis	Review tab is a plain tab with a badge, not a fat FAB	the FAB starts a review that ignores Today's time budget	App.tsx:195	decided
+2026-12-14T16:29:08Z	synthesis	Back closes sheet then Stage then song; Stage gets a #/song/:id/stage route	Stage is useState, so Back leaves the song and loses pending timings	SongView.tsx:73	decided
+2026-12-14T16:29:08Z	synthesis	grade request timeout + inline retry: ask Emanuel (needs an idempotency key server-side)	Mac sleeping is realistic over Tailscale	api.ts:26	open
+2026-12-14T16:38:24Z	design	mocks now drawn 1:1 at Pixel 7 Pro size (412x892, Chrome bars included, about 780px usable)	Emanuel asked for his real aspect ratio	mocks/juice-prototype.html	done
+2026-12-14T16:38:24Z	design	added a juice layer: yo-scale combo pitch, 大当たり variable drops, 確変 fever, haptics, near-miss end screen	Emanuel wants casino-grade hooks	mocks/juice-prototype.html	prototype
+2026-12-14T16:38:24Z	design	guardrail: combo and drops count only app-checked answers; self-grades get flat XP	otherwise the rewards teach lying to the SRS	-	decided
+2026-12-14T16:38:24Z	design	mic HTTPS is only for the Stage shadow meter; Gboard voice typing needs none	Emanuel asked why the mic	ShadowMeter.tsx:28	open
+2026-12-14T16:45:10Z	design	no mic on the phone: hide the shadow meter there, no tailscale serve	Emanuel uses it on the go, in noisy or quiet places	-	decided
+2026-12-14T16:45:10Z	design	furigana on all Japanese in the juice UI; fever is a readable full-width marquee strip under the progress bar	Emanuel feedback on the prototype	mocks/juice-prototype.html	done
+2026-12-14T16:52:49Z	design	blurred, dimmed scrim behind the jackpot card	Emanuel feedback	mocks/juice-prototype.html	done
+2026-12-14T16:52:49Z	design	furigana on every kanji (prompts, choices, titles, meaning cards); romaji hidden behind a per-card Aa peek that holds the combo	Emanuel: romaji should be a temporary helper	mocks/juice-prototype.html	prototype
+2026-12-14T16:57:56Z	design	ruby renders inline: kanji stays in the word, furigana centred above; never let a flex gap split ruby from its okurigana	Emanuel: 分 かった was split; cause was the choice button being a flex row with gap	mocks/juice-prototype.html	verified at 1.7x zoom
+2026-12-14T17:02:26Z	design	reward cards get the same Aa romaji toggle (readings, parts, sentence); free, since it is not a question	Emanuel feedback	mocks/juice-prototype.html	verified off and on states
