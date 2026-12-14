@@ -403,7 +403,8 @@ export function Stage({
         {phone && (
           <button
             className="ph-stage-close"
-            onClick={onClose}
+            // A pinned word has its own Back entry; step off it before leaving.
+            onClick={() => (pinned !== null ? closeWordSheet(onClose) : onClose())}
             aria-label="Leave the stage"
           >
             ✕

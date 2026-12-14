@@ -96,8 +96,9 @@ html.phone .stage .neighbour {
   line-height: 1.7;
 }
 
+/* Romaji stays off on the phone; the furigana carries the reading. */
 html.phone .stage .romaji-line {
-  font-size: 12px;
+  display: none;
 }
 
 html.phone .stage .en {
