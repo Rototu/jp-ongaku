@@ -1,5 +1,8 @@
+import './stage/phone-stage.css';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { api, type ApiError, type KanjiInfo } from '../lib/api';
+import { useBackToClose } from '../lib/useBackToClose';
+import { usePhone } from '../lib/usePhone';
 import { Furigana } from '../components/Furigana';
 import { RubyText } from '../components/RubyText';
 import { clock } from '../components/bits';
@@ -60,6 +63,7 @@ export function Stage({
   hooksJob: { done: number; total: number } | null;
   onClose: () => void;
 }) {
+  const phone = usePhone();
   /** Which line the stage is showing. Follows playback until the user steps. */
   const [manualIdx, setManualIdx] = useState<number | null>(null);
   /**
@@ -73,6 +77,13 @@ export function Stage({
   const [hovered, setHovered] = useState<number | null>(null);
   /** A clicked word stays open, hands-free, until playback resumes. */
   const [pinned, setPinned] = useState<number | null>(null);
+  /** Clears the pinned word without resuming playback, as Play does today. */
+  const unpin = useCallback(() => {
+    setPinned(null);
+    setHovered(null);
+    setManualIdx(null);
+  }, []);
+  const { close: closeWordSheet } = useBackToClose(phone && pinned !== null, unpin);
   /** One switch for every word of English on the stage: translation, literal, notes. */
   const [showEnglish, setShowEnglish] = useState(true);
   const [kanji, setKanji] = useState<Record<string, KanjiInfo[]>>({});
@@ -289,6 +300,7 @@ export function Stage({
    * press. Measured instead, and the popover scrolls inside whatever is left.
    */
   useLayoutEffect(() => {
+    if (phone) return;
     const pop = popRef.current;
     const transport = transportRef.current;
     if (!pop || !transport) return;
@@ -301,7 +313,7 @@ export function Stage({
     fit();
     window.addEventListener('resize', fit);
     return () => window.removeEventListener('resize', fit);
-  }, [hoveredChunk, kanji, idx]);
+  }, [hoveredChunk, kanji, idx, phone]);
 
   const literal = line?.analysis?.literal?.trim() ?? '';
   const notes = line?.analysis?.notes ?? [];
@@ -382,14 +394,25 @@ export function Stage({
             kanji hooks {hooksJob.total > 0 ? `${hooksJob.done}/${hooksJob.total}` : ''}
           </span>
         )}
-        <ShadowMeter activeLineIdx={idx} playing={playing} />
-        <span className="cap" style={{ color: '#5f8a6f' }}>
-          ESC TO LEAVE THE STAGE
-        </span>
+        {!phone && <ShadowMeter activeLineIdx={idx} playing={playing} />}
+        {!phone && (
+          <span className="cap" style={{ color: '#5f8a6f' }}>
+            ESC TO LEAVE THE STAGE
+          </span>
+        )}
+        {phone && (
+          <button
+            className="ph-stage-close"
+            onClick={onClose}
+            aria-label="Leave the stage"
+          >
+            ✕
+          </button>
+        )}
       </div>
 
       <div className="stack-lines">
-        {idx > 0 && (
+        {!phone && idx > 0 && (
           <div className="neighbour">
             <Furigana segments={lineFurigana(lines[idx - 1])} />
           </div>
@@ -424,6 +447,15 @@ export function Stage({
 
             {hoveredChunk && (
               <div className="stage-pop" ref={popRef}>
+              {phone && (
+                <button
+                  className="ph-stage-pop-x"
+                  onClick={() => closeWordSheet()}
+                  aria-label="Close word details"
+                >
+                  ✕
+                </button>
+              )}
               <div className="main-col">
                 <div className="row" style={{ gap: 9, alignItems: 'baseline' }}>
                   <span className="term">
@@ -589,29 +621,41 @@ export function Stage({
 
         <div className="buttons">
           <button className="stage-btn" onClick={() => step(-1)}>
-            ◂◂ Line
+            {phone ? '◂◂' : '◂◂ Line'}
           </button>
           <button className="big-btn" onClick={() => player?.toggle()}>
-            {playing ? '❚❚ Pause' : '▶ Play'}
+            {phone ? (playing ? '❚❚' : '▶') : playing ? '❚❚ Pause' : '▶ Play'}
           </button>
           <button className="stage-btn" onClick={() => step(1)}>
-            Line ▸▸
+            {phone ? '▸▸' : 'Line ▸▸'}
           </button>
           <span className="divider" />
           <button
-            className={`stage-btn${looping ? ' on' : ''}`}
+            className={`stage-btn ph-stage-chip${looping ? ' on' : ''}`}
             onClick={toggleLoop}
             disabled={start === null}
             title={start === null ? 'This song has no timings yet' : undefined}
           >
-            ↻ Loop ×{loop?.left ?? LOOP_TIMES} <span className="kbd">L</span>
+            {phone ? (
+              `Loop ×${loop?.left ?? LOOP_TIMES}`
+            ) : (
+              <>
+                ↻ Loop ×{loop?.left ?? LOOP_TIMES} <span className="kbd">L</span>
+              </>
+            )}
           </button>
-          <button className="stage-btn" onClick={() => setShowEnglish((v) => !v)}>
-            {showEnglish ? 'Hide English' : 'Show English'} <span className="kbd">T</span>
+          <button
+            className={`stage-btn ph-stage-chip${showEnglish ? ' on' : ''}`}
+            onClick={() => setShowEnglish((v) => !v)}
+          >
+            {phone ? 'EN' : showEnglish ? 'Hide English' : 'Show English'}
+            {!phone && <span className="kbd">T</span>}
           </button>
-          <button className="stage-btn" onClick={onClose}>
-            Leave the stage
-          </button>
+          {!phone && (
+            <button className="stage-btn" onClick={onClose}>
+              Leave the stage
+            </button>
+          )}
         </div>
       </div>
     </div>

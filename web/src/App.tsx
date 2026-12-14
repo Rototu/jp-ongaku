@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { useAsync } from './lib/useAsync';
 import { usePhone, usePhoneClass } from './lib/usePhone';
@@ -15,7 +15,7 @@ import { Today } from './views/Today';
 type View =
   | { name: 'today' }
   | { name: 'library' }
-  | { name: 'song'; songId: number }
+  | { name: 'song'; songId: number; stage?: boolean }
   | { name: 'review'; options: ReviewOptions }
   | { name: 'progress' }
   | { name: 'settings' };
@@ -24,7 +24,7 @@ type View =
 function toHash(view: View): string {
   switch (view.name) {
     case 'song':
-      return `#/song/${view.songId}`;
+      return `#/song/${view.songId}${view.stage ? '/stage' : ''}`;
     case 'review':
       // The card budget belongs in the hash with everything else: navigating sets
       // the hash, the hashchange listener parses it straight back, and anything
@@ -48,7 +48,12 @@ function toHash(view: View): string {
 
 function fromHash(hash: string): View {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
-  if (parts[0] === 'song' && parts[1]) return { name: 'song', songId: Number(parts[1]) };
+  if (parts[0] === 'song' && parts[1]) {
+    const songId = Number(parts[1]);
+    return parts[2] === 'stage'
+      ? { name: 'song', songId, stage: true }
+      : { name: 'song', songId };
+  }
   if (parts[0] === 'review') {
     const options: ReviewOptions = {};
     for (let i = 1; i < parts.length; i++) {
@@ -96,6 +101,8 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** One-shot message from an import, shown on the song page it produced. */
   const [flash, setFlash] = useState<string | null>(null);
+  /** True when this session pushed the /stage entry, so closing can go back. */
+  const stageOpenedRef = useRef(false);
   const { close } = useBackToClose(phone && paletteOpen, () => setPaletteOpen(false));
 
   const go = useCallback((next: View) => {
@@ -103,8 +110,35 @@ export function App() {
     setView(next);
   }, []);
 
+  /**
+   * Opens Stage on its own history entry so Back closes it. Closing goes back
+   * through that entry when this session pushed it; a deep link or reload lands
+   * here without one, so it replaces the stage entry with the plain song URL.
+   */
+  const setStage = useCallback(
+    (songId: number, open: boolean) => {
+      if (open) {
+        stageOpenedRef.current = true;
+        go({ name: 'song', songId, stage: true });
+        return;
+      }
+      if (stageOpenedRef.current) {
+        stageOpenedRef.current = false;
+        history.back();
+        return;
+      }
+      history.replaceState(null, '', `#/song/${songId}`);
+      setView({ name: 'song', songId });
+    },
+    [go],
+  );
+
   useEffect(() => {
-    const onHash = () => setView(fromHash(window.location.hash));
+    const onHash = () => {
+      const next = fromHash(window.location.hash);
+      if (!(next.name === 'song' && next.stage)) stageOpenedRef.current = false;
+      setView(next);
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
@@ -286,6 +320,8 @@ export function App() {
           {view.name === 'song' && (
             <SongView
               songId={view.songId}
+              stage={view.stage === true}
+              onStage={(open) => setStage(view.songId, open)}
               notice={flash}
               onNoticeSeen={() => setFlash(null)}
               onBack={() => go({ name: 'library' })}
