@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { typedToKana, type ReadingCheck } from "../../../../shared/kana";
+import { usePhone } from "../../lib/usePhone";
 
 /**
  * The typed-reading answer: an input that turns romaji into kana live, and —
@@ -21,7 +22,9 @@ export function TypedAnswer({
   onSubmit: (raw: string) => void;
   placeholder?: string;
 }) {
+  const phone = usePhone();
   const [value, setValue] = useState("");
+  const kana = typedToKana(value);
 
   const submit = () => {
     if (!value.trim() || disabled) return;
@@ -53,11 +56,13 @@ export function TypedAnswer({
           }
         }}
       />
-      <div className="typed-preview mono">
-        {typedToKana(value) || (
-          <span className="faint">your answer in kana</span>
-        )}
-      </div>
+      {phone ? (
+        <div className="typed-preview mono">{kana ? `→ ${kana}` : null}</div>
+      ) : (
+        <div className="typed-preview mono">
+          {kana || <span className="faint">your answer in kana</span>}
+        </div>
+      )}
       <button className="primary small" disabled={!value.trim() || disabled}>
         Check <span className="kbd">⏎</span>
       </button>

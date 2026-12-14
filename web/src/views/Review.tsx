@@ -52,6 +52,20 @@ export interface ReviewOptions {
 /** Cards a session asks for when the caller has no opinion — about four minutes. */
 const DEFAULT_LIMIT = 30;
 
+/**
+ * The question a typed card asks, matching the reading it grades.
+ *
+ * Old vocabulary cards were stored asking what the word means even though a
+ * typed card checks its reading; newer ones already ask about the reading. A
+ * cloze with a reading is typed too, so its question asks for that reading
+ * rather than the word itself. Recall asks for the word and keeps its prompt.
+ */
+function typedQuestion(card: Card): string {
+  if (card.kind === "vocab") return "How do you read this word?";
+  if (card.kind === "cloze") return "How do you read the missing word?";
+  return card.front.prompt;
+}
+
 export function Review({
   options,
   onDone,
@@ -440,6 +454,7 @@ export function Review({
 
   const done = (pos / session.cards.length) * 100;
   const step = (1 / session.cards.length) * 100;
+  const prompt = isTypedCard ? typedQuestion(card) : card.front.prompt;
   const cardMastery = masteryOf(card.srs);
   const askReason = revealed && card.srs.lapses >= 2;
   const hasRomaji =
@@ -486,31 +501,59 @@ export function Review({
   return (
     <div className={`review-page${phone && peek ? " ph-peek-on" : ""}`}>
       <div className="review-head">
-        <span className="note">
-          <img src="/icons/icon-64.png" alt="" />
-        </span>
-        <div className="body">
-          <div className="row" style={{ gap: 9 }}>
-            <span className="cap">
-              {options.title ?? sessionLabel(options)}
+        {phone ? (
+          <>
+            <button
+              type="button"
+              className="ph-quit"
+              onClick={onDone}
+              aria-label="Quit review"
+            >
+              ✕
+            </button>
+            <div className="body">
+              <div className="ph-count">
+                {pos + 1} / {session.cards.length}
+              </div>
+              <div className="ph-meta">
+                {card.songTitle ?? options.title ?? sessionLabel(options)} ·{" "}
+                {kindLabel(card.kind)}
+              </div>
+              <div className="progress-bar">
+                <span className="done" style={{ width: `${done}%` }} />
+                <span className="now" style={{ width: `${step}%` }} />
+              </div>
+            </div>
+          </>
+        ) : (
+          <>
+            <span className="note">
+              <img src="/icons/icon-64.png" alt="" />
             </span>
-            <span className="mono">
-              {pos + 1} / {session.cards.length}
-            </span>
-            {card.songTitle && (
-              <span className="tag jps">{card.songTitle}</span>
-            )}
-            <span className="spacer" />
-            <span className="mono">{kindLabel(card.kind)}</span>
-          </div>
-          <div className="progress-bar">
-            <span className="done" style={{ width: `${done}%` }} />
-            <span className="now" style={{ width: `${step}%` }} />
-          </div>
-        </div>
-        <button className="forest quiet" onClick={onDone}>
-          Quit
-        </button>
+            <div className="body">
+              <div className="row" style={{ gap: 9 }}>
+                <span className="cap">
+                  {options.title ?? sessionLabel(options)}
+                </span>
+                <span className="mono">
+                  {pos + 1} / {session.cards.length}
+                </span>
+                {card.songTitle && (
+                  <span className="tag jps">{card.songTitle}</span>
+                )}
+                <span className="spacer" />
+                <span className="mono">{kindLabel(card.kind)}</span>
+              </div>
+              <div className="progress-bar">
+                <span className="done" style={{ width: `${done}%` }} />
+                <span className="now" style={{ width: `${step}%` }} />
+              </div>
+            </div>
+            <button className="forest quiet" onClick={onDone}>
+              Quit
+            </button>
+          </>
+        )}
       </div>
 
       <div className="review-body">
@@ -555,7 +598,7 @@ export function Review({
             </button>
           )}
 
-          <div className="prompt">{card.front.prompt}</div>
+          <div className="prompt">{prompt}</div>
 
           {card.front.meaning && (
             <div className="big-meaning">{card.front.meaning}</div>
