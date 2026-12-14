@@ -52,7 +52,10 @@ describe("validating an uploaded backup", () => {
   test("a text file is refused", () => {
     const path = join(dir, "text.db");
     writeFileSync(path, "definitely not a database");
-    expect(validateDatabase(path, SCHEMA_VERSION).ok).toBe(false);
+    expect(validateDatabase(path, SCHEMA_VERSION)).toEqual({
+      ok: false,
+      error: "That file is not a database at all.",
+    });
   });
 
   test("a foreign sqlite database is refused", () => {
@@ -60,7 +63,10 @@ describe("validating an uploaded backup", () => {
     const d = new Database(path, { create: true });
     d.exec("CREATE TABLE unrelated (x INTEGER)");
     d.close();
-    expect(validateDatabase(path, SCHEMA_VERSION).ok).toBe(false);
+    expect(validateDatabase(path, SCHEMA_VERSION)).toEqual({
+      ok: false,
+      error: "That database has no schema version — it is not an ongaku backup.",
+    });
   });
 
   test("a schema from a newer app is refused, with the version said out loud", () => {
