@@ -14,38 +14,62 @@ html.phone .review-page {
   overscroll-behavior: contain;
 }
 
-/* Header: one compact row, with the progress bar tucked under its bottom edge. */
+/* Header: round quit on the left, count and song · kind stacked, progress under. */
 html.phone .review-head {
   position: sticky;
   top: 0;
   z-index: 10;
   flex-shrink: 0;
   padding: 8px 12px 10px;
-  gap: 8px;
+  gap: 10px;
 }
 
-html.phone .review-head .note,
-html.phone .review-head .cap {
-  display: none;
+html.phone .review-head .ph-quit {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--forest-2);
+  color: var(--on-forest);
+  box-shadow: none;
+  font-family: var(--body);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .review-head .ph-quit:hover:not(:disabled) {
+  background: var(--forest-3);
+  border-color: transparent;
 }
 
 html.phone .review-head .body {
-  gap: 0;
+  gap: 2px;
   padding-bottom: 8px;
-}
-
-html.phone .review-head .body .row {
-  flex-wrap: nowrap;
   min-width: 0;
 }
 
-html.phone .review-head .mono {
-  white-space: nowrap;
+html.phone .review-head .ph-count {
+  font-family: var(--disp);
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1.15;
+  color: var(--on-forest);
 }
 
-html.phone .review-head .tag {
+html.phone .review-head .ph-meta {
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: var(--sage);
   min-width: 0;
-  flex: 0 1 auto;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -57,21 +81,19 @@ html.phone .review-head .progress-bar {
   right: 0;
   bottom: 0;
   height: 4px;
+  border-radius: 0;
 }
 
-html.phone .review-head > button {
-  flex-shrink: 0;
-  min-height: 40px;
-  padding: 0 10px;
-}
-
-/* Body: the card owns the middle and scrolls; the dock is the bottom edge. */
+/* Body: the card sizes to its content with free space outside it; the dock
+   stays pinned in the thumb zone and scrolls internally when it gets tall. */
 html.phone .review-body {
   flex: 1;
   min-height: 0;
   padding: 10px 12px 0;
   gap: 10px;
-  overflow: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 html.phone .review-body > .card {
@@ -79,11 +101,9 @@ html.phone .review-body > .card {
 }
 
 html.phone .flashcard {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  flex: 0 0 auto;
+  min-height: 200px;
+  overflow: visible;
   padding: 16px 14px;
   border-radius: 18px;
   gap: 12px;
@@ -151,10 +171,14 @@ html.phone .ph-dock {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: 0 -12px;
+  margin: auto -12px 0;
   padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1.5px solid var(--line);
+  max-height: 60dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 html.phone .ph-dock > * {
@@ -178,35 +202,62 @@ html.phone .ph-dock .ph-ghosts {
   order: 3;
 }
 
-/* Typed card. */
+/* Typed card: input and Check share one row, kana preview underneath. */
 html.phone .ph-dock .typed-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: stretch;
+  gap: 8px;
   width: 100%;
   max-width: none;
-  gap: 8px;
 }
 
 html.phone .ph-dock .typed-row input {
+  grid-column: 1;
+  grid-row: 1;
   width: 100%;
-  min-height: 52px;
-  padding: 10px 14px;
+  min-width: 0;
+  min-height: 56px;
+  height: 56px;
+  padding: 0 14px;
   font-size: 20px;
-}
-
-html.phone .ph-dock .typed-row .typed-preview {
-  width: 100%;
-  min-height: 1.2em;
   text-align: left;
+  border-radius: 14px;
 }
 
 html.phone .ph-dock .typed-row button {
-  width: 100%;
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  min-width: 84px;
+  min-height: 56px;
+  height: 56px;
+  padding: 0 16px;
+  border-color: var(--ink);
+  border-radius: 14px;
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--disp);
+  font-size: 16px;
+  font-weight: 800;
 }
 
-/* Multiple choice: 2x2 grid inside the dock. */
+html.phone .ph-dock .typed-row .typed-preview {
+  grid-column: 1 / -1;
+  grid-row: 2;
+  width: auto;
+  min-height: 1.2em;
+  padding: 0 4px;
+  text-align: left;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+/* Multiple choice: one full-width row per option, dock scrolls if it grows. */
 html.phone .ph-dock .choice-grid,
 html.phone .ph-dock .meaning-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
   width: 100%;
   max-width: none;
@@ -215,19 +266,37 @@ html.phone .ph-dock .meaning-grid {
 
 html.phone .ph-dock .choice-grid button,
 html.phone .ph-dock .meaning-grid button {
+  width: 100%;
   min-width: 0;
   min-height: 56px;
-  padding: 8px 10px;
-  justify-content: center;
-}
-
-html.phone .ph-dock .meaning-grid button {
-  text-align: center;
-  font-size: 13.5px;
+  padding: 8px 14px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  text-align: left;
+  font-family: var(--body);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.35;
 }
 
 html.phone .ph-dock .choice-grid button .jp-line {
-  line-height: 1.9;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.7;
+}
+
+html.phone .ph-dock .choice-grid .ph-choice-tail {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+html.phone .ph-dock .choice-grid .kbd,
+html.phone .ph-dock .meaning-grid .kbd {
+  display: none;
 }
 
 /* Listening. */
