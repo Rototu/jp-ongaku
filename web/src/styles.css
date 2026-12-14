@@ -83,6 +83,7 @@ body {
 
 #root {
  min-height: 100vh;
+ min-height: 100dvh;
 }
 
 .disp {
@@ -307,6 +308,7 @@ select:focus {
 .app {
  display: flex;
  min-height: 100vh;
+ min-height: 100dvh;
  align-items: stretch;
 }
 
@@ -322,6 +324,7 @@ select:focus {
  position: sticky;
  top: 0;
  height: 100vh;
+ height: 100dvh;
  overflow-y: auto;
 }
 
@@ -1815,6 +1818,7 @@ rt {
  display: flex;
  flex-direction: column;
  min-height: 100vh;
+ min-height: 100dvh;
 }
 
 .stage-bar {
@@ -3012,6 +3016,7 @@ rt {
  display: flex;
  flex-direction: column;
  min-height: 100vh;
+ min-height: 100dvh;
 }
 
 .review-head {

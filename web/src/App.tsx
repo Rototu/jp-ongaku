@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { useAsync } from './lib/useAsync';
+import { usePhoneClass } from './lib/usePhone';
 import { ShellProvider, type Command } from './lib/shell';
 import { CommandPalette } from './components/CommandPalette';
 import { Library } from './views/Library';
@@ -68,6 +69,7 @@ function fromHash(hash: string): View {
 }
 
 export function App() {
+  usePhoneClass();
   const [view, setView] = useState<View>(() => fromHash(window.location.hash));
   const stats = useAsync(() => api.stats(), []);
   const health = useAsync(() => api.health(), []);

@@ -147,6 +147,8 @@ export function WordExtras({ word }: { word: WordRefInput }) {
             placeholder={`Anything about 「${term}」 — why this form, how it differs from a similar word, when to use it…`}
             rows={2}
             onKeyDown={(e) => {
+              // An IME uses Enter to confirm a conversion — never send on it.
+              if (e.nativeEvent.isComposing || e.keyCode === 229) return;
               // Enter sends, shift+enter breaks the line: the questions are one
               // or two lines, and reaching for a button every time is friction.
               if (e.key === 'Enter' && !e.shiftKey) {

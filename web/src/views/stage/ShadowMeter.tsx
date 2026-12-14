@@ -25,6 +25,12 @@ export function ShadowMeter({ activeLineIdx, playing }: { activeLineIdx: number;
     let raf = 0;
     let cancelled = false;
 
+    if (!window.isSecureContext || !navigator.mediaDevices?.getUserMedia) {
+      setError('Shadowing needs the mic, which only works over https or on localhost.');
+      setOn(false);
+      return;
+    }
+
     void navigator.mediaDevices
       ?.getUserMedia({ audio: true })
       .then((granted) => {

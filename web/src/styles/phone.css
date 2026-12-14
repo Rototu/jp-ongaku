@@ -1,0 +1,16 @@
+/* Phone-only styles. Loaded after styles.css. New classes use the ph- prefix. */
+
+@media (hover: none) {
+  .kbd {
+    display: none !important;
+  }
+}
+
+html.phone {
+  overscroll-behavior-y: contain;
+}
+
+.yt-scrub .track,
+.stage-bar .scrub {
+  touch-action: none;
+}
