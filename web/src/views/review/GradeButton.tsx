@@ -6,15 +6,24 @@ export function GradeButton({
   days,
   n,
   onClick,
+  disabled,
+  className,
 }: {
   tone: 'again' | 'hard' | 'good' | 'easy';
   label: string;
   days: number | undefined;
   n: number;
   onClick: () => void;
+  disabled?: boolean;
+  className?: string;
 }) {
   return (
-    <button className={tone} onClick={onClick}>
+    <button
+      type="button"
+      className={`${tone}${className ? ` ${className}` : ''}`}
+      onClick={onClick}
+      disabled={disabled}
+    >
       <b>{label}</b>
       <small>{days === undefined ? '—' : interval(days)}</small>
       <span className="n">{n}</span>
