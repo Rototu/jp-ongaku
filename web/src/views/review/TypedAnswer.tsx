@@ -46,6 +46,12 @@ export function TypedAnswer({
         autoCapitalize="off"
         spellCheck={false}
         disabled={disabled}
+        onKeyDown={(e) => {
+          // Confirming an IME conversion must not submit the form.
+          if (e.key === "Enter" && (e.nativeEvent.isComposing || e.keyCode === 229)) {
+            e.preventDefault();
+          }
+        }}
       />
       <div className="typed-preview mono">
         {typedToKana(value) || (
