@@ -1,5 +1,7 @@
+import "./review/phone-review.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type GradePreview } from "../lib/api";
+import { usePhone } from "../lib/usePhone";
 import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
@@ -14,6 +16,7 @@ import { SessionComplete } from "./review/SessionComplete";
 import { AnswerZone } from "./review/AnswerZone";
 import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
+import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
 
 /**
@@ -60,6 +63,7 @@ export function Review({
   onChanged?: () => void;
   onOpenSong?: (songId: number) => void;
 }) {
+  const phone = usePhone();
   const [session, setSession] = useState<Session | null>(null);
   const [pos, setPos] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -75,6 +79,8 @@ export function Review({
   const [typedRaw, setTypedRaw] = useState<string | null>(null);
   const [typedCheck, setTypedCheck] = useState<ReadingCheck | null>(null);
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
+  const [peek, setPeek] = useState(false);
+  const [busyState, setBusyState] = useState(false);
   const shownAt = useRef<number>(Date.now());
   // Set while a grade or a retire is in flight. Both advance the position when
   // they land, so letting a second one start would grade one card twice and step
@@ -118,6 +124,7 @@ export function Review({
 
   const card = session?.cards[pos] ?? null;
   const preview = card ? session?.previews[card.id] : undefined;
+  const armed = useArmed(`${card?.id ?? "none"}:${revealed}`, phone);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -125,6 +132,7 @@ export function Review({
     setReason(null);
     setTypedRaw(null);
     setTypedCheck(null);
+    setPeek(false);
   }, [card?.id]);
 
   // Listening cards play their clip as soon as they appear.
@@ -149,6 +157,7 @@ export function Review({
     async (quality: number, given?: string) => {
       if (!card || busy.current) return;
       busy.current = true;
+      setBusyState(true);
       const ms = Date.now() - shownAt.current;
       setAnswered((prev) => ({
         correct: prev.correct + (quality >= 3 ? 1 : 0),
@@ -164,6 +173,7 @@ export function Review({
         return;
       } finally {
         busy.current = false;
+        setBusyState(false);
       }
       onChanged?.();
       advance();
@@ -180,6 +190,7 @@ export function Review({
   const retire = useCallback(async () => {
     if (!card || busy.current) return;
     busy.current = true;
+    setBusyState(true);
     try {
       await api.suspend(card.id, true);
     } catch (err) {
@@ -189,6 +200,7 @@ export function Review({
       return;
     } finally {
       busy.current = false;
+      setBusyState(false);
     }
     onChanged?.();
     advance();
@@ -430,9 +442,49 @@ export function Review({
   const step = (1 / session.cards.length) * 100;
   const cardMastery = masteryOf(card.srs);
   const askReason = revealed && card.srs.lapses >= 2;
+  const hasRomaji =
+    (!!card.front.romaji && card.kind !== "kana" && !hidesReading) ||
+    (card.kind === "cloze" &&
+      choices.length > 0 &&
+      !isTypedCard &&
+      choices.some((choice) => !!choice.romaji)) ||
+    (revealed && card.kind !== "kana" && !!card.back.romaji);
+
+  const answerZone = (
+    <AnswerZone
+      card={card}
+      preview={preview}
+      revealed={revealed}
+      isMultipleChoice={isMultipleChoice}
+      isTypedCard={isTypedCard}
+      isRecall={isRecall}
+      missed={missed}
+      typedCheck={typedCheck}
+      typedReading={typedReading}
+      given={given}
+      mnemonic={mnemonic}
+      mnemonicBusy={mnemonicBusy}
+      askReason={askReason}
+      reason={reason}
+      setReason={setReason}
+      grade={grade}
+      submitTyped={submitTyped}
+      playClip={playClip}
+      fetchMnemonic={fetchMnemonic}
+      retire={retire}
+      setRevealed={setRevealed}
+      armed={armed}
+      busy={busyState}
+      choices={choices}
+      heardChoices={heardChoices}
+      chosen={chosen}
+      correctChoice={correctChoice}
+      pick={pick}
+    />
+  );
 
   return (
-    <div className="review-page">
+    <div className={`review-page${phone && peek ? " ph-peek-on" : ""}`}>
       <div className="review-head">
         <span className="note">
           <img src="/icons/icon-64.png" alt="" />
@@ -492,6 +544,17 @@ export function Review({
             {card.srs.reps === 0 && <span className="new">FIRST TIME</span>}
           </div>
 
+          {phone && hasRomaji && (
+            <button
+              type="button"
+              className="ph-peek"
+              aria-pressed={peek}
+              onClick={() => setPeek((value) => !value)}
+            >
+              Aa
+            </button>
+          )}
+
           <div className="prompt">{card.front.prompt}</div>
 
           {card.front.meaning && (
@@ -512,23 +575,28 @@ export function Review({
             <div className="romaji">{card.front.romaji}</div>
           )}
 
-          {card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
-            <ClozeChoices
-              choices={choices}
-              chosen={chosen}
-              answer={card.back.answer}
-              pick={pick}
-            />
-          )}
+          {!phone &&
+            card.kind === "cloze" &&
+            choices.length > 0 &&
+            !isTypedCard && (
+              <ClozeChoices
+                choices={choices}
+                chosen={chosen}
+                answer={card.back.answer}
+                pick={pick}
+              />
+            )}
 
-          {card.kind === "listening" && heardChoices.length > 0 && (
-            <MeaningChoices
-              heardChoices={heardChoices}
-              chosen={chosen}
-              answer={heardAnswer}
-              pick={pick}
-            />
-          )}
+          {!phone &&
+            card.kind === "listening" &&
+            heardChoices.length > 0 && (
+              <MeaningChoices
+                heardChoices={heardChoices}
+                chosen={chosen}
+                answer={heardAnswer}
+                pick={pick}
+              />
+            )}
 
           {revealed && (
             <>
@@ -592,29 +660,7 @@ export function Review({
           )}
         </div>
 
-        <AnswerZone
-          card={card}
-          preview={preview}
-          revealed={revealed}
-          isMultipleChoice={isMultipleChoice}
-          isTypedCard={isTypedCard}
-          isRecall={isRecall}
-          missed={missed}
-          typedCheck={typedCheck}
-          typedReading={typedReading}
-          given={given}
-          mnemonic={mnemonic}
-          mnemonicBusy={mnemonicBusy}
-          askReason={askReason}
-          reason={reason}
-          setReason={setReason}
-          grade={grade}
-          submitTyped={submitTyped}
-          playClip={playClip}
-          fetchMnemonic={fetchMnemonic}
-          retire={retire}
-          setRevealed={setRevealed}
-        />
+        {phone ? <div className="ph-dock">{answerZone}</div> : answerZone}
       </div>
     </div>
   );

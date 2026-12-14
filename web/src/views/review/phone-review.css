@@ -1,0 +1,314 @@
+/* Phone-only review layout. Every rule is scoped under html.phone. */
+
+html.phone .review-page {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  overflow: hidden;
+  background: var(--paper);
+  overscroll-behavior: contain;
+}
+
+/* Header: one compact row, with the progress bar tucked under its bottom edge. */
+html.phone .review-head {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  flex-shrink: 0;
+  padding: 8px 12px 10px;
+  gap: 8px;
+}
+
+html.phone .review-head .note,
+html.phone .review-head .cap {
+  display: none;
+}
+
+html.phone .review-head .body {
+  gap: 0;
+  padding-bottom: 8px;
+}
+
+html.phone .review-head .body .row {
+  flex-wrap: nowrap;
+  min-width: 0;
+}
+
+html.phone .review-head .mono {
+  white-space: nowrap;
+}
+
+html.phone .review-head .tag {
+  min-width: 0;
+  flex: 0 1 auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+html.phone .review-head .progress-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+}
+
+html.phone .review-head > button {
+  flex-shrink: 0;
+  min-height: 40px;
+  padding: 0 10px;
+}
+
+/* Body: the card owns the middle and scrolls; the dock is the bottom edge. */
+html.phone .review-body {
+  flex: 1;
+  min-height: 0;
+  padding: 10px 12px 0;
+  gap: 10px;
+  overflow: hidden;
+}
+
+html.phone .review-body > .card {
+  flex-shrink: 0;
+}
+
+html.phone .flashcard {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 16px 14px;
+  border-radius: 18px;
+  gap: 12px;
+}
+
+html.phone .flashcard .flags {
+  top: -11px;
+  left: 14px;
+}
+
+html.phone .flashcard .answer-row > .who {
+  min-width: 0;
+}
+
+html.phone .flashcard .mastery-col {
+  width: 72px;
+}
+
+/* Romaji peek chip. */
+html.phone .ph-peek {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 2;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .ph-peek[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--lime);
+}
+
+html.phone .review-page:not(.ph-peek-on) .flashcard .romaji,
+html.phone .review-page:not(.ph-peek-on) .choice-grid .romaji,
+html.phone .review-page:not(.ph-peek-on) .meaning-grid .romaji {
+  display: none;
+}
+
+html.phone .review-page:not(.ph-peek-on) .choice-grid .mark {
+  margin-left: 0;
+}
+
+/* Answer dock. */
+html.phone .ph-dock {
+  position: sticky;
+  bottom: 0;
+  z-index: 5;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 -12px;
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  background: var(--paper);
+  border-top: 1.5px solid var(--line);
+}
+
+html.phone .ph-dock > * {
+  flex-shrink: 0;
+}
+
+html.phone .ph-dock button {
+  min-height: 48px;
+}
+
+/* Reorder the revealed pieces: reason chips above the grades, ghosts below. */
+html.phone .ph-dock .reason-row {
+  order: 1;
+}
+
+html.phone .ph-dock .grade-row {
+  order: 2;
+}
+
+html.phone .ph-dock .ph-ghosts {
+  order: 3;
+}
+
+/* Typed card. */
+html.phone .ph-dock .typed-row {
+  width: 100%;
+  max-width: none;
+  gap: 8px;
+}
+
+html.phone .ph-dock .typed-row input {
+  width: 100%;
+  min-height: 52px;
+  padding: 10px 14px;
+  font-size: 20px;
+}
+
+html.phone .ph-dock .typed-row .typed-preview {
+  width: 100%;
+  min-height: 1.2em;
+  text-align: left;
+}
+
+html.phone .ph-dock .typed-row button {
+  width: 100%;
+}
+
+/* Multiple choice: 2x2 grid inside the dock. */
+html.phone .ph-dock .choice-grid,
+html.phone .ph-dock .meaning-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+html.phone .ph-dock .choice-grid button,
+html.phone .ph-dock .meaning-grid button {
+  min-width: 0;
+  min-height: 56px;
+  padding: 8px 10px;
+  justify-content: center;
+}
+
+html.phone .ph-dock .meaning-grid button {
+  text-align: center;
+  font-size: 13.5px;
+}
+
+html.phone .ph-dock .choice-grid button .jp-line {
+  line-height: 1.9;
+}
+
+/* Listening. */
+html.phone .ph-dock .ph-play {
+  width: 100%;
+  min-height: 48px;
+}
+
+/* Self-graded reveal. */
+html.phone .ph-dock .ph-show-row {
+  width: 100%;
+}
+
+html.phone .ph-dock .ph-show {
+  width: 100%;
+  min-width: 0;
+}
+
+/* Grades: 2x2 in desktop order. */
+html.phone .ph-dock .grade-row {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+}
+
+html.phone .ph-dock .grade-row button {
+  min-height: 56px;
+}
+
+html.phone .ph-dock .grade-row.locked {
+  grid-template-columns: 1fr;
+  justify-items: stretch;
+}
+
+html.phone .ph-dock .grade-row.locked button.again {
+  width: 100%;
+  min-width: 0;
+}
+
+html.phone .ph-dock .grade-row button.ph-unarmed:disabled {
+  opacity: 0.6;
+}
+
+html.phone .ph-dock .grade-row button.ph-busy {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+  opacity: 0.8;
+}
+
+/* Reason chips and ghosts. */
+html.phone .ph-dock .reason-row {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+  padding: 10px 12px;
+}
+
+html.phone .ph-dock .reason-row > div:first-child {
+  min-width: 0 !important;
+}
+
+html.phone .ph-dock .reason-row .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+html.phone .ph-dock .reason-row .chip {
+  min-height: 48px;
+  padding: 0 12px;
+}
+
+html.phone .ph-dock .ph-ghosts {
+  flex-wrap: nowrap;
+  justify-content: flex-start !important;
+  gap: 8px;
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+html.phone .ph-dock .ph-ghosts button {
+  flex: 0 0 auto;
+  min-height: 48px;
+  white-space: nowrap;
+}

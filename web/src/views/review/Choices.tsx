@@ -10,8 +10,8 @@ function choiceClass(text: string, chosen: string | null, answer: string) {
 
 function clozeMark(text: string, chosen: string | null, answer: string) {
   if (!chosen) return "";
-  if (text === answer) return " ✓";
-  if (text === chosen) return " ✗";
+  if (text === answer) return "✓";
+  if (text === chosen) return "✗";
   return "";
 }
 
@@ -30,6 +30,7 @@ export function ClozeChoices({
     <div className="choice-grid">
       {choices.map((choice, i) => (
         <button
+          type="button"
           key={choice.text}
           className={choiceClass(choice.text, chosen, answer)}
           onClick={() => pick(choice.text)}
@@ -39,11 +40,17 @@ export function ClozeChoices({
           <span className="jp-line">
             <Furigana segments={choice.furigana} />
           </span>
-          {choice.romaji && (
-            <small className="romaji">
-              {choice.romaji}
-              {clozeMark(choice.text, chosen, answer)}
-            </small>
+          {(choice.romaji || clozeMark(choice.text, chosen, answer)) && (
+            <span className="ph-choice-tail">
+              {choice.romaji && (
+                <small className="romaji">{choice.romaji}</small>
+              )}
+              {clozeMark(choice.text, chosen, answer) && (
+                <span className="mark">
+                  {clozeMark(choice.text, chosen, answer)}
+                </span>
+              )}
+            </span>
           )}
         </button>
       ))}
@@ -66,6 +73,7 @@ export function MeaningChoices({
     <div className="meaning-grid">
       {heardChoices.map((option, i) => (
         <button
+          type="button"
           key={option}
           className={choiceClass(option, chosen, answer)}
           onClick={() => pick(option)}

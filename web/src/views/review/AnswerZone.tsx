@@ -1,8 +1,14 @@
 import { api, type GradePreview } from "../../lib/api";
-import type { Card, CardReasonKind } from "../../../../shared/types";
+import type {
+  Card,
+  CardReasonKind,
+  ClozeChoice,
+} from "../../../../shared/types";
 import type { ReadingCheck } from "../../../../shared/kana";
+import { usePhone } from "../../lib/usePhone";
 import { GradeButton } from "./GradeButton";
 import { ReadingDiff, TypedAnswer } from "./TypedAnswer";
+import { ClozeChoices, MeaningChoices } from "./Choices";
 import { REASONS, ordinal } from "./labels";
 
 export function AnswerZone({
@@ -27,6 +33,13 @@ export function AnswerZone({
   fetchMnemonic,
   retire,
   setRevealed,
+  armed,
+  busy,
+  choices,
+  heardChoices,
+  chosen,
+  correctChoice,
+  pick,
 }: {
   card: Card;
   preview?: GradePreview;
@@ -49,9 +62,43 @@ export function AnswerZone({
   fetchMnemonic: () => Promise<void>;
   retire: () => Promise<void>;
   setRevealed: (revealed: boolean) => void;
+  armed: boolean;
+  busy: boolean;
+  choices: ClozeChoice[];
+  heardChoices: string[];
+  chosen: string | null;
+  correctChoice: string;
+  pick: (option: string) => void;
 }) {
+  const phone = usePhone();
+  const gradeClass =
+    [armed ? "" : "ph-unarmed", busy ? "ph-busy" : ""]
+      .filter(Boolean)
+      .join(" ") || undefined;
+
   return (
     <>
+      {phone && card.kind === "listening" && card.front.audio && !revealed && (
+        <button type="button" className="primary ph-play" onClick={playClip}>
+          ▶ Play clip
+        </button>
+      )}
+      {phone && card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
+        <ClozeChoices
+          choices={choices}
+          chosen={chosen}
+          answer={card.back.answer}
+          pick={pick}
+        />
+      )}
+      {phone && card.kind === "listening" && heardChoices.length > 0 && (
+        <MeaningChoices
+          heardChoices={heardChoices}
+          chosen={chosen}
+          answer={correctChoice}
+          pick={pick}
+        />
+      )}
       {revealed ? (
         <>
           {isTypedCard && typedCheck && (
@@ -74,6 +121,8 @@ export function AnswerZone({
                 days={preview?.again}
                 n={1}
                 onClick={() => void grade(0, given)}
+                disabled={!armed}
+                className={gradeClass}
               />
             </div>
           ) : (
@@ -84,6 +133,8 @@ export function AnswerZone({
                 days={preview?.again}
                 n={1}
                 onClick={() => void grade(0, given)}
+                disabled={!armed}
+                className={gradeClass}
               />
               <GradeButton
                 tone="hard"
@@ -91,6 +142,8 @@ export function AnswerZone({
                 days={preview?.hard}
                 n={2}
                 onClick={() => void grade(2, given)}
+                disabled={!armed}
+                className={gradeClass}
               />
               <GradeButton
                 tone="good"
@@ -98,6 +151,8 @@ export function AnswerZone({
                 days={preview?.good}
                 n={3}
                 onClick={() => void grade(4, given)}
+                disabled={!armed}
+                className={gradeClass}
               />
               <GradeButton
                 tone="easy"
@@ -105,6 +160,8 @@ export function AnswerZone({
                 days={preview?.easy}
                 n={4}
                 onClick={() => void grade(5, given)}
+                disabled={!armed}
+                className={gradeClass}
               />
             </div>
           )}
@@ -123,6 +180,7 @@ export function AnswerZone({
               <div className="chips">
                 {REASONS.map((option) => (
                   <button
+                    type="button"
                     key={option.key}
                     className={`chip${reason === option.key ? " on" : ""}`}
                     onClick={async () => {
@@ -139,14 +197,19 @@ export function AnswerZone({
             </div>
           )}
 
-          <div className="row" style={{ justifyContent: "center" }}>
+          <div className="row ph-ghosts" style={{ justifyContent: "center" }}>
             {card.front.audio && (
-              <button className="ghost small" onClick={playClip}>
+              <button
+                type="button"
+                className="ghost small"
+                onClick={playClip}
+              >
                 🎧 Hear it in the song <span className="kbd">H</span>
               </button>
             )}
             {!(mnemonic ?? card.back.mnemonic) && (
               <button
+                type="button"
                 className="ghost small"
                 onClick={fetchMnemonic}
                 disabled={mnemonicBusy}
@@ -155,6 +218,7 @@ export function AnswerZone({
               </button>
             )}
             <button
+              type="button"
               className="ghost small"
               onClick={() => void retire()}
             >
@@ -166,10 +230,12 @@ export function AnswerZone({
       // is answered, and a peek followed by a self-awarded "Easy" is exactly
       // the grade the options exist to replace.
       isMultipleChoice ? (
-        <p className="muted" style={{ textAlign: "center" }}>
-          Pick one — <span className="kbd">1</span>-
-          <span className="kbd">4</span>.
-        </p>
+        !phone && (
+          <p className="muted" style={{ textAlign: "center" }}>
+            Pick one — <span className="kbd">1</span>-
+            <span className="kbd">4</span>.
+          </p>
+        )
       ) : isTypedCard ? (
         <TypedAnswer
           autoFocus
@@ -182,9 +248,10 @@ export function AnswerZone({
           }
         />
       ) : (
-        <div className="row" style={{ justifyContent: "center" }}>
+        <div className="row ph-show-row" style={{ justifyContent: "center" }}>
           <button
-            className="primary"
+            type="button"
+            className="primary ph-show"
             style={{ minWidth: 220 }}
             onClick={() => setRevealed(true)}
           >
