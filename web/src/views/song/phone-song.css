@@ -1,7 +1,7 @@
 /* Phone-only song page layout. Every rule is scoped under html.phone. */
 
 html.phone .song-page {
-  margin: 0 -16px -12px;
+  margin: -12px -16px -12px;
   min-height: 0;
   overflow-x: clip;
 }
@@ -13,9 +13,11 @@ html.phone .song-body {
 
 /* Compact player header: title row, subtitle chip, video, then play/scrub. */
 
+/* The video comes first and scrolls away; the negative sticky top keeps the
+   title row and the play/scrub row pinned. The iframe keeps playing off-screen. */
 html.phone .stage-bar {
   position: sticky;
-  top: 52px;
+  top: 0;
   z-index: 25;
   padding: 0 0 8px;
   display: flex;
@@ -96,6 +98,18 @@ html.phone .stage-bar .ph-song-sub {
   padding: 0 12px;
 }
 
+html.phone .stage-bar .ph-more {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--on-forest);
+  font-size: 22px;
+  line-height: 1;
+}
+
 html.phone .stage-bar .ph-sections-chip {
   min-height: 34px;
   padding: 0 12px;
@@ -108,7 +122,12 @@ html.phone .stage-bar .ph-sections-chip {
   font-weight: 700;
 }
 
+html.phone .stage-bar:has(.screen .yt-frame) {
+  top: calc(-100vw * 9 / 16 - 8px);
+}
+
 html.phone .stage-bar .screen {
+  order: -1;
   width: 100%;
   max-width: 100%;
   flex-shrink: 0;
@@ -418,4 +437,10 @@ html.phone .ph-follow-pill {
   font-weight: 800;
   white-space: nowrap;
   box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* Grammar notes: pattern above its explanation, not two squeezed columns. */
+html.phone .note-chip {
+  flex-direction: column;
+  gap: 2px;
 }

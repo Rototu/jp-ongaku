@@ -244,7 +244,8 @@ export function App() {
       )}
 
       <main className="main">
-        {phone && (
+        {/* The song page carries its own header with ⋯, so it skips this one. */}
+        {phone && view.name !== 'song' && (
           <header className="ph-top">
             <img src="/icons/icon-64.png" alt="" width={32} height={32} />
             <span className="ph-title">{pageTitle}</span>
@@ -289,6 +290,7 @@ export function App() {
               onNoticeSeen={() => setFlash(null)}
               onBack={() => go({ name: 'library' })}
               onStudy={(songId) => go({ name: 'review', options: { songId } })}
+              onOpenCommands={() => setPaletteOpen(true)}
             />
           )}
 

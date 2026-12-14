@@ -37,6 +37,7 @@ export function SongView({
   onBack,
   notice,
   onNoticeSeen,
+  onOpenCommands,
 }: {
   songId: number;
   onStudy: (songId: number) => void;
@@ -44,6 +45,8 @@ export function SongView({
   /** Carried over from an import that had to correct the source metadata. */
   notice?: string | null;
   onNoticeSeen?: () => void;
+  /** Phone only: the ⋯ in the song header opens the commands sheet. */
+  onOpenCommands?: () => void;
 }) {
   const phone = usePhone();
   const song = useAsync(() => api.song(songId), [songId]);
@@ -581,6 +584,13 @@ export function SongView({
                 onClick={() => setSectionsOpen(true)}
               >
                 Sections {versesDone}/{verses.length}
+              </button>
+              <button
+                className="ph-more"
+                onClick={onOpenCommands}
+                aria-label="Commands"
+              >
+                ⋯
               </button>
             </div>
           )}
@@ -1139,10 +1149,11 @@ export function SongView({
               </div>
               <div className="ph-sheet-title">Sections</div>
               <div className="ph-sections-body">
-                {verseSpine((idx) => {
-                  jumpToVerse(idx);
-                  closeSectionsBack();
-                })}
+                {verseSpine((idx) =>
+                  // Jump after the Back step lands: the traversal restores the
+                  // old scroll position and would undo the jump.
+                  closeSectionsBack(() => jumpToVerse(idx)),
+                )}
               </div>
             </div>
           </>
