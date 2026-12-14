@@ -945,49 +945,10 @@ export function SongView({
                 <details className="ph-legend-key">
                   <summary>Colour key</summary>
                   <div className="legend">
-                    <span className="cap">colour = what it does</span>
-                    {ROLE_CATEGORIES.map((cat) => (
-                      <span
-                        key={cat.key}
-                        className={`mono c${cat.colorIdx}`}
-                        style={{ fontSize: 10, fontWeight: 700 }}
-                      >
-                        {cat.label}
-                      </span>
-                    ))}
+                    <RoleKey />
                   </div>
                   <div className="legend">
-                    <span className="cap">
-                      bar underneath = how well you know it
-                    </span>
-                    <span className="swatch">
-                      <span className="b" />
-                      <span className="cap">new</span>
-                    </span>
-                    <span className="swatch">
-                      <span className="b">
-                        <span style={{ width: "45%" }} />
-                      </span>
-                      <span className="cap">shaky</span>
-                    </span>
-                    <span className="swatch">
-                      <span className="b">
-                        <span style={{ width: "100%" }} />
-                      </span>
-                      <span className="cap">solid</span>
-                    </span>
-                    <span className="swatch">
-                      <span
-                        className="b"
-                        style={{ background: "var(--coral)" }}
-                      />
-                      <span
-                        className="cap"
-                        style={{ color: "var(--coral-text)" }}
-                      >
-                        trouble
-                      </span>
-                    </span>
+                    <MasteryKey />
                   </div>
                 </details>
               </div>
@@ -1010,47 +971,11 @@ export function SongView({
                     </button>
                   )}
                   <span className="spacer" />
-                  <span className="cap">colour = what it does</span>
-                  {ROLE_CATEGORIES.map((cat) => (
-                    <span
-                      key={cat.key}
-                      className={`mono c${cat.colorIdx}`}
-                      style={{ fontSize: 10, fontWeight: 700 }}
-                    >
-                      {cat.label}
-                    </span>
-                  ))}
+                  <RoleKey />
                 </div>
 
                 <div className="legend" style={{ marginBottom: 8 }}>
-                  <span className="cap">
-                    bar underneath = how well you know it
-                  </span>
-                  <span className="swatch">
-                    <span className="b" />
-                    <span className="cap">new</span>
-                  </span>
-                  <span className="swatch">
-                    <span className="b">
-                      <span style={{ width: "45%" }} />
-                    </span>
-                    <span className="cap">shaky</span>
-                  </span>
-                  <span className="swatch">
-                    <span className="b">
-                      <span style={{ width: "100%" }} />
-                    </span>
-                    <span className="cap">solid</span>
-                  </span>
-                  <span className="swatch">
-                    <span
-                      className="b"
-                      style={{ background: "var(--coral)" }}
-                    />
-                    <span className="cap" style={{ color: "var(--coral-text)" }}>
-                      trouble
-                    </span>
-                  </span>
+                  <MasteryKey />
                 </div>
               </>
             )}
@@ -1327,5 +1252,54 @@ export function SongView({
         )}
       </div>
     </SongReadings>
+  );
+}
+
+/** The colour legend: what each word colour means. */
+function RoleKey() {
+  return (
+    <>
+      <span className="cap">colour = what it does</span>
+      {ROLE_CATEGORIES.map((cat) => (
+        <span
+          key={cat.key}
+          className={`mono c${cat.colorIdx}`}
+          style={{ fontSize: 10, fontWeight: 700 }}
+        >
+          {cat.label}
+        </span>
+      ))}
+    </>
+  );
+}
+
+/** The bar legend: how well each word is known. */
+function MasteryKey() {
+  return (
+    <>
+      <span className="cap">bar underneath = how well you know it</span>
+      <span className="swatch">
+        <span className="b" />
+        <span className="cap">new</span>
+      </span>
+      <span className="swatch">
+        <span className="b">
+          <span style={{ width: "45%" }} />
+        </span>
+        <span className="cap">shaky</span>
+      </span>
+      <span className="swatch">
+        <span className="b">
+          <span style={{ width: "100%" }} />
+        </span>
+        <span className="cap">solid</span>
+      </span>
+      <span className="swatch">
+        <span className="b" style={{ background: "var(--coral)" }} />
+        <span className="cap" style={{ color: "var(--coral-text)" }}>
+          trouble
+        </span>
+      </span>
+    </>
   );
 }
