@@ -29,7 +29,6 @@ export function ClozeChoices({
   return (
     <div className="choice-grid">
       {choices.map((choice, i) => (
-        // biome-ignore lint/a11y/useButtonType: keeps the existing markup unchanged
         <button
           key={choice.text}
           className={choiceClass(choice.text, chosen, answer)}
@@ -66,7 +65,6 @@ export function MeaningChoices({
   return (
     <div className="meaning-grid">
       {heardChoices.map((option, i) => (
-        // biome-ignore lint/a11y/useButtonType: keeps the existing markup unchanged
         <button
           key={option}
           className={choiceClass(option, chosen, answer)}

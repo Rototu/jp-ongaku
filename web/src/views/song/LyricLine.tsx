@@ -73,7 +73,6 @@ export function LyricLine({
     >
       <div className="lyric-head">
         {onSeek ? (
-          // biome-ignore lint/a11y/useButtonType: keeps the existing markup unchanged
           <button className="stamp" onClick={onSeek} title="Play from here">
             {active ? '▶ ' : ''}
             {line.timeMs === null ? '' : clock(line.timeMs)} · LINE {lineNumber}
@@ -104,8 +103,6 @@ export function LyricLine({
                   {token.surface}
                 </span>
               ) : (
-                // biome-ignore lint/a11y/noStaticElementInteractions: keeps the existing markup unchanged
-                // biome-ignore lint/a11y/useKeyWithClickEvents: keeps the existing markup unchanged
                 <span
                   key={i}
                   className={`chunk c${localColors[i]}${selectedToken === i ? ' selected' : ''}`}
