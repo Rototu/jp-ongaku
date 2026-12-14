@@ -1,7 +1,11 @@
+import "./song/phone-song.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api, type AnalysisJob, type TroubleLine } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { useCommands, useRail } from "../lib/shell";
+import { usePhone } from "../lib/usePhone";
+import { useBackToClose } from "../lib/useBackToClose";
+import { DetailHostProvider } from "../lib/detailHost";
 import { Furigana } from "../components/Furigana";
 import { SongReadings } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
@@ -41,6 +45,7 @@ export function SongView({
   notice?: string | null;
   onNoticeSeen?: () => void;
 }) {
+  const phone = usePhone();
   const song = useAsync(() => api.song(songId), [songId]);
   const words = useAsync(() => api.songWords(songId), [songId]);
   const trouble = useAsync(() => api.trouble(songId), [songId]);
@@ -61,7 +66,7 @@ export function SongView({
   const [analysis, setAnalysis] = useState<AnalysisJob | null>(null);
   const [segmented, setSegmented] = useState(0);
   const [analyzeMsg, setAnalyzeMsg] = useState<string | null>(notice ?? null);
-  const [showRomaji, setShowRomaji] = useState(true);
+  const [showRomaji, setShowRomaji] = useState(() => !phone);
   const [videoInput, setVideoInput] = useState("");
   const [editing, setEditing] = useState<
     "reading" | "context" | "video" | "offset" | null
@@ -72,6 +77,10 @@ export function SongView({
   } | null>(null);
   const [stage, setStage] = useState(false);
   const [focusVerse, setFocusVerse] = useState<number | null>(null);
+  const [sheetTarget, setSheetTarget] = useState<HTMLElement | null>(null);
+  const [sectionsOpen, setSectionsOpen] = useState(false);
+  const [followPaused, setFollowPaused] = useState(false);
+  const followPausedRef = useRef(false);
   const activeLineRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
 
@@ -122,16 +131,56 @@ export function SongView({
    * Japanese visible whatever is expanded underneath it; centring would put the
    * text itself behind the video.
    */
-  useEffect(() => {
-    if (activeIdx < 0 || stage) return;
+  const scrollToActiveLine = useCallback(() => {
     const el = activeLineRef.current;
     if (!el) return;
     const rect = barRef.current?.getBoundingClientRect();
-    const offset = rect ? Math.max(0, Math.min(rect.bottom, rect.height)) : 0;
+    const offset = rect
+      ? phone
+        ? rect.bottom
+        : Math.max(0, Math.min(rect.bottom, rect.height))
+      : 0;
     const delta = el.getBoundingClientRect().top - offset - 12;
     if (Math.abs(delta) < 2) return;
     window.scrollBy({ top: delta, behavior: "smooth" });
-  }, [activeIdx, stage]);
+  }, [phone]);
+
+  useEffect(() => {
+    if (activeIdx < 0 || stage) return;
+    if (phone && followPausedRef.current) return;
+    scrollToActiveLine();
+  }, [activeIdx, stage, phone, scrollToActiveLine]);
+
+  // On the phone, scrolling by hand takes the page away from the playing line.
+  useEffect(() => {
+    if (!phone) return;
+    const pause = () => {
+      followPausedRef.current = true;
+      setFollowPaused(true);
+    };
+    window.addEventListener("touchstart", pause, { passive: true });
+    window.addEventListener("wheel", pause, { passive: true });
+    return () => {
+      window.removeEventListener("touchstart", pause);
+      window.removeEventListener("wheel", pause);
+    };
+  }, [phone]);
+
+  const sheetOpen =
+    phone && (selectedChunk !== null || selectedToken !== null);
+  const closeWordSheet = useCallback(() => {
+    setSelectedChunk(null);
+    setSelectedToken(null);
+  }, []);
+  const { close: closeWordSheetBack } = useBackToClose(
+    sheetOpen,
+    closeWordSheet,
+  );
+  const closeSections = useCallback(() => setSectionsOpen(false), []);
+  const { close: closeSectionsBack } = useBackToClose(
+    phone && sectionsOpen,
+    closeSections,
+  );
 
   // Playback accounting for "listening this week", in coarse ticks so it costs
   // one row a day rather than one per second.
@@ -363,40 +412,46 @@ export function SongView({
     }
   };
 
+  const verseSpine = (onPick: (verseIdx: number) => void) => (
+    <div className="spine">
+      {verses.map((verse) => (
+        <button
+          key={verse.verseIdx}
+          className={
+            verse.verseIdx === (focusVerse ?? activeVerse) ? "on" : ""
+          }
+          onClick={() => onPick(verse.verseIdx)}
+        >
+          <span className={`n${verse.state === "done" ? " done" : ""}`}>
+            {verse.state === "done" ? "✓" : verse.verseIdx + 1}
+          </span>
+          <span>Section {verse.verseIdx + 1}</span>
+          {verse.verseIdx === activeVerse && (
+            <span style={{ marginLeft: "auto", fontSize: 10 }}>▶ now</span>
+          )}
+          {verse.verseIdx !== activeVerse &&
+            troubleVerses.has(verse.verseIdx) && <span className="flag" />}
+        </button>
+      ))}
+    </div>
+  );
+
   const rail = useRail(
-    <div className="rail-card">
-      <div className="cap">
-        Sections · {versesDone}/{verses.length} done
+    phone ? null : (
+      <div className="rail-card">
+        <div className="cap">
+          Sections · {versesDone}/{verses.length} done
+        </div>
+        {verseSpine(jumpToVerse)}
+        <button
+          className="forest"
+          onClick={() => setStage(true)}
+          disabled={!detail?.youtubeId}
+        >
+          ◱ Stage mode <span className="kbd">⇧S</span>
+        </button>
       </div>
-      <div className="spine">
-        {verses.map((verse) => (
-          <button
-            key={verse.verseIdx}
-            className={
-              verse.verseIdx === (focusVerse ?? activeVerse) ? "on" : ""
-            }
-            onClick={() => jumpToVerse(verse.verseIdx)}
-          >
-            <span className={`n${verse.state === "done" ? " done" : ""}`}>
-              {verse.state === "done" ? "✓" : verse.verseIdx + 1}
-            </span>
-            <span>Section {verse.verseIdx + 1}</span>
-            {verse.verseIdx === activeVerse && (
-              <span style={{ marginLeft: "auto", fontSize: 10 }}>▶ now</span>
-            )}
-            {verse.verseIdx !== activeVerse &&
-              troubleVerses.has(verse.verseIdx) && <span className="flag" />}
-          </button>
-        ))}
-      </div>
-      <button
-        className="forest"
-        onClick={() => setStage(true)}
-        disabled={!detail?.youtubeId}
-      >
-        ◱ Stage mode <span className="kbd">⇧S</span>
-      </button>
-    </div>,
+    ),
   );
 
   useCommands([
@@ -491,6 +546,44 @@ export function SongView({
       <div className="song-page">
         {rail}
         <div className="stage-bar" ref={barRef}>
+          {phone && (
+            <div className="ph-song-head">
+              <button
+                className="ph-back"
+                onClick={onBack}
+                aria-label="Back to the library"
+              >
+                ‹
+              </button>
+              <span className="ph-song-title">
+                {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
+                  <Furigana segments={detail.titleFurigana} />
+                ) : (
+                  detail.title
+                )}
+              </span>
+              <button
+                className="ph-stage"
+                onClick={() => setStage(true)}
+                disabled={!detail.youtubeId}
+              >
+                ◱ Stage
+              </button>
+              <button className="ph-study" onClick={() => onStudy(songId)}>
+                Study ▸
+              </button>
+            </div>
+          )}
+          {phone && (
+            <div className="ph-song-sub">
+              <button
+                className="ph-sections-chip"
+                onClick={() => setSectionsOpen(true)}
+              >
+                Sections {versesDone}/{verses.length}
+              </button>
+            </div>
+          )}
           {detail.youtubeId ? (
             <div className="screen">
               <YouTubePlayer
@@ -502,7 +595,10 @@ export function SongView({
               />
             </div>
           ) : (
-            <div className="screen" style={{ padding: 14, width: 240 }}>
+            <div
+              className="screen"
+              style={{ padding: 14, width: phone ? "100%" : 240 }}
+            >
               <div className="cap" style={{ color: "var(--sage-dim)" }}>
                 no video yet
               </div>
@@ -513,7 +609,8 @@ export function SongView({
           )}
 
           <div className="meta">
-            <div className="row" style={{ gap: 10, alignItems: "baseline" }}>
+            {!phone && (
+              <div className="row" style={{ gap: 10, alignItems: "baseline" }}>
               <span className="title">
                 {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
                   <Furigana segments={detail.titleFurigana} />
@@ -547,7 +644,19 @@ export function SongView({
                   ◷ Timings
                 </button>
               )}
-            </div>
+              </div>
+            )}
+
+            {phone && (
+              <button
+                className="ph-play"
+                onClick={() => player?.toggle()}
+                disabled={!player}
+                aria-label={playing ? "Pause" : "Play"}
+              >
+                {playing ? "❚❚" : "▶"}
+              </button>
+            )}
 
             <div className="scrub">
               <span className="t">{clock(positionMs)}</span>
@@ -599,8 +708,9 @@ export function SongView({
             </div>
 
             {syncing ? (
-              <div className="sync-hint">
-                <b>Tap along:</b>
+              !phone && (
+                <div className="sync-hint">
+                  <b>Tap along:</b>
                 <span>
                   press <span className="kbd">space</span> the moment line{" "}
                   <b>{Math.min(syncIdx + 1, lines.length)}</b> of {lines.length}{" "}
@@ -616,18 +726,20 @@ export function SongView({
                 <button className="forest" onClick={finishSync}>
                   Save {pendingTimings.length} timings
                 </button>
-                <button
-                  className="forest quiet"
-                  onClick={() => {
-                    setSyncing(false);
-                    setPendingTimings([]);
-                  }}
-                >
-                  Cancel
-                </button>
-              </div>
+                  <button
+                    className="forest quiet"
+                    onClick={() => {
+                      setSyncing(false);
+                      setPendingTimings([]);
+                    }}
+                  >
+                    Cancel
+                  </button>
+                </div>
+              )
             ) : (
-              <div className="controls">
+              !phone && (
+                <div className="controls">
                 <button
                   className="lime"
                   onClick={() => player?.toggle()}
@@ -649,10 +761,11 @@ export function SongView({
                 <span className="cap" style={{ color: "var(--sage-deep)" }}>
                   ⌘K for everything else
                 </span>
-                <button className="study" onClick={() => onStudy(songId)}>
-                  Study this song ▸
-                </button>
-              </div>
+                  <button className="study" onClick={() => onStudy(songId)}>
+                    Study this song ▸
+                  </button>
+                </div>
+              )
             )}
           </div>
         </div>
@@ -777,7 +890,8 @@ export function SongView({
         )}
 
         <div className="song-body">
-          <div className="lyrics-pane">
+          <DetailHostProvider target={phone ? sheetTarget : null}>
+            <div className="lyrics-pane">
             <div className="legend">
               <span className="cap">
                 {focusVerse === null
@@ -886,21 +1000,27 @@ export function SongView({
                               ? selectedChunk.idx
                               : null
                           }
-                          onSelectChunk={(idx) =>
-                            setSelectedChunk(
-                              idx === null ? null : { lineId: line.id, idx },
-                            )
-                          }
+                          onSelectChunk={(idx) => {
+                            if (idx === null) {
+                              if (phone) closeWordSheetBack();
+                              else setSelectedChunk(null);
+                            } else {
+                              setSelectedChunk({ lineId: line.id, idx });
+                            }
+                          }}
                           selectedToken={
                             selectedToken?.lineId === line.id
                               ? selectedToken.idx
                               : null
                           }
-                          onSelectToken={(idx) =>
-                            setSelectedToken(
-                              idx === null ? null : { lineId: line.id, idx },
-                            )
-                          }
+                          onSelectToken={(idx) => {
+                            if (idx === null) {
+                              if (phone) closeWordSheetBack();
+                              else setSelectedToken(null);
+                            } else {
+                              setSelectedToken({ lineId: line.id, idx });
+                            }
+                          }}
                           enrich={enrich}
                           onEnrolled={words.reload}
                           onSeek={
@@ -919,13 +1039,114 @@ export function SongView({
                     })}
                 </div>
               ))}
-          </div>
+            </div>
+          </DetailHostProvider>
 
           <WordGarden
             words={words.data?.words ?? []}
             onChanged={words.reload}
           />
         </div>
+
+        {phone && syncing && (
+          <div className="ph-sync-dock">
+            <div className="ph-sync-info">
+              Line {Math.min(syncIdx + 1, lines.length)} of {lines.length}
+            </div>
+            <button
+              className="ph-sync-tap"
+              onClick={tapSync}
+              disabled={syncIdx >= lines.length}
+            >
+              Tap
+            </button>
+            <div className="ph-sync-row">
+              <button
+                className="ph-sync-cancel"
+                onClick={() => {
+                  setSyncing(false);
+                  setPendingTimings([]);
+                }}
+              >
+                Cancel
+              </button>
+              <button className="ph-sync-save" onClick={finishSync}>
+                Save {pendingTimings.length} timings
+              </button>
+            </div>
+          </div>
+        )}
+
+        {phone && followPaused && playing && activeIdx >= 0 && !syncing && (
+          <button
+            className="ph-follow-pill"
+            onClick={() => {
+              followPausedRef.current = false;
+              setFollowPaused(false);
+              scrollToActiveLine();
+            }}
+          >
+            ↓ Back to playing line
+          </button>
+        )}
+
+        {phone && (
+          <>
+            {sheetOpen && (
+              <div
+                className="ph-scrim"
+                onClick={() => closeWordSheetBack()}
+                aria-hidden="true"
+              />
+            )}
+            <div
+              className={`ph-sheet ph-word-sheet${sheetOpen ? " open" : ""}`}
+              aria-hidden={!sheetOpen}
+            >
+              <div className="ph-sheet-top">
+                <span className="ph-grab" />
+                <button
+                  className="ph-sheet-x"
+                  onClick={() => closeWordSheetBack()}
+                  aria-label="Close word details"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="ph-word-body" ref={setSheetTarget} />
+            </div>
+
+            {sectionsOpen && (
+              <div
+                className="ph-scrim"
+                onClick={() => closeSectionsBack()}
+                aria-hidden="true"
+              />
+            )}
+            <div
+              className={`ph-sheet ph-sections-sheet${sectionsOpen ? " open" : ""}`}
+              aria-hidden={!sectionsOpen}
+            >
+              <div className="ph-sheet-top">
+                <span className="ph-grab" />
+                <button
+                  className="ph-sheet-x"
+                  onClick={() => closeSectionsBack()}
+                  aria-label="Close sections"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="ph-sheet-title">Sections</div>
+              <div className="ph-sections-body">
+                {verseSpine((idx) => {
+                  jumpToVerse(idx);
+                  closeSectionsBack();
+                })}
+              </div>
+            </div>
+          </>
+        )}
 
         {stage && (
           <Stage
