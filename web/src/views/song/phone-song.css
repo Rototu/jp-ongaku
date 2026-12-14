@@ -25,25 +25,27 @@ html.phone .stage-bar {
   align-items: stretch;
   gap: 8px;
   flex-wrap: nowrap;
+  background: var(--forest);
 }
 
 html.phone .stage-bar .ph-song-head {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px 0;
+  padding: 6px 10px 0;
   min-width: 0;
 }
 
 html.phone .stage-bar .ph-back {
   flex: 0 0 auto;
   width: 40px;
-  height: 44px;
+  height: 40px;
   padding: 0;
   border: none;
-  background: transparent;
-  color: var(--white);
-  font-size: 30px;
+  border-radius: 50%;
+  background: var(--forest-2);
+  color: var(--on-forest);
+  font-size: 20px;
   line-height: 1;
   display: flex;
   align-items: center;
@@ -56,12 +58,12 @@ html.phone .stage-bar .ph-song-title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  padding-top: 4px;
+  padding-top: 0;
   font-family: var(--jp);
-  font-size: 17px;
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.8;
-  color: var(--white);
+  line-height: 1.9;
+  color: var(--on-forest);
 }
 
 html.phone .stage-bar .ph-song-title rt {
@@ -71,19 +73,20 @@ html.phone .stage-bar .ph-song-title rt {
 html.phone .stage-bar .ph-stage,
 html.phone .stage-bar .ph-study {
   flex: 0 0 auto;
-  min-height: 44px;
-  padding: 0 10px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0 12px;
   border: none;
-  border-radius: 10px;
+  border-radius: 999px;
   font-family: var(--body);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
 }
 
 html.phone .stage-bar .ph-stage {
   background: var(--forest-2);
-  color: var(--lime);
+  color: var(--on-forest);
 }
 
 html.phone .stage-bar .ph-study {
@@ -91,35 +94,19 @@ html.phone .stage-bar .ph-study {
   color: var(--ink);
 }
 
-html.phone .stage-bar .ph-song-sub {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 12px;
-}
-
 html.phone .stage-bar .ph-more {
-  margin-left: auto;
-  width: 44px;
-  height: 44px;
+  flex: 0 0 auto;
+  width: 36px;
+  height: 36px;
   padding: 0;
   border: none;
   background: transparent;
   color: var(--on-forest);
   font-size: 22px;
   line-height: 1;
-}
-
-html.phone .stage-bar .ph-sections-chip {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1.5px solid var(--forest-3);
-  border-radius: 999px;
-  background: var(--forest-2);
-  color: var(--on-forest);
-  font-family: var(--body);
-  font-size: 12px;
-  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
 }
 
 html.phone .stage-bar:has(.screen .yt-frame) {
@@ -193,44 +180,231 @@ html.phone .song-page > .notice {
 /* Lyrics */
 
 html.phone .lyrics-pane {
-  padding: 12px 16px 24px;
+  padding: 10px 16px 24px;
   gap: 6px;
   min-width: 0;
+}
+
+html.phone .ph-lyrics-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding-top: 2px;
+}
+
+html.phone .ph-lyrics-bar .ph-sections-chip,
+html.phone .ph-focus-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 10px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+html.phone .ph-focus-chip {
+  border-color: var(--ink);
+  background: var(--lime-pale);
+}
+
+html.phone .ph-legend-key {
+  margin-left: auto;
+  flex: 0 0 auto;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 0 10px;
+}
+
+html.phone .ph-legend-key > summary {
+  height: 30px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  list-style: none;
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+html.phone .ph-legend-key > summary::-webkit-details-marker {
+  display: none;
+}
+
+html.phone .ph-legend-key > summary::after {
+  content: "▾";
+  font-size: 9px;
+}
+
+html.phone .ph-legend-key[open] {
+  flex-basis: 100%;
+  order: 2;
+  margin-left: 0;
+  padding-bottom: 8px;
+}
+
+html.phone .ph-legend-key[open] > summary::after {
+  content: "▴";
+}
+
+html.phone .ph-legend-key .legend {
+  margin-top: 2px;
+  padding: 6px 0 4px;
+  gap: 6px 10px;
+  border-top: 1px dashed var(--line);
 }
 
 html.phone .legend {
   gap: 6px 10px;
 }
 
+html.phone .verse-head {
+  margin: 10px 0 2px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+
+html.phone .verse-head .cap {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.phone .verse-head .tag {
+  display: none;
+}
+
+html.phone .verse-head button.ghost.small {
+  margin-left: auto;
+  flex: 0 0 auto;
+  min-height: 28px;
+  padding: 3px 9px;
+  border: 1.5px solid var(--line);
+  border-radius: 999px;
+  background: var(--white);
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 10.5px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 html.phone .lyric {
-  padding: 8px 6px;
-  border-radius: 12px;
+  padding: 8px 4px;
+  border-radius: 0;
   min-width: 0;
 }
 
 html.phone .lyric.active {
-  padding: 12px;
+  padding: 10px 16px;
+  margin: 0 -16px;
+  background: var(--lime-pale);
+  border: none;
+  border-left: 4px solid var(--leaf);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+html.phone .lyric.active::before {
+  display: none;
 }
 
 html.phone .lyric .jp-line {
+  font-size: 21px;
+  line-height: 1.75;
   max-width: 100%;
   overflow-wrap: anywhere;
 }
 
+html.phone .lyric.active .jp-line {
+  font-size: 22px;
+  line-height: 1.75;
+  font-weight: 700;
+}
+
 html.phone .lyric .chunk {
   max-width: 100%;
+  padding: 1px 4px 5px;
+}
+
+html.phone .lyric .chunk.plain {
+  padding: 1px 2px;
+}
+
+html.phone .lyric .chunk .mastery {
+  left: 4px;
+  right: 4px;
+  bottom: 1px;
+  height: 3px;
+}
+
+html.phone .lyric .chunk .mastery > span {
+  height: 3px;
 }
 
 html.phone .lyric .stamp {
-  min-height: 44px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 12px;
-  font-size: 11px;
+  min-height: 0;
+  display: inline;
+  margin-right: 6px;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--faint);
+  vertical-align: baseline;
 }
 
 html.phone .lyric .lyric-head {
-  margin-bottom: 4px;
+  margin-bottom: 2px;
+  gap: 6px;
+}
+
+html.phone .lyric .lyric-head .cap {
+  display: none;
+}
+
+html.phone .lyric .lyric-head .tag {
+  padding: 2px 6px;
+  font-size: 9px;
+}
+
+html.phone .translation {
+  margin-top: 2px;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+html.phone .lyric.active .translation {
+  margin-top: 2px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+html.phone .literal {
+  margin-top: 2px;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 /* Word and sections sheets */
@@ -324,37 +498,108 @@ html.phone .ph-word-body .chunk-detail {
   max-width: 100%;
 }
 
-html.phone .ph-sections-sheet .spine {
-  gap: 4px;
+html.phone .ph-sections-list {
+  display: flex;
+  flex-direction: column;
 }
 
-html.phone .ph-sections-sheet .spine button {
-  min-height: 44px;
-  padding: 8px 10px;
+html.phone .ph-sec {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 56px;
+  padding: 8px 4px;
+  border: none;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
   color: var(--ink);
+  font-family: var(--body);
   font-size: 14px;
+  font-weight: 700;
+  text-align: left;
 }
 
-html.phone .ph-sections-sheet .spine button.on {
-  color: var(--forest);
+html.phone .ph-sec.cur {
+  width: calc(100% + 32px);
+  margin: 0 -16px;
+  padding: 8px 20px;
+  background: var(--lime-pale);
 }
 
-html.phone .ph-sections-sheet .spine .n {
-  width: 24px;
-  height: 24px;
+html.phone .ph-sec-n {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
   background: var(--canvas);
   color: var(--muted);
-  font-size: 11px;
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
 }
 
-html.phone .ph-sections-sheet .spine .n.done {
+html.phone .ph-sec-n.done {
   background: var(--leaf);
   color: #04240f;
 }
 
-html.phone .ph-sections-sheet .spine button.on .n {
-  background: var(--forest);
-  color: var(--lime);
+html.phone .ph-sec-name {
+  flex: 0 1 auto;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+html.phone .ph-sec-p {
+  flex: 1 1 32px;
+  min-width: 24px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  position: relative;
+  overflow: hidden;
+}
+
+html.phone .ph-sec-p > i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 999px;
+  background: var(--leaf);
+}
+
+html.phone .ph-sec-meta {
+  flex: 0 0 auto;
+  min-width: 48px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1.25;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+html.phone .ph-sec-state.done {
+  color: var(--leaf-dark);
+}
+
+html.phone .ph-sec-state.trouble {
+  color: var(--coral-text);
+}
+
+html.phone .ph-sec-state.now {
+  color: var(--forest);
 }
 
 /* Tap-sync dock */
