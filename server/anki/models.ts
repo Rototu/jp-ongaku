@@ -72,7 +72,8 @@ export const VOCAB_MODEL: AnkiModelSpec = {
   templates: [
     {
       name: 'Card 1',
-      front: `<div class="jp">{{furigana:Word}}</div>`,
+      front: `<div class="jp">{{furigana:Word}}</div>
+{{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}`,
       back: `<div class="jp">{{furigana:Word}}</div>
 <div class="reading">{{Reading}}</div>
 {{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}
@@ -119,7 +120,8 @@ export const LINE_MODEL: AnkiModelSpec = {
   templates: [
     {
       name: 'Card 1',
-      front: `<div class="jp">{{furigana:Line}}</div>`,
+      front: `<div class="jp">{{furigana:Line}}</div>
+{{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}`,
       back: `<div class="jp">{{furigana:Line}}</div>
 {{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}
 <hr id="answer" class="divider">
@@ -158,7 +160,8 @@ export const GRAMMAR_MODEL: AnkiModelSpec = {
     {
       name: 'Card 1',
       front: `<div class="pattern">{{Pattern}}</div>
-<div class="jp example">{{furigana:Example}}</div>`,
+<div class="jp example">{{furigana:Example}}</div>
+{{#ExampleRomaji}}<div class="romaji">{{ExampleRomaji}}</div>{{/ExampleRomaji}}`,
       back: `<div class="pattern">{{Pattern}}</div>
 <div class="jp example">{{furigana:Example}}</div>
 {{#ExampleRomaji}}<div class="romaji">{{ExampleRomaji}}</div>{{/ExampleRomaji}}

@@ -412,6 +412,15 @@ describe('pack contents', () => {
     expect(GRAMMAR_MODEL.templates[0].back).not.toContain('{{#Translation}}');
   });
 
+  test('every front template shows its romaji field', () => {
+    expect(VOCAB_MODEL.templates[0].front).toContain('{{#Romaji}}');
+    expect(VOCAB_MODEL.templates[0].front).toContain('{{Romaji}}');
+    expect(LINE_MODEL.templates[0].front).toContain('{{#Romaji}}');
+    expect(LINE_MODEL.templates[0].front).toContain('{{Romaji}}');
+    expect(GRAMMAR_MODEL.templates[0].front).toContain('{{#ExampleRomaji}}');
+    expect(GRAMMAR_MODEL.templates[0].front).toContain('{{ExampleRomaji}}');
+  });
+
   test('tags are the base tag and the song tag with no whitespace', () => {
     const input = makeInput({
       lines: [makeLine(0, '夜空に星が光っている')],
