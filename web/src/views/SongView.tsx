@@ -9,10 +9,8 @@ import { DetailHostProvider } from "../lib/detailHost";
 import { Furigana } from "../components/Furigana";
 import { SongReadings } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
-import {
-  AnkiExportButton,
-  type AnkiExportButtonHandle,
-} from "../components/AnkiExportButton";
+import { AnkiExportButton } from "../components/AnkiExportButton";
+import { useAnkiExport } from "../lib/useAnkiExport";
 import { clock } from "../components/bits";
 import { Stage } from "./Stage";
 import type { VerseProgress } from "../../../shared/types";
@@ -90,7 +88,7 @@ export function SongView({
   const followPausedRef = useRef(false);
   const activeLineRef = useRef<HTMLDivElement | null>(null);
   const barRef = useRef<HTMLDivElement | null>(null);
-  const ankiRef = useRef<AnkiExportButtonHandle | null>(null);
+  const anki = useAnkiExport(songId);
 
   // The import message is a one-shot: it belongs to the page it opened, and
   // should not come back when the same song is opened again later.
@@ -469,14 +467,16 @@ export function SongView({
       where: "Song",
       run: () => onStudy(songId),
     },
-    {
-      id: "anki-export",
-      label: "Export to Anki",
-      where: "Song",
-      run: () => {
-        ankiRef.current?.run();
-      },
-    },
+    ...(phone
+      ? []
+      : [
+          {
+            id: "anki-export",
+            label: "Export to Anki",
+            where: "Song",
+            run: anki.run,
+          },
+        ]),
     {
       id: "song-stage",
       label: "Stage mode",
@@ -785,9 +785,11 @@ export function SongView({
                   ⌘K for everything else
                 </span>
                 <AnkiExportButton
-                  ref={ankiRef}
                   songId={songId}
                   variant="forest"
+                  busy={anki.busy}
+                  status={anki.status}
+                  run={anki.run}
                 />
                 <button className="study" onClick={() => onStudy(songId)}>
                   Study this song ▸
@@ -836,6 +838,16 @@ export function SongView({
         {analyzeMsg && (
           <div className="notice" style={{ margin: "14px 26px 0" }}>
             {analyzeMsg}
+          </div>
+        )}
+
+        {!phone && anki.status && (
+          <div
+            className={anki.status.kind === "ok" ? "notice" : "error"}
+            style={{ margin: "14px 26px 0" }}
+            role="status"
+          >
+            {anki.status.text}
           </div>
         )}
 

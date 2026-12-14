@@ -3,6 +3,7 @@ import { api, type LibrarySong } from '../../lib/api';
 import { Art, Pips } from '../../components/bits';
 import { Furigana } from '../../components/Furigana';
 import { AnkiExportButton } from '../../components/AnkiExportButton';
+import { usePhone } from '../../lib/usePhone';
 import type { SongMapRow } from '../../../../shared/types';
 
 export function SongCard({
@@ -17,10 +18,23 @@ export function SongCard({
   onChanged: () => void;
 }) {
   const [confirming, setConfirming] = useState(false);
+  const phone = usePhone();
   const started = map?.cells.some((c) => c.mastery > 0) ?? false;
 
   return (
-    <div className={`song-card${started || song.favourite ? '' : ' quiet'}`} onClick={onOpen}>
+    // oxlint-disable-next-line jsx_a11y/prefer-tag-over-role
+    <div
+      className={`song-card${started || song.favourite ? '' : ' quiet'}`}
+      onClick={onOpen}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key !== 'Enter' && e.key !== ' ') return;
+        e.preventDefault();
+        onOpen();
+      }}
+      role="button"
+      tabIndex={0}
+    >
       <div className="top">
         <Art quiet={!started} size={64} youtubeId={song.youtubeId} seed={song.title} />
         <div className="who">
@@ -44,12 +58,14 @@ export function SongCard({
             )}
           </div>
         </div>
-        <div className="row" style={{ gap: 8 }} onClick={(e) => e.stopPropagation()}>
+        <div className="row" style={{ gap: 8 }}>
           <button
+            type="button"
             className={`icon-star${song.favourite ? ' on' : ''}`}
             style={{ fontSize: 22 }}
             title={song.favourite ? 'Favourited' : 'Favourite this song'}
-            onClick={async () => {
+            onClick={async (e) => {
+              e.stopPropagation();
               await api.updateSong(song.id, { favourite: !song.favourite });
               onChanged();
             }}
@@ -72,9 +88,11 @@ export function SongCard({
           {song.synced ? ' · TIMED' : ''}
           {song.analyzed ? ' · EXPLAINED' : ' · NOT EXPLAINED YET'}
         </span>
+        {!phone && <AnkiExportButton songId={song.id} compact />}
         {confirming ? (
           <span className="row" style={{ gap: 6, flexShrink: 0 }}>
             <button
+              type="button"
               className="ghost small"
               onClick={async (e) => {
                 e.stopPropagation();
@@ -85,6 +103,7 @@ export function SongCard({
               Delete
             </button>
             <button
+              type="button"
               className="ghost small"
               onClick={(e) => {
                 e.stopPropagation();
@@ -96,6 +115,7 @@ export function SongCard({
           </span>
         ) : (
           <button
+            type="button"
             className="ghost small"
             onClick={(e) => {
               e.stopPropagation();
@@ -105,7 +125,6 @@ export function SongCard({
             ✕
           </button>
         )}
-        <AnkiExportButton songId={song.id} compact />
       </div>
     </div>
   );

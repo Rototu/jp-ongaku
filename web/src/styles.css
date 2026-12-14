@@ -770,6 +770,20 @@ h3 {
  font-weight: 600;
 }
 
+.song-card .foot .anki-export {
+ margin-left: auto;
+ flex-wrap: nowrap;
+ min-width: 0;
+}
+
+.song-card .foot .anki-export-status {
+ min-width: 0;
+ max-width: 110px;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+}
+
 .tag {
  font-family: var(--mono);
  font-size: 10.5px;

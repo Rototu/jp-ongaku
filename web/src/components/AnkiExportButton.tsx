@@ -1,79 +1,75 @@
+import type { MouseEvent } from 'react';
 import {
-  forwardRef,
-  useCallback,
-  useImperativeHandle,
-  useRef,
-  useState,
-  type MouseEvent,
-} from 'react';
-import { api } from '../lib/api';
+  useAnkiExport,
+  type AnkiExportState,
+  type AnkiExportStatus,
+} from '../lib/useAnkiExport';
 
-export interface AnkiExportButtonHandle {
+type AnkiExportButtonProps = {
+  songId: number;
+  /** Icon-only button for tight spaces such as library cards. */
+  compact?: boolean;
+  variant?: 'forest' | 'ghost';
+  busy?: AnkiExportState['busy'];
+  status?: AnkiExportState['status'];
+  run?: AnkiExportState['run'];
+};
+
+type ViewProps = AnkiExportButtonProps & {
+  busy: boolean;
+  status: AnkiExportStatus | null;
   run: () => void;
-}
+  showStatus: boolean;
+};
 
 /**
  * Exports one song to Anki when pressed, and reports what changed.
  *
  * Anki is only contacted on an explicit press, never on mount. Re-exporting
  * updates existing notes in place, so the result says how many notes were
- * added versus updated.
+ * added versus updated. A parent that needs the status elsewhere (SongView)
+ * can own the state with `useAnkiExport` and pass `busy`, `status` and `run`.
  */
-export const AnkiExportButton = forwardRef<
-  AnkiExportButtonHandle,
-  {
-    songId: number;
-    /** Icon-only button for tight spaces such as library cards. */
-    compact?: boolean;
-    variant?: 'forest' | 'ghost';
+export function AnkiExportButton(props: AnkiExportButtonProps) {
+  if (props.run) {
+    return (
+      <AnkiExportButtonView
+        {...props}
+        busy={props.busy ?? false}
+        status={props.status ?? null}
+        run={props.run}
+        showStatus={false}
+      />
+    );
   }
->(function AnkiExportButton(
-  { songId, compact = false, variant },
-  ref,
-) {
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{
-    kind: 'ok' | 'error';
-    text: string;
-  } | null>(null);
-  const inFlight = useRef(false);
+  return <SelfControlledAnkiExportButton {...props} />;
+}
 
-  const run = useCallback(async () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setBusy(true);
-    setStatus(null);
-    try {
-      const result = await api.exportSongToAnki(songId);
-      setStatus({
-        kind: 'ok',
-        text: `Exported to Anki: ${result.added} added, ${result.updated} updated`,
-      });
-    } catch (err) {
-      setStatus({
-        kind: 'error',
-        text: err instanceof Error ? err.message : 'Export to Anki failed',
-      });
-    } finally {
-      inFlight.current = false;
-      setBusy(false);
-    }
-  }, [songId]);
-
-  useImperativeHandle(
-    ref,
-    () => ({
-      run: () => {
-        void run();
-      },
-    }),
-    [run],
+function SelfControlledAnkiExportButton(props: AnkiExportButtonProps) {
+  const anki = useAnkiExport(props.songId);
+  return (
+    <AnkiExportButtonView
+      {...props}
+      busy={anki.busy}
+      status={anki.status}
+      run={anki.run}
+      showStatus
+    />
   );
+}
 
+function AnkiExportButtonView({
+  compact = false,
+  variant,
+  busy,
+  status,
+  run,
+  showStatus,
+}: ViewProps) {
   const onClick = (event: MouseEvent<HTMLButtonElement>) => {
     event.preventDefault();
     event.stopPropagation();
-    void run();
+    run();
   };
 
   const tone = variant ?? (compact ? 'ghost' : 'forest');
@@ -81,7 +77,11 @@ export const AnkiExportButton = forwardRef<
   if (compact) title = busy ? 'Exporting to Anki…' : 'Export to Anki';
 
   return (
-    <span className={`anki-export${compact ? ' compact' : ''}`}>
+    <span
+      className={`anki-export${compact ? ' compact' : ''}`}
+      onClick={(event) => event.stopPropagation()}
+      role="presentation"
+    >
       <button
         type="button"
         className={`anki-export-button ${tone} small${compact ? ' compact' : ''}`}
@@ -94,14 +94,15 @@ export const AnkiExportButton = forwardRef<
         {busy ? <span className="spinner" /> : '⇩'}
         {!compact && (busy ? ' Exporting…' : ' Export to Anki')}
       </button>
-      {status && (
+      {showStatus && status && (
         <span
           className={`anki-export-status ${status.kind === 'ok' ? 'notice' : 'error'}`}
           role="status"
+          title={status.text}
         >
           {status.text}
         </span>
       )}
     </span>
   );
-});
+}
