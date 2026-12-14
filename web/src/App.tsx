@@ -69,6 +69,15 @@ function fromHash(hash: string): View {
   return { name: 'today' };
 }
 
+const PAGE_TITLES: Record<View['name'], string> = {
+  today: 'Today',
+  library: 'Songs',
+  song: 'Song',
+  review: 'Review',
+  progress: 'Progress',
+  settings: 'Settings',
+};
+
 export function App() {
   usePhoneClass();
   const phone = usePhone();
@@ -169,80 +178,69 @@ export function App() {
   const llmOn = health.data?.llm.available ?? false;
   const showTabs = phone && view.name !== 'song' && view.name !== 'review';
   const reviewActive = view.name === 'review';
-  const pageTitle =
-    view.name === 'library'
-      ? 'Songs'
-      : view.name === 'song'
-        ? 'Song'
-        : view.name === 'today'
-          ? 'Today'
-          : view.name === 'review'
-            ? 'Review'
-            : view.name === 'progress'
-              ? 'Progress'
-              : 'Settings';
+  const pageTitle = PAGE_TITLES[view.name];
 
   return (
     <div className={`app${showTabs ? ' ph-has-tabs' : ''}`}>
       {!phone && (
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="note">
-            <img src="/icons/icon-64.png" alt="" />
-          </span>
-          <div>
-            <div className="name">jp-ongaku</div>
-            <small>japanese through song</small>
+        <aside className="sidebar">
+          <div className="brand">
+            <span className="note">
+              <img src="/icons/icon-64.png" alt="" />
+            </span>
+            <div>
+              <div className="name">jp-ongaku</div>
+              <small>japanese through song</small>
+            </div>
           </div>
-        </div>
 
-        <nav>
-          <NavItem
-            label="Today"
-            active={view.name === 'today'}
-            onClick={() => go({ name: 'today' })}
-          />
-          <NavItem
-            label="Songs"
-            active={view.name === 'library' || view.name === 'song'}
-            badge={library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
-            onClick={() => go({ name: 'library' })}
-          />
-          <NavItem
-            label="Review"
-            active={view.name === 'review'}
-            badge={due > 0 ? <span className="badge">{due}</span> : null}
-            onClick={() => go({ name: 'review', options: {} })}
-          />
-          <NavItem
-            label="Progress"
-            active={view.name === 'progress'}
-            badge={leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
-            onClick={() => go({ name: 'progress' })}
-          />
-          <NavItem
-            label="Settings"
-            active={view.name === 'settings'}
-            onClick={() => go({ name: 'settings' })}
-          />
-        </nav>
+          <nav>
+            <NavItem
+              label="Today"
+              active={view.name === 'today'}
+              onClick={() => go({ name: 'today' })}
+            />
+            <NavItem
+              label="Songs"
+              active={view.name === 'library' || view.name === 'song'}
+              badge={library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
+              onClick={() => go({ name: 'library' })}
+            />
+            <NavItem
+              label="Review"
+              active={view.name === 'review'}
+              badge={due > 0 ? <span className="badge">{due}</span> : null}
+              onClick={() => go({ name: 'review', options: {} })}
+            />
+            <NavItem
+              label="Progress"
+              active={view.name === 'progress'}
+              badge={leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
+              onClick={() => go({ name: 'progress' })}
+            />
+            <NavItem
+              label="Settings"
+              active={view.name === 'settings'}
+              onClick={() => go({ name: 'settings' })}
+            />
+          </nav>
 
-        <div className="rail-slot" ref={setRailSlot} />
+          <div className="rail-slot" ref={setRailSlot} />
 
-        <div className="sidebar-foot">
-          <div className={`status${llmOn ? '' : ' off'}`}>
-            <span className="dot" />
-            {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
+          <div className="sidebar-foot">
+            <div className={`status${llmOn ? '' : ' off'}`}>
+              <span className="dot" />
+              {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
+            </div>
+            <div className="status">
+              <span className="dot" />
+              All local · nothing uploaded
+            </div>
+            <button className="hint" onClick={() => setPaletteOpen(true)}>
+              ⌘K FOR ANYTHING
+            </button>
           </div>
-          <div className="status">
-            <span className="dot" />
-            All local · nothing uploaded
-          </div>
-          <button className="hint" onClick={() => setPaletteOpen(true)}>
-            ⌘K FOR ANYTHING
-          </button>
-        </div>
-      </aside>
+        </aside>
       )}
 
       <main className="main">

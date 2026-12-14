@@ -34,6 +34,8 @@ html.phone .app.ph-has-tabs .main {
 html.phone .ph-top {
   position: sticky;
   top: 0;
+  margin: -12px -16px 0;
+  padding: 0 4px 0 16px;
   z-index: 30;
   height: 52px;
   background: var(--paper);
