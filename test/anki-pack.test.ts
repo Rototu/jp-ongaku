@@ -120,6 +120,12 @@ describe('furigana encoding', () => {
     expect(renderFurigana([{ text: 'a[b]c', ruby: '' }])).toBe('a&#91;b&#93;c');
   });
 
+  test('escapes literal brackets inside ruby segments', () => {
+    expect(renderFurigana([{ text: '漢[字]', ruby: 'かん[じ]' }])).toBe(
+      ' 漢&#91;字&#93;[かん&#91;じ&#93;]',
+    );
+  });
+
   test('replaces spaces inside a ruby segment with U+3000', () => {
     expect(renderFurigana([{ text: '日 本', ruby: 'にほん' }])).toBe(
       ' 日\u3000本[にほん]',
@@ -164,7 +170,7 @@ describe('HTML escaping', () => {
         makeWord({
           lemma: '星',
           reading: 'ほし',
-          furigana: [{ text: '星', ruby: 'ほし' }],
+          furigana: [{ text: '<星>', ruby: 'ほし' }],
           glosses: ['star & <light>', 'second\nline'],
           pos: '<noun>',
         }),
@@ -182,8 +188,10 @@ describe('HTML escaping', () => {
     const line = notesFor(pack, LINE_MODEL.name)[0];
     const grammar = notesFor(pack, GRAMMAR_MODEL.name)[0];
 
+    expect(vocab.fields.Word).toBe(' &lt;星&gt;[ほし]');
     expect(vocab.fields.Meanings).toBe('star &amp; &lt;light&gt;; second<br>line');
     expect(vocab.fields.POS).toBe('&lt;noun&gt;');
+    expect(line.fields.Line).toBe('&lt;b&gt;line&lt;/b&gt; &amp; <br> end');
     expect(line.fields.Translation).toBe('&lt;i&gt;translation&lt;/i&gt; &amp; more');
     expect(line.fields.Literal).toBe('literal &lt;raw&gt;');
     expect(line.fields.Notes).toBe('&lt;pre&gt;: a &amp; b<br>next');
@@ -210,6 +218,18 @@ describe('deck names', () => {
   test('falls back when the sanitized name is empty', () => {
     expect(deckPath(' \n\t ', '  ', 'Grammar')).toBe(
       'jp-ongaku::Unknown artist – Untitled::Grammar',
+    );
+  });
+
+  test('turns boundary colons into fullwidth colons', () => {
+    expect(deckPath('Artist', 'Re:Re:', 'Vocab')).toBe(
+      'jp-ongaku::Artist – Re:Re：::Vocab',
+    );
+    expect(deckPath(':Artist', ':Title:', 'Lines')).toBe(
+      'jp-ongaku::：Artist – ：Title：::Lines',
+    );
+    expect(deckPath('A::', 'B::', 'Grammar')).toBe(
+      'jp-ongaku::A： – B：::Grammar',
     );
   });
 
@@ -376,6 +396,22 @@ describe('pack contents', () => {
     }
   });
 
+  test('templates guard optional romaji, always show the answer divider and support both night classes', () => {
+    for (const model of ANKI_MODELS) {
+      const back = model.templates[0].back;
+      expect(back).toContain('<hr id="answer" class="divider">');
+      expect(back.match(/<hr\b/g)).toHaveLength(1);
+      expect(model.css).toContain('.nightMode');
+      expect(model.css).toContain('.night_mode');
+    }
+    expect(VOCAB_MODEL.templates[0].back).toContain('{{#Romaji}}');
+    expect(LINE_MODEL.templates[0].back).toContain('{{#Romaji}}');
+    expect(GRAMMAR_MODEL.templates[0].back).toContain('{{#ExampleRomaji}}');
+    expect(LINE_MODEL.templates[0].back).not.toContain('{{#Translation}}');
+    expect(GRAMMAR_MODEL.templates[0].back).not.toContain('{{#Explanation}}');
+    expect(GRAMMAR_MODEL.templates[0].back).not.toContain('{{#Translation}}');
+  });
+
   test('tags are the base tag and the song tag with no whitespace', () => {
     const input = makeInput({
       lines: [makeLine(0, '夜空に星が光っている')],
@@ -412,11 +448,23 @@ describe('pack contents', () => {
       ],
     });
     const vocab = notesFor(buildPack(input), VOCAB_MODEL.name);
-    expect(vocab.map((n) => n.fields.Word)).toEqual([
-      renderFurigana([{ text: '星', ruby: 'ほし' }]),
-      renderFurigana([{ text: '手動', ruby: 'しゅどう' }]),
-    ]);
+    expect(vocab.map((n) => n.fields.Word)).toEqual([' 星[ほし]', ' 手動[しゅどう]']);
     expect(vocab.some((n) => n.fields.Word.includes('低'))).toBe(false);
+  });
+
+  test('line notes fall back to plain text instead of a blank front', () => {
+    const input = makeInput({
+      lines: [
+        makeLine(0, '夜空に星が光っている', { tokens: [] }),
+        makeLine(1, '<raw> line', {
+          tokens: [tok('', [])],
+          analysis: { chunks: [{ text: '', furigana: [] }] },
+        }),
+      ],
+    });
+    const lines = notesFor(buildPack(input), LINE_MODEL.name);
+    expect(lines[0].fields.Line).toBe('夜空に星が光っている');
+    expect(lines[1].fields.Line).toBe('&lt;raw&gt; line');
   });
 
   test('line notes work without analysis and prefer chunks over tokens', () => {
@@ -674,10 +722,7 @@ describe('loadPackInput against a temporary database', () => {
       const lines = notesFor(pack, LINE_MODEL.name);
       const grammar = notesFor(pack, GRAMMAR_MODEL.name);
 
-      expect(vocab.map((n) => n.fields.Word)).toEqual([
-        renderFurigana([{ text: '星', ruby: 'ほし' }]),
-        renderFurigana([{ text: '手動', ruby: 'しゅどう' }]),
-      ]);
+      expect(vocab.map((n) => n.fields.Word)).toEqual([' 星[ほし]', ' 手動[しゅどう]']);
       expect(vocab[0].fields.Lyric).toContain('夜空');
       expect(vocab[0].fields.Lyric).toContain('君');
       expect(vocab[0].fields.LyricTranslation).toBe(

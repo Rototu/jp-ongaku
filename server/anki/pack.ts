@@ -90,8 +90,9 @@ export function renderFurigana(segments: FuriganaSegment[]): string {
   for (const segment of segments) {
     if (!segment || !segment.text) continue;
     if (segment.ruby) {
-      const text = escapeHtml(segment.text.replace(/ /g, '\u3000'));
-      out += ` ${text}[${escapeHtml(segment.ruby)}]`;
+      const text = escapeFuriganaText(segment.text.replace(/ /g, '\u3000'));
+      const ruby = escapeFuriganaText(segment.ruby);
+      out += ` ${text}[${ruby}]`;
     } else {
       out += escapeFuriganaText(segment.text);
     }
@@ -100,9 +101,11 @@ export function renderFurigana(segments: FuriganaSegment[]): string {
 }
 
 function sanitizeDeckPart(value: string, fallback: string): string {
-  let clean = String(value ?? '').replace(/::/g, ':');
-  while (clean.includes('::')) clean = clean.replace(/::/g, ':');
-  clean = clean.replace(/[\r\n\t]+/g, ' ').trim();
+  let clean = String(value ?? '')
+    .replace(/:{2,}/g, ':')
+    .replace(/[\r\n\t]+/g, ' ')
+    .trim();
+  clean = clean.replace(/^:/, '：').replace(/:$/, '：');
   return clean || fallback;
 }
 
@@ -141,21 +144,25 @@ function coalesce(segments: FuriganaSegment[]): FuriganaSegment[] {
 function lineFuriganaFor(line: PackInputLine): FuriganaSegment[] {
   const chunks = line.analysis?.chunks ?? [];
   const hasChunksWithRuby = chunks.some((chunk) => chunk.furigana && chunk.furigana.length > 0);
+  let segments: FuriganaSegment[];
   if (hasChunksWithRuby) {
-    return coalesce(
+    segments = coalesce(
       chunks.flatMap((chunk) =>
         chunk.furigana && chunk.furigana.length > 0
           ? chunk.furigana
           : [{ text: chunk.text, ruby: '' }],
       ),
     );
+  } else {
+    const tokens = line.tokens.map((token) =>
+      token.furigana && token.furigana.length > 0
+        ? token
+        : { ...token, furigana: [{ text: token.surface, ruby: '' }] },
+    );
+    segments = lineFurigana(tokens);
   }
-  const tokens = line.tokens.map((token) =>
-    token.furigana && token.furigana.length > 0
-      ? token
-      : { ...token, furigana: [{ text: token.surface, ruby: '' }] },
-  );
-  return lineFurigana(tokens);
+  const usable = segments.filter((segment) => segment && segment.text.length > 0);
+  return usable.length > 0 ? usable : [{ text: line.text, ruby: '' }];
 }
 
 function wordFurigana(word: PackInputWord): FuriganaSegment[] {
@@ -446,7 +453,7 @@ export function loadPackInput(songId: number): PackInput | null {
     >(
       `SELECT w.id, w.lemma, w.reading, w.romaji, w.furigana, w.glosses,
               w.pos, w.jlpt, w.priority,
-              (SELECT COUNT(*) FROM cards c
+              EXISTS (SELECT 1 FROM cards c
                 WHERE c.word_id = w.id AND c.kind = 'vocab') AS enrolled,
               l.idx AS line_idx
        FROM word_songs ws

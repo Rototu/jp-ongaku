@@ -43,10 +43,10 @@ rt { font-size: 0.55em; color: #666; font-weight: 400; }
 .lyric-text { font-size: 1.4rem; margin-bottom: 0.2rem; }
 .translation { color: #444; margin-top: 0.15rem; }
 .notes { color: #444; }
-.nightMode .card, .nightMode.card, .card.nightMode { color: #e8e8e8; background-color: #1b1b1b; }
-.nightMode rt, .nightMode .reading, .nightMode .romaji, .nightMode .meta, .nightMode .label { color: #aaa; }
-.nightMode .translation, .nightMode .notes { color: #cfcfcf; }
-.nightMode .divider { border-top-color: #444; }
+.nightMode .card, .nightMode.card, .card.nightMode, .night_mode .card, .night_mode.card, .card.night_mode { color: #e8e8e8; background-color: #1b1b1b; }
+.nightMode rt, .nightMode .reading, .nightMode .romaji, .nightMode .meta, .nightMode .label, .night_mode rt, .night_mode .reading, .night_mode .romaji, .night_mode .meta, .night_mode .label { color: #aaa; }
+.nightMode .translation, .nightMode .notes, .night_mode .translation, .night_mode .notes { color: #cfcfcf; }
+.nightMode .divider, .night_mode .divider { border-top-color: #444; }
 @media (max-width: 480px) {
   .card { font-size: 18px; padding: 1rem 0.75rem; }
   .jp { font-size: 1.75rem; }
@@ -75,8 +75,8 @@ export const VOCAB_MODEL: AnkiModelSpec = {
       front: `<div class="jp">{{furigana:Word}}</div>`,
       back: `<div class="jp">{{furigana:Word}}</div>
 <div class="reading">{{Reading}}</div>
-<div class="romaji">{{Romaji}}</div>
-<hr class="divider">
+{{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}
+<hr id="answer" class="divider">
 <div class="section">
   <div class="label">Meaning</div>
   <div class="meaning">{{Meanings}}</div>
@@ -121,14 +121,12 @@ export const LINE_MODEL: AnkiModelSpec = {
       name: 'Card 1',
       front: `<div class="jp">{{furigana:Line}}</div>`,
       back: `<div class="jp">{{furigana:Line}}</div>
-<div class="romaji">{{Romaji}}</div>
-{{#Translation}}
-<hr class="divider">
+{{#Romaji}}<div class="romaji">{{Romaji}}</div>{{/Romaji}}
+<hr id="answer" class="divider">
 <div class="section">
   <div class="label">Translation</div>
   <div class="translation">{{Translation}}</div>
 </div>
-{{/Translation}}
 {{#Literal}}
 <div class="section">
   <div class="label">Literal gloss</div>
@@ -163,20 +161,16 @@ export const GRAMMAR_MODEL: AnkiModelSpec = {
 <div class="jp example">{{furigana:Example}}</div>`,
       back: `<div class="pattern">{{Pattern}}</div>
 <div class="jp example">{{furigana:Example}}</div>
-<div class="romaji">{{ExampleRomaji}}</div>
-{{#Explanation}}
-<hr class="divider">
+{{#ExampleRomaji}}<div class="romaji">{{ExampleRomaji}}</div>{{/ExampleRomaji}}
+<hr id="answer" class="divider">
 <div class="section">
   <div class="label">Explanation</div>
   <div class="translation">{{Explanation}}</div>
 </div>
-{{/Explanation}}
-{{#Translation}}
 <div class="section">
   <div class="label">Translation</div>
   <div class="translation">{{Translation}}</div>
-</div>
-{{/Translation}}`,
+</div>`,
     },
   ],
 };
