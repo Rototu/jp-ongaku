@@ -743,6 +743,47 @@ h3 {
  animation: spin 0.7s linear infinite;
 }
 
+.anki-export {
+ display: inline-flex;
+ align-items: center;
+ gap: 8px;
+ flex-wrap: wrap;
+ min-width: 0;
+}
+
+.anki-export-button {
+ display: inline-flex;
+ align-items: center;
+ gap: 6px;
+ white-space: nowrap;
+}
+
+.anki-export-button.compact {
+ padding: 5px 8px;
+ font-size: 13px;
+ line-height: 1;
+}
+
+.anki-export-status {
+ font-size: 12px;
+ padding: 3px 8px;
+ font-weight: 600;
+}
+
+.song-card .foot .anki-export {
+ margin-left: auto;
+ flex-wrap: nowrap;
+ min-width: 0;
+}
+
+.song-card .foot .anki-export-status {
+ min-width: 0;
+ max-width: 110px;
+ overflow: hidden;
+ text-overflow: ellipsis;
+ white-space: nowrap;
+}
+
 .tag {
  font-family: var(--mono);
  font-size: 10.5px;

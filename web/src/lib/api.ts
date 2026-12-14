@@ -132,6 +132,12 @@ export interface ImportResult {
   notice?: string | null;
 }
 
+export interface AnkiExportResult {
+  added: number;
+  updated: number;
+  decks: string[];
+}
+
 export interface SongWord {
   id: number;
   lemma: string;
@@ -253,6 +259,10 @@ export const api = {
   ) => request<{ ok: true }>(`/songs/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
 
   songWords: (id: number) => request<{ words: SongWord[] }>(`/songs/${id}/words`),
+
+  /** Builds this song's Anki pack on the server and exports it on demand. */
+  exportSongToAnki: (id: number) =>
+    request<AnkiExportResult>(`/songs/${id}/anki-export`, { method: 'POST' }),
 
   /** Starts background analysis and returns the initial job status. */
   analyzeSong: (id: number, force = false) =>
