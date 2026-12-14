@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { usePhone } from '../../lib/usePhone';
 import { Furigana } from '../../components/Furigana';
 import { RubyText } from '../../components/RubyText';
 import { WordPanel } from '../../components/WordPanel';
@@ -51,6 +52,7 @@ export function LyricLine({
   onSeek?: () => void;
   innerRef?: React.RefObject<HTMLDivElement>;
 }) {
+  const phone = usePhone();
   const tokens = line.tokens as AnalyzedTokenView[];
   const chunks = line.analysis?.chunks ?? [];
   // AI segmentation wins where it exists: it handles set expressions and
@@ -65,24 +67,42 @@ export function LyricLine({
     [tokens],
   );
 
+  const stamp = onSeek ? (
+    <button className="stamp" onClick={onSeek} title="Play from here">
+      {phone ? (
+        line.timeMs === null ? (
+          `LINE ${lineNumber}`
+        ) : (
+          `▶${clock(line.timeMs)}`
+        )
+      ) : (
+        <>
+          {active ? '▶ ' : ''}
+          {line.timeMs === null ? '' : clock(line.timeMs)} · LINE {lineNumber}
+        </>
+      )}
+    </button>
+  ) : phone ? (
+    <span className="stamp">LINE {lineNumber}</span>
+  ) : (
+    <span className="cap">LINE {lineNumber}</span>
+  );
+
   return (
     <div
       ref={innerRef}
       className={`lyric${active ? ' active' : ''}${past && !active ? ' past' : ''}${trouble ? ' trouble' : ''}`}
       style={nextToTap ? { boxShadow: 'inset 0 0 0 2px var(--lime)' } : undefined}
     >
-      <div className="lyric-head">
-        {onSeek ? (
-          <button className="stamp" onClick={onSeek} title="Play from here">
-            {active ? '▶ ' : ''}
-            {line.timeMs === null ? '' : clock(line.timeMs)} · LINE {lineNumber}
-          </button>
-        ) : (
-          <span className="cap">LINE {lineNumber}</span>
-        )}
-        {active && <span className="cap">click a word for its own explanation</span>}
-        {trouble && <span className="tag leech">FAILED {lapses}×</span>}
-      </div>
+      {(!phone || trouble) && (
+        <div className="lyric-head">
+          {!phone && stamp}
+          {active && !phone && (
+            <span className="cap">click a word for its own explanation</span>
+          )}
+          {trouble && <span className="tag leech">FAILED {lapses}×</span>}
+        </div>
+      )}
 
       {useChunks ? (
         <ChunkedLine
@@ -93,10 +113,12 @@ export function LyricLine({
           lineText={line.text}
           songId={songId}
           masteryOf={masteryOf}
+          stamp={phone ? stamp : undefined}
         />
       ) : (
         <>
           <div className="jp-line">
+            {phone && stamp}
             {tokens.map((token, i) =>
               token.filler ? (
                 <span key={i} className="chunk plain">

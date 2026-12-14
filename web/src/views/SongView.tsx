@@ -573,7 +573,7 @@ export function SongView({
                 onClick={onBack}
                 aria-label="Back to the library"
               >
-                ‹
+                ←
               </button>
               <span className="ph-song-title">
                 {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
@@ -587,20 +587,10 @@ export function SongView({
                 onClick={() => onStage(true)}
                 disabled={!detail.youtubeId}
               >
-                ◱ Stage
+                Stage
               </button>
               <button className="ph-study" onClick={() => onStudy(songId)}>
-                Study ▸
-              </button>
-            </div>
-          )}
-          {phone && (
-            <div className="ph-song-sub">
-              <button
-                className="ph-sections-chip"
-                onClick={() => setSectionsOpen(true)}
-              >
-                Sections {versesDone}/{verses.length}
+                Study
               </button>
               <button
                 className="ph-more"
@@ -936,58 +926,134 @@ export function SongView({
         <div className="song-body">
           <DetailHostProvider target={phone ? sheetTarget : null}>
             <div className="lyrics-pane">
-            <div className="legend">
-              <span className="cap">
-                {focusVerse === null
-                  ? "every section"
-                  : `section ${focusVerse + 1} only`}
-              </span>
-              {focusVerse !== null && (
+            {phone && (
+              <div className="ph-lyrics-bar">
                 <button
-                  className="ghost small"
-                  onClick={() => setFocusVerse(null)}
+                  className="ph-sections-chip"
+                  onClick={() => setSectionsOpen(true)}
                 >
-                  Show the whole song
+                  § Sections {versesDone}/{verses.length} ▾
                 </button>
-              )}
-              <span className="spacer" />
-              <span className="cap">colour = what it does</span>
-              {ROLE_CATEGORIES.map((cat) => (
-                <span
-                  key={cat.key}
-                  className={`mono c${cat.colorIdx}`}
-                  style={{ fontSize: 10, fontWeight: 700 }}
-                >
-                  {cat.label}
-                </span>
-              ))}
-            </div>
+                {focusVerse !== null && (
+                  <button
+                    className="ph-focus-chip"
+                    onClick={() => setFocusVerse(null)}
+                  >
+                    Section {focusVerse + 1} only ✕
+                  </button>
+                )}
+                <details className="ph-legend-key">
+                  <summary>Colour key</summary>
+                  <div className="legend">
+                    <span className="cap">colour = what it does</span>
+                    {ROLE_CATEGORIES.map((cat) => (
+                      <span
+                        key={cat.key}
+                        className={`mono c${cat.colorIdx}`}
+                        style={{ fontSize: 10, fontWeight: 700 }}
+                      >
+                        {cat.label}
+                      </span>
+                    ))}
+                  </div>
+                  <div className="legend">
+                    <span className="cap">
+                      bar underneath = how well you know it
+                    </span>
+                    <span className="swatch">
+                      <span className="b" />
+                      <span className="cap">new</span>
+                    </span>
+                    <span className="swatch">
+                      <span className="b">
+                        <span style={{ width: "45%" }} />
+                      </span>
+                      <span className="cap">shaky</span>
+                    </span>
+                    <span className="swatch">
+                      <span className="b">
+                        <span style={{ width: "100%" }} />
+                      </span>
+                      <span className="cap">solid</span>
+                    </span>
+                    <span className="swatch">
+                      <span
+                        className="b"
+                        style={{ background: "var(--coral)" }}
+                      />
+                      <span
+                        className="cap"
+                        style={{ color: "var(--coral-text)" }}
+                      >
+                        trouble
+                      </span>
+                    </span>
+                  </div>
+                </details>
+              </div>
+            )}
 
-            <div className="legend" style={{ marginBottom: 8 }}>
-              <span className="cap">bar underneath = how well you know it</span>
-              <span className="swatch">
-                <span className="b" />
-                <span className="cap">new</span>
-              </span>
-              <span className="swatch">
-                <span className="b">
-                  <span style={{ width: "45%" }} />
-                </span>
-                <span className="cap">shaky</span>
-              </span>
-              <span className="swatch">
-                <span className="b">
-                  <span style={{ width: "100%" }} />
-                </span>
-                <span className="cap">solid</span>
-              </span>
-              <span className="swatch">
-                <span className="b" style={{ background: "var(--coral)" }} />
-                <span className="cap" style={{ color: "var(--coral-text)" }}>
-                  trouble
-                </span>
-              </span>
-            </div>
+            {!phone && (
+              <>
+                <div className="legend">
+                  <span className="cap">
+                    {focusVerse === null
+                      ? "every section"
+                      : `section ${focusVerse + 1} only`}
+                  </span>
+                  {focusVerse !== null && (
+                    <button
+                      className="ghost small"
+                      onClick={() => setFocusVerse(null)}
+                    >
+                      Show the whole song
+                    </button>
+                  )}
+                  <span className="spacer" />
+                  <span className="cap">colour = what it does</span>
+                  {ROLE_CATEGORIES.map((cat) => (
+                    <span
+                      key={cat.key}
+                      className={`mono c${cat.colorIdx}`}
+                      style={{ fontSize: 10, fontWeight: 700 }}
+                    >
+                      {cat.label}
+                    </span>
+                  ))}
+                </div>
+
+                <div className="legend" style={{ marginBottom: 8 }}>
+                  <span className="cap">
+                    bar underneath = how well you know it
+                  </span>
+                  <span className="swatch">
+                    <span className="b" />
+                    <span className="cap">new</span>
+                  </span>
+                  <span className="swatch">
+                    <span className="b">
+                      <span style={{ width: "45%" }} />
+                    </span>
+                    <span className="cap">shaky</span>
+                  </span>
+                  <span className="swatch">
+                    <span className="b">
+                      <span style={{ width: "100%" }} />
+                    </span>
+                    <span className="cap">solid</span>
+                  </span>
+                  <span className="swatch">
+                    <span
+                      className="b"
+                      style={{ background: "var(--coral)" }}
+                    />
+                    <span className="cap" style={{ color: "var(--coral-text)" }}>
+                      trouble
+                    </span>
+                  </span>
+                </div>
+              </>
+            )}
 
             {verses
               .filter(
@@ -1183,11 +1249,59 @@ export function SongView({
               </div>
               <div className="ph-sheet-title">Sections</div>
               <div className="ph-sections-body">
-                {verseSpine((idx) =>
-                  // Jump after the Back step lands: the traversal restores the
-                  // old scroll position and would undo the jump.
-                  closeSectionsBack(() => jumpToVerse(idx)),
-                )}
+                <div className="ph-sections-list">
+                  {verses.map((verse) => {
+                    const total = verse.lineCount;
+                    const isDone = verse.state === "done";
+                    const doneLines = isDone ? total : verse.linesDone;
+                    const pct =
+                      total > 0
+                        ? Math.min(
+                            100,
+                            Math.round((doneLines / total) * 100),
+                          )
+                        : 0;
+                    const current =
+                      verse.verseIdx === (focusVerse ?? activeVerse);
+                    const isNow = verse.verseIdx === activeVerse;
+                    const isTrouble = troubleVerses.has(verse.verseIdx);
+                    return (
+                      <button
+                        key={verse.verseIdx}
+                        className={`ph-sec${current ? " cur" : ""}`}
+                        onClick={() =>
+                          // Jump after the Back step lands: the traversal restores the
+                          // old scroll position and would undo the jump.
+                          closeSectionsBack(() => jumpToVerse(verse.verseIdx))
+                        }
+                      >
+                        <span className={`ph-sec-n${isDone ? " done" : ""}`}>
+                          {isDone ? "✓" : verse.verseIdx + 1}
+                        </span>
+                        <span className="ph-sec-name">
+                          Section {verse.verseIdx + 1}
+                        </span>
+                        <span className="ph-sec-p" aria-hidden="true">
+                          <i style={{ width: `${pct}%` }} />
+                        </span>
+                        <span className="ph-sec-meta">
+                          {isDone && (
+                            <span className="ph-sec-state done">✓ done</span>
+                          )}
+                          {isNow && !isDone && (
+                            <span className="ph-sec-state now">▶ now</span>
+                          )}
+                          {isTrouble && (
+                            <span className="ph-sec-state trouble">
+                              ⚠ trouble
+                            </span>
+                          )}
+                          <span className="ph-sec-pct">{pct}%</span>
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </>

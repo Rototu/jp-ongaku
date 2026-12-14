@@ -30,6 +30,7 @@ export function ChunkedLine({
   lineText,
   songId,
   masteryOf,
+  stamp,
 }: {
   chunks: AiChunk[];
   selectedIdx: number | null;
@@ -39,10 +40,13 @@ export function ChunkedLine({
   lineText: string;
   songId: number;
   masteryOf?: (chunk: AiChunk) => ChunkMastery | null;
+  /** Phone only: the seek stamp sits inline before the first word. */
+  stamp?: React.ReactNode;
 }) {
   return (
     <>
       <div className="jp-line">
+        {stamp}
         {chunks.map((chunk, i) => {
           if (chunk.colorIdx < 0) {
             return (
