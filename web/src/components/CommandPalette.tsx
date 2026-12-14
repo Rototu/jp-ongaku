@@ -12,10 +12,14 @@ export function CommandPalette({
   commands,
   open,
   onClose,
+  autoFocus = true,
+  onPick,
 }: {
   commands: Command[];
   open: boolean;
   onClose: () => void;
+  autoFocus?: boolean;
+  onPick?: (cmd: Command) => void;
 }) {
   const [query, setQuery] = useState('');
   const [cursor, setCursor] = useState(0);
@@ -26,9 +30,9 @@ export function CommandPalette({
       setQuery('');
       setCursor(0);
       // The input mounts with the overlay, so focusing waits a frame.
-      requestAnimationFrame(() => inputRef.current?.focus());
+      if (autoFocus) requestAnimationFrame(() => inputRef.current?.focus());
     }
-  }, [open]);
+  }, [open, autoFocus]);
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -46,6 +50,10 @@ export function CommandPalette({
 
   const run = (cmd: Command | undefined) => {
     if (!cmd) return;
+    if (onPick) {
+      onPick(cmd);
+      return;
+    }
     onClose();
     cmd.run();
   };

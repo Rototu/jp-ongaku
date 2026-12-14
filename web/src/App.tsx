@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { useAsync } from './lib/useAsync';
-import { usePhoneClass } from './lib/usePhone';
+import { usePhone, usePhoneClass } from './lib/usePhone';
+import { useBackToClose } from './lib/useBackToClose';
 import { ShellProvider, type Command } from './lib/shell';
 import { CommandPalette } from './components/CommandPalette';
 import { Library } from './views/Library';
@@ -70,6 +71,7 @@ function fromHash(hash: string): View {
 
 export function App() {
   usePhoneClass();
+  const phone = usePhone();
   const [view, setView] = useState<View>(() => fromHash(window.location.hash));
   const stats = useAsync(() => api.stats(), []);
   const health = useAsync(() => api.health(), []);
@@ -85,6 +87,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** One-shot message from an import, shown on the song page it produced. */
   const [flash, setFlash] = useState<string | null>(null);
+  const { close } = useBackToClose(phone && paletteOpen, () => setPaletteOpen(false));
 
   const go = useCallback((next: View) => {
     window.location.hash = toHash(next);
@@ -164,9 +167,24 @@ export function App() {
   }, [viewCommands, library, due, leeches, go]);
 
   const llmOn = health.data?.llm.available ?? false;
+  const showTabs = phone && view.name !== 'song' && view.name !== 'review';
+  const reviewActive = view.name === 'review';
+  const pageTitle =
+    view.name === 'library'
+      ? 'Songs'
+      : view.name === 'song'
+        ? 'Song'
+        : view.name === 'today'
+          ? 'Today'
+          : view.name === 'review'
+            ? 'Review'
+            : view.name === 'progress'
+              ? 'Progress'
+              : 'Settings';
 
   return (
-    <div className="app">
+    <div className={`app${showTabs ? ' ph-has-tabs' : ''}`}>
+      {!phone && (
       <aside className="sidebar">
         <div className="brand">
           <span className="note">
@@ -225,8 +243,22 @@ export function App() {
           </button>
         </div>
       </aside>
+      )}
 
       <main className="main">
+        {phone && (
+          <header className="ph-top">
+            <img src="/icons/icon-64.png" alt="" width={32} height={32} />
+            <span className="ph-title">{pageTitle}</span>
+            <button
+              className="ph-cmd"
+              aria-label="Commands"
+              onClick={() => setPaletteOpen(true)}
+            >
+              ⋯
+            </button>
+          </header>
+        )}
         <ShellProvider railSlot={railSlot} onCommands={setViewCommands}>
           {view.name === 'today' && (
             <Today
@@ -283,12 +315,47 @@ export function App() {
 
           {view.name === 'settings' && <Settings />}
         </ShellProvider>
+        {phone && <div className="ph-rail" ref={setRailSlot} />}
       </main>
+
+      {showTabs && (
+        <nav className="ph-tabs">
+          <button
+            aria-current={view.name === 'today' ? 'page' : undefined}
+            onClick={() => go({ name: 'today' })}
+          >
+            Today
+          </button>
+          <button
+            aria-current={view.name === 'library' ? 'page' : undefined}
+            onClick={() => go({ name: 'library' })}
+          >
+            Songs
+            {library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
+          </button>
+          <button
+            aria-current={reviewActive ? 'page' : undefined}
+            onClick={() => go({ name: 'review', options: {} })}
+          >
+            Review
+            {due > 0 ? <span className="badge">{due}</span> : null}
+          </button>
+          <button
+            aria-current={view.name === 'progress' ? 'page' : undefined}
+            onClick={() => go({ name: 'progress' })}
+          >
+            Progress
+            {leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
+          </button>
+        </nav>
+      )}
 
       <CommandPalette
         commands={commands}
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        onClose={phone ? () => close() : () => setPaletteOpen(false)}
+        autoFocus={!phone}
+        onPick={phone ? (cmd) => close(cmd.run) : undefined}
       />
     </div>
   );

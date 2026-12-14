@@ -14,3 +14,141 @@ html.phone {
 .stage-bar .scrub {
   touch-action: none;
 }
+
+/* Shell */
+
+html.phone .app {
+  flex-direction: column;
+  gap: 0;
+}
+
+html.phone .main {
+  padding: 12px 16px;
+  min-width: 0;
+}
+
+html.phone .app.ph-has-tabs .main {
+  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+}
+
+html.phone .ph-top {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  height: 52px;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+html.phone .ph-top img {
+  width: 32px;
+  height: 32px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+
+html.phone .ph-top .ph-title {
+  font-family: var(--disp);
+  font-weight: 800;
+  font-size: 18px;
+  letter-spacing: -0.02em;
+}
+
+html.phone .ph-top .ph-cmd {
+  margin-left: auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 22px;
+  line-height: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .ph-tabs {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  z-index: 40;
+  height: calc(56px + env(safe-area-inset-bottom));
+  padding-bottom: env(safe-area-inset-bottom);
+  border-top: 1px solid var(--line);
+  background: var(--paper);
+  display: flex;
+}
+
+html.phone .ph-tabs button {
+  flex: 1 1 25%;
+  width: 25%;
+  min-height: 48px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: var(--body);
+  font-size: 12px;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+html.phone .ph-tabs button[aria-current="page"] {
+  color: var(--leaf-dark);
+  font-weight: 800;
+}
+
+html.phone .ph-rail {
+  display: block;
+  margin-top: 16px;
+  min-width: 0;
+}
+
+html.phone .cmdk-back {
+  align-items: flex-end;
+  justify-content: center;
+  padding: 0;
+}
+
+html.phone .cmdk {
+  width: 100%;
+  max-height: 75dvh;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px 16px 0 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+html.phone .cmdk input {
+  flex-shrink: 0;
+}
+
+html.phone .cmdk ul {
+  flex: 1;
+  min-height: 0;
+  max-height: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html.phone .cmdk li {
+  min-height: 48px;
+}
+
+html.phone .cmdk li .where {
+  display: block;
+}
+
+html.phone .cmdk-hint {
+  display: none;
+}
