@@ -516,7 +516,7 @@ export function Review({
       <div className="review-body">
         {card.kind === "listening" && card.front.audio && (
           <div
-            className="card"
+            className="card ph-clip"
             style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
           >
             <YouTubePlayer
@@ -615,10 +615,10 @@ export function Review({
                       <div className="glosses">
                         <span className="jp">{card.back.reading}</span>
                         {card.back.romaji ? (
-                          <>
+                          <span className="ph-back-romaji">
                             {" · "}
                             <span className="mono">{card.back.romaji}</span>
-                          </>
+                          </span>
                         ) : null}
                       </div>
                     )}

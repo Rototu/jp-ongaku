@@ -1,4 +1,4 @@
-/* Phone-only review layout. Every rule is scoped under html.phone. */
+/* Review layout on the phone, scoped under html.phone; the choice-mark rules at the end apply everywhere. */
 
 html.phone .review-page {
   position: fixed;
@@ -89,9 +89,10 @@ html.phone .flashcard {
   gap: 12px;
 }
 
+/* Inline on the phone: the card scrolls, so a tab hanging over its top edge gets clipped. */
 html.phone .flashcard .flags {
-  top: -11px;
-  left: 14px;
+  position: static;
+  align-self: flex-start;
 }
 
 html.phone .flashcard .answer-row > .who {
@@ -131,6 +132,7 @@ html.phone .ph-peek[aria-pressed="true"] {
 }
 
 html.phone .review-page:not(.ph-peek-on) .flashcard .romaji,
+html.phone .review-page:not(.ph-peek-on) .flashcard .ph-back-romaji,
 html.phone .review-page:not(.ph-peek-on) .choice-grid .romaji,
 html.phone .review-page:not(.ph-peek-on) .meaning-grid .romaji {
   display: none;
@@ -311,4 +313,40 @@ html.phone .ph-dock .ph-ghosts button {
   flex: 0 0 auto;
   min-height: 48px;
   white-space: nowrap;
+}
+
+/* Listening: the player only carries the sound, so it shrinks to a strip and
+   the card keeps the room. The dock has the Play clip button. */
+html.phone .ph-clip {
+  flex-shrink: 0;
+  padding: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+html.phone .ph-clip .yt-frame {
+  width: 200px;
+}
+
+html.phone .ph-clip > .row {
+  display: none;
+}
+
+/* Desktop too: the cloze ✓/✗ sits outside the romaji so the phone can hide one without the other. */
+.ph-choice-tail {
+ display: inline;
+}
+
+.choice-grid button .mark {
+ font-size: 11px;
+ font-weight: 700;
+ margin-left: 3px;
+}
+
+.choice-grid button.correct .mark {
+ color: var(--leaf-dark);
+}
+
+.choice-grid button.wrong .mark {
+ color: var(--coral-text);
 }
