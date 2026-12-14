@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api } from './lib/api';
 import { useAsync } from './lib/useAsync';
-import { usePhoneClass } from './lib/usePhone';
+import { usePhone, usePhoneClass } from './lib/usePhone';
+import { useBackToClose } from './lib/useBackToClose';
 import { ShellProvider, type Command } from './lib/shell';
 import { CommandPalette } from './components/CommandPalette';
 import { Library } from './views/Library';
@@ -68,8 +69,18 @@ function fromHash(hash: string): View {
   return { name: 'today' };
 }
 
+const PAGE_TITLES: Record<View['name'], string> = {
+  today: 'Today',
+  library: 'Songs',
+  song: 'Song',
+  review: 'Review',
+  progress: 'Progress',
+  settings: 'Settings',
+};
+
 export function App() {
   usePhoneClass();
+  const phone = usePhone();
   const [view, setView] = useState<View>(() => fromHash(window.location.hash));
   const stats = useAsync(() => api.stats(), []);
   const health = useAsync(() => api.health(), []);
@@ -85,6 +96,7 @@ export function App() {
   const [paletteOpen, setPaletteOpen] = useState(false);
   /** One-shot message from an import, shown on the song page it produced. */
   const [flash, setFlash] = useState<string | null>(null);
+  const { close } = useBackToClose(phone && paletteOpen, () => setPaletteOpen(false));
 
   const go = useCallback((next: View) => {
     window.location.hash = toHash(next);
@@ -164,69 +176,87 @@ export function App() {
   }, [viewCommands, library, due, leeches, go]);
 
   const llmOn = health.data?.llm.available ?? false;
+  const showTabs = phone && view.name !== 'song' && view.name !== 'review';
+  const reviewActive = view.name === 'review';
+  const pageTitle = PAGE_TITLES[view.name];
 
   return (
-    <div className="app">
-      <aside className="sidebar">
-        <div className="brand">
-          <span className="note">
-            <img src="/icons/icon-64.png" alt="" />
-          </span>
-          <div>
-            <div className="name">jp-ongaku</div>
-            <small>japanese through song</small>
+    <div className={`app${showTabs ? ' ph-has-tabs' : ''}`}>
+      {!phone && (
+        <aside className="sidebar">
+          <div className="brand">
+            <span className="note">
+              <img src="/icons/icon-64.png" alt="" />
+            </span>
+            <div>
+              <div className="name">jp-ongaku</div>
+              <small>japanese through song</small>
+            </div>
           </div>
-        </div>
 
-        <nav>
-          <NavItem
-            label="Today"
-            active={view.name === 'today'}
-            onClick={() => go({ name: 'today' })}
-          />
-          <NavItem
-            label="Songs"
-            active={view.name === 'library' || view.name === 'song'}
-            badge={library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
-            onClick={() => go({ name: 'library' })}
-          />
-          <NavItem
-            label="Review"
-            active={view.name === 'review'}
-            badge={due > 0 ? <span className="badge">{due}</span> : null}
-            onClick={() => go({ name: 'review', options: {} })}
-          />
-          <NavItem
-            label="Progress"
-            active={view.name === 'progress'}
-            badge={leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
-            onClick={() => go({ name: 'progress' })}
-          />
-          <NavItem
-            label="Settings"
-            active={view.name === 'settings'}
-            onClick={() => go({ name: 'settings' })}
-          />
-        </nav>
+          <nav>
+            <NavItem
+              label="Today"
+              active={view.name === 'today'}
+              onClick={() => go({ name: 'today' })}
+            />
+            <NavItem
+              label="Songs"
+              active={view.name === 'library' || view.name === 'song'}
+              badge={library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
+              onClick={() => go({ name: 'library' })}
+            />
+            <NavItem
+              label="Review"
+              active={view.name === 'review'}
+              badge={due > 0 ? <span className="badge">{due}</span> : null}
+              onClick={() => go({ name: 'review', options: {} })}
+            />
+            <NavItem
+              label="Progress"
+              active={view.name === 'progress'}
+              badge={leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
+              onClick={() => go({ name: 'progress' })}
+            />
+            <NavItem
+              label="Settings"
+              active={view.name === 'settings'}
+              onClick={() => go({ name: 'settings' })}
+            />
+          </nav>
 
-        <div className="rail-slot" ref={setRailSlot} />
+          <div className="rail-slot" ref={setRailSlot} />
 
-        <div className="sidebar-foot">
-          <div className={`status${llmOn ? '' : ' off'}`}>
-            <span className="dot" />
-            {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
+          <div className="sidebar-foot">
+            <div className={`status${llmOn ? '' : ' off'}`}>
+              <span className="dot" />
+              {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
+            </div>
+            <div className="status">
+              <span className="dot" />
+              All local · nothing uploaded
+            </div>
+            <button className="hint" onClick={() => setPaletteOpen(true)}>
+              ⌘K FOR ANYTHING
+            </button>
           </div>
-          <div className="status">
-            <span className="dot" />
-            All local · nothing uploaded
-          </div>
-          <button className="hint" onClick={() => setPaletteOpen(true)}>
-            ⌘K FOR ANYTHING
-          </button>
-        </div>
-      </aside>
+        </aside>
+      )}
 
       <main className="main">
+        {phone && (
+          <header className="ph-top">
+            <img src="/icons/icon-64.png" alt="" width={32} height={32} />
+            <span className="ph-title">{pageTitle}</span>
+            <button
+              className="ph-cmd"
+              aria-label="Commands"
+              onClick={() => setPaletteOpen(true)}
+            >
+              ⋯
+            </button>
+          </header>
+        )}
         <ShellProvider railSlot={railSlot} onCommands={setViewCommands}>
           {view.name === 'today' && (
             <Today
@@ -283,12 +313,47 @@ export function App() {
 
           {view.name === 'settings' && <Settings />}
         </ShellProvider>
+        {phone && <div className="ph-rail" ref={setRailSlot} />}
       </main>
+
+      {showTabs && (
+        <nav className="ph-tabs">
+          <button
+            aria-current={view.name === 'today' ? 'page' : undefined}
+            onClick={() => go({ name: 'today' })}
+          >
+            Today
+          </button>
+          <button
+            aria-current={view.name === 'library' ? 'page' : undefined}
+            onClick={() => go({ name: 'library' })}
+          >
+            Songs
+            {library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
+          </button>
+          <button
+            aria-current={reviewActive ? 'page' : undefined}
+            onClick={() => go({ name: 'review', options: {} })}
+          >
+            Review
+            {due > 0 ? <span className="badge">{due}</span> : null}
+          </button>
+          <button
+            aria-current={view.name === 'progress' ? 'page' : undefined}
+            onClick={() => go({ name: 'progress' })}
+          >
+            Progress
+            {leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
+          </button>
+        </nav>
+      )}
 
       <CommandPalette
         commands={commands}
         open={paletteOpen}
-        onClose={() => setPaletteOpen(false)}
+        onClose={phone ? () => close() : () => setPaletteOpen(false)}
+        autoFocus={!phone}
+        onPick={phone ? (cmd) => close(cmd.run) : undefined}
       />
     </div>
   );
