@@ -10,10 +10,10 @@ import type {
   CardReasonKind,
   ClozeChoice,
 } from "../../../shared/types";
-import { GradeButton } from "./review/GradeButton";
 import { SessionComplete } from "./review/SessionComplete";
-import { ReadingDiff, TypedAnswer } from "./review/TypedAnswer";
-import { REASONS, sessionLabel, ordinal, kindLabel } from "./review/labels";
+import { AnswerZone } from "./review/AnswerZone";
+import { ClozeChoices, MeaningChoices } from "./review/Choices";
+import { sessionLabel, kindLabel } from "./review/labels";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
 
 /**
@@ -176,6 +176,23 @@ export function Review({
       player.playClip(card.front.audio.startMs, card.front.audio.endMs);
     }
   }, [card, player]);
+
+  const retire = useCallback(async () => {
+    if (!card || busy.current) return;
+    busy.current = true;
+    try {
+      await api.suspend(card.id, true);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Could not retire that card",
+      );
+      return;
+    } finally {
+      busy.current = false;
+    }
+    onChanged?.();
+    advance();
+  }, [card, onChanged, advance]);
 
   const fetchMnemonic = async () => {
     if (!card) return;
@@ -496,71 +513,21 @@ export function Review({
           )}
 
           {card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
-            <div className="choice-grid">
-              {choices.map((choice, i) => (
-                <button
-                  key={choice.text}
-                  className={
-                    chosen
-                      ? choice.text === card.back.answer
-                        ? "correct"
-                        : choice.text === chosen
-                          ? "wrong"
-                          : ""
-                      : ""
-                  }
-                  onClick={() => pick(choice.text)}
-                  disabled={!!chosen}
-                >
-                  {!chosen && <span className="kbd">{i + 1}</span>}
-                  <span className="jp-line">
-                    <Furigana segments={choice.furigana} />
-                  </span>
-                  {choice.romaji && (
-                    <small className="romaji">
-                      {choice.romaji}
-                      {chosen
-                        ? choice.text === card.back.answer
-                          ? " ✓"
-                          : choice.text === chosen
-                            ? " ✗"
-                            : ""
-                        : ""}
-                    </small>
-                  )}
-                </button>
-              ))}
-            </div>
+            <ClozeChoices
+              choices={choices}
+              chosen={chosen}
+              answer={card.back.answer}
+              pick={pick}
+            />
           )}
 
           {card.kind === "listening" && heardChoices.length > 0 && (
-            <div className="meaning-grid">
-              {heardChoices.map((option, i) => (
-                <button
-                  key={option}
-                  className={
-                    chosen
-                      ? option === heardAnswer
-                        ? "correct"
-                        : option === chosen
-                          ? "wrong"
-                          : ""
-                      : ""
-                  }
-                  onClick={() => pick(option)}
-                  disabled={!!chosen}
-                >
-                  {!chosen && <span className="kbd">{i + 1}</span>}
-                  {option}
-                  {chosen && option === heardAnswer && (
-                    <span className="mark">✓</span>
-                  )}
-                  {chosen && option === chosen && option !== heardAnswer && (
-                    <span className="mark">✗</span>
-                  )}
-                </button>
-              ))}
-            </div>
+            <MeaningChoices
+              heardChoices={heardChoices}
+              chosen={chosen}
+              answer={heardAnswer}
+              pick={pick}
+            />
           )}
 
           {revealed && (
@@ -625,163 +592,29 @@ export function Review({
           )}
         </div>
 
-        {revealed ? (
-          <>
-            {isTypedCard && typedCheck && (
-              <ReadingDiff check={typedCheck} expectedReading={typedReading!} />
-            )}
-            {isRecall && typedCheck && !typedCheck.correct && (
-              <p className="faint" style={{ textAlign: "center", margin: 0 }}>
-                Another word with this meaning still counts — the check only
-                knows the one from the song, so grade yourself.
-              </p>
-            )}
-            {missed ? (
-              <div className="grade-row locked">
-                <p className="why">
-                  Wrong pick — this one comes back as <b>Again</b>.
-                </p>
-                <GradeButton
-                  tone="again"
-                  label="Again"
-                  days={preview?.again}
-                  n={1}
-                  onClick={() => void grade(0, given)}
-                />
-              </div>
-            ) : (
-              <div className="grade-row">
-                <GradeButton
-                  tone="again"
-                  label="Again"
-                  days={preview?.again}
-                  n={1}
-                  onClick={() => void grade(0, given)}
-                />
-                <GradeButton
-                  tone="hard"
-                  label="Hard"
-                  days={preview?.hard}
-                  n={2}
-                  onClick={() => void grade(2, given)}
-                />
-                <GradeButton
-                  tone="good"
-                  label="Good"
-                  days={preview?.good}
-                  n={3}
-                  onClick={() => void grade(4, given)}
-                />
-                <GradeButton
-                  tone="easy"
-                  label="Easy"
-                  days={preview?.easy}
-                  n={4}
-                  onClick={() => void grade(5, given)}
-                />
-              </div>
-            )}
-
-            {askReason && (
-              <div className="reason-row">
-                <div style={{ minWidth: 190 }}>
-                  <div style={{ fontWeight: 800, fontSize: 14.5 }}>
-                    {card.srs.lapses + 1}
-                    {ordinal(card.srs.lapses + 1)} miss. What’s going wrong?
-                  </div>
-                  <div style={{ fontSize: 12.5, color: "var(--muted)" }}>
-                    One tap. It changes how this card comes back.
-                  </div>
-                </div>
-                <div className="chips">
-                  {REASONS.map((option) => (
-                    <button
-                      key={option.key}
-                      className={`chip${reason === option.key ? " on" : ""}`}
-                      onClick={async () => {
-                        setReason(option.key);
-                        await api.cardReason(card.id, option.key).catch(() => {
-                          /* a reason is a nicety, not a blocker */
-                        });
-                      }}
-                    >
-                      {option.label}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="row" style={{ justifyContent: "center" }}>
-              {card.front.audio && (
-                <button className="ghost small" onClick={playClip}>
-                  🎧 Hear it in the song <span className="kbd">H</span>
-                </button>
-              )}
-              {!(mnemonic ?? card.back.mnemonic) && (
-                <button
-                  className="ghost small"
-                  onClick={fetchMnemonic}
-                  disabled={mnemonicBusy}
-                >
-                  {mnemonicBusy ? "Thinking…" : "💡 Another memory hook"}
-                </button>
-              )}
-              <button
-                className="ghost small"
-                onClick={async () => {
-                  if (busy.current) return;
-                  busy.current = true;
-                  try {
-                    await api.suspend(card.id, true);
-                  } catch (err) {
-                    setError(
-                      err instanceof Error
-                        ? err.message
-                        : "Could not retire that card",
-                    );
-                    return;
-                  } finally {
-                    busy.current = false;
-                  }
-                  onChanged?.();
-                  advance();
-                }}
-              >
-                Retire this card
-              </button>
-            </div>
-          </>
-        ) : // A multiple-choice card has no reveal button: the options are how it
-        // is answered, and a peek followed by a self-awarded "Easy" is exactly
-        // the grade the options exist to replace.
-        isMultipleChoice ? (
-          <p className="muted" style={{ textAlign: "center" }}>
-            Pick one — <span className="kbd">1</span>-
-            <span className="kbd">4</span>.
-          </p>
-        ) : isTypedCard ? (
-          <TypedAnswer
-            autoFocus
-            onSubmit={submitTyped}
-            disabled={false}
-            placeholder={
-              isRecall
-                ? "say it — romaji ok"
-                : "type the reading — romaji ok"
-            }
-          />
-        ) : (
-          <div className="row" style={{ justifyContent: "center" }}>
-            <button
-              className="primary"
-              style={{ minWidth: 220 }}
-              onClick={() => setRevealed(true)}
-            >
-              Show answer <span className="kbd">space</span>
-            </button>
-          </div>
-        )}
+        <AnswerZone
+          card={card}
+          preview={preview}
+          revealed={revealed}
+          isMultipleChoice={isMultipleChoice}
+          isTypedCard={isTypedCard}
+          isRecall={isRecall}
+          missed={missed}
+          typedCheck={typedCheck}
+          typedReading={typedReading}
+          given={given}
+          mnemonic={mnemonic}
+          mnemonicBusy={mnemonicBusy}
+          askReason={askReason}
+          reason={reason}
+          setReason={setReason}
+          grade={grade}
+          submitTyped={submitTyped}
+          playClip={playClip}
+          fetchMnemonic={fetchMnemonic}
+          retire={retire}
+          setRevealed={setRevealed}
+        />
       </div>
     </div>
   );

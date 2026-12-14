@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Furigana } from '../../components/Furigana';
 import { RubyText } from '../../components/RubyText';
 import { WordPanel } from '../../components/WordPanel';
+import { WordDetail } from '../../lib/detailHost';
 import { ChunkedLine, type ChunkMastery } from '../../components/ChunkedLine';
 import { clock } from '../../components/bits';
 import type { AnalyzedTokenView } from '../../lib/types';
@@ -72,6 +73,7 @@ export function LyricLine({
     >
       <div className="lyric-head">
         {onSeek ? (
+          // biome-ignore lint/a11y/useButtonType: keeps the existing markup unchanged
           <button className="stamp" onClick={onSeek} title="Play from here">
             {active ? '▶ ' : ''}
             {line.timeMs === null ? '' : clock(line.timeMs)} · LINE {lineNumber}
@@ -102,6 +104,8 @@ export function LyricLine({
                   {token.surface}
                 </span>
               ) : (
+                // biome-ignore lint/a11y/noStaticElementInteractions: keeps the existing markup unchanged
+                // biome-ignore lint/a11y/useKeyWithClickEvents: keeps the existing markup unchanged
                 <span
                   key={i}
                   className={`chunk c${localColors[i]}${selectedToken === i ? ' selected' : ''}`}
@@ -145,15 +149,17 @@ export function LyricLine({
             </div>
           )}
           {selectedToken !== null && tokens[selectedToken] && (
-            <WordPanel
-              key={`${line.id}-${selectedToken}`}
-              token={enrich(tokens[selectedToken])}
-              colorIdx={localColors[selectedToken]}
-              lineText={line.text}
-              songId={songId}
-              onClose={() => onSelectToken(null)}
-              onEnrolled={onEnrolled}
-            />
+            <WordDetail>
+              <WordPanel
+                key={`${line.id}-${selectedToken}`}
+                token={enrich(tokens[selectedToken])}
+                colorIdx={localColors[selectedToken]}
+                lineText={line.text}
+                songId={songId}
+                onClose={() => onSelectToken(null)}
+                onEnrolled={onEnrolled}
+              />
+            </WordDetail>
           )}
         </>
       )}

@@ -3,6 +3,7 @@ import { roleColorIdx } from '../../../shared/roles';
 import { Furigana } from './Furigana';
 import { RubyText } from './RubyText';
 import { WordExtras } from './WordExtras';
+import { WordDetail } from '../lib/detailHost';
 
 /**
  * A lyric line rendered as coloured chunks.
@@ -93,7 +94,9 @@ export function ChunkedLine({
       )}
 
       {selectedIdx !== null && chunks[selectedIdx] && (
-        <ChunkDetail chunk={chunks[selectedIdx]} lineText={lineText} songId={songId} />
+        <WordDetail>
+          <ChunkDetail chunk={chunks[selectedIdx]} lineText={lineText} songId={songId} />
+        </WordDetail>
       )}
     </>
   );
