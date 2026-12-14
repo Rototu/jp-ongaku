@@ -20,6 +20,7 @@ interface Recorded {
   action: string;
   version?: unknown;
   params: Record<string, unknown>;
+  url?: string;
 }
 
 interface FakeModel {
@@ -43,6 +44,8 @@ interface FakeOptions {
     notes?: FakeNote[];
   };
   actionErrors?: Record<string, string>;
+  nthActionErrors?: Record<string, Record<number, string>>;
+  rawReplies?: Record<string, unknown>;
   addNotesFailures?: number[];
   version?: number;
   networkError?: string;
@@ -68,13 +71,18 @@ function fakeAnki(opts: FakeOptions = {}) {
   };
   let nextNoteId = 5000;
   const calls: Recorded[] = [];
+  const seen: Record<string, number> = {};
 
   const handle = (req: Recorded) => {
     const action = req.action;
     const p = req.params ?? {};
+    const occurrence = seen[action] ?? 0;
+    seen[action] = occurrence + 1;
     if (opts.actionErrors?.[action]) {
       return err(opts.actionErrors[action]);
     }
+    const nthError = opts.nthActionErrors?.[action]?.[occurrence];
+    if (nthError) return err(nthError);
 
     switch (action) {
       case 'version':
@@ -117,7 +125,11 @@ function fakeAnki(opts: FakeOptions = {}) {
         };
         const model = state.models[patch.name];
         if (!model) return err(`model was not found: ${patch.name}`);
-        model.templates = structuredClone(patch.templates);
+        for (const [name, template] of Object.entries(patch.templates)) {
+          if (Object.hasOwn(model.templates, name)) {
+            model.templates[name] = structuredClone(template);
+          }
+        }
         return ok(null);
       }
       case 'updateModelStyling': {
@@ -187,10 +199,13 @@ function fakeAnki(opts: FakeOptions = {}) {
     }
   };
 
-  const transport: AnkiTransport = async (_url, init) => {
+  const transport: AnkiTransport = async (url, init) => {
     if (opts.networkError) throw new Error(opts.networkError);
     const request = JSON.parse(init.body) as Recorded;
-    calls.push(request);
+    calls.push({ ...request, url });
+    if (Object.hasOwn(opts.rawReplies ?? {}, request.action)) {
+      return Response.json(opts.rawReplies![request.action]);
+    }
     if (request.action === 'multi') {
       const nested = (request.params.actions ?? []) as Recorded[];
       const slots = nested.map((child) => handle(child));
@@ -318,7 +333,7 @@ describe('anki connect client', () => {
       notes: [NOTE_A, NOTE_B].map((note) => ({
         deckName: note.deck,
         modelName: note.model,
-        fields: { [ANKI_ID_FIELD]: note.id, ...note.fields },
+        fields: { ...note.fields, [ANKI_ID_FIELD]: note.id },
         tags: note.tags,
         options: { allowDuplicate: false },
       })),
@@ -409,7 +424,9 @@ describe('anki connect client', () => {
           [VOCAB_MODEL.name]: {
             fields: [ANKI_ID_FIELD, 'Expression', 'Legacy'],
             css: '',
-            templates: {},
+            templates: {
+              Recognition: { Front: '{{Expression}}', Back: 'old back' },
+            },
           },
         },
         decks: [],
@@ -427,7 +444,7 @@ describe('anki connect client', () => {
       'Reading',
       'Meaning',
     ]);
-    expect(actions.indexOf('modelFieldAdd')).toBeLessThan(
+    expect(actions.lastIndexOf('modelFieldAdd')).toBeLessThan(
       actions.indexOf('updateModelTemplates'),
     );
     expect(actions.indexOf('updateModelTemplates')).toBeLessThan(
@@ -491,11 +508,108 @@ describe('anki connect client', () => {
     }
   });
 
+  test('a multi slot partial failure raises AnkiError', async () => {
+    const { transport } = fakeAnki({
+      nthActionErrors: { findNotes: { 1: 'note search failed' } },
+    });
+
+    try {
+      await exportPack(packOf([NOTE_A, NOTE_B]), { transport });
+      throw new Error('expected exportPack to fail');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AnkiError);
+      expect((error as AnkiError).action).toBe('findNotes');
+      expect((error as Error).message).toContain('note search failed');
+    }
+  });
+
+  test('an unsupported action inside multi raises AnkiOutdated', async () => {
+    const { transport } = fakeAnki({
+      actionErrors: { findNotes: 'unsupported action: findNotes' },
+    });
+
+    try {
+      await exportPack(packOf([NOTE_A]), { transport });
+      throw new Error('expected exportPack to fail');
+    } catch (error) {
+      expect(error).toBeInstanceOf(AnkiOutdated);
+      expect((error as AnkiOutdated).action).toBe('findNotes');
+      expect((error as Error).message).toContain('Update the AnkiConnect add-on');
+    }
+  });
+
   test('a version below 6 raises AnkiOutdated', async () => {
     const { transport } = fakeAnki({ version: 5 });
     await expect(exportPack(packOf([NOTE_A]), { transport })).rejects.toBeInstanceOf(
       AnkiOutdated,
     );
+  });
+
+  test('malformed or truncated multi replies raise AnkiError', async () => {
+    const malformed = [
+      [],
+      [null],
+      [42],
+      [{ result: null }],
+    ];
+    for (const result of malformed) {
+      const { transport } = fakeAnki({
+        rawReplies: { multi: { result, error: null } },
+      });
+      await expect(
+        exportPack(packOf([NOTE_A]), { transport }),
+      ).rejects.toBeInstanceOf(AnkiError);
+    }
+  });
+
+  test('a non-AnkiConnect reply raises AnkiUnreachable and pings false', async () => {
+    for (const body of [{}, [], { result: 6 }]) {
+      const transport: AnkiTransport = async () => Response.json(body);
+      try {
+        await exportPack(packOf([NOTE_A]), { transport });
+        throw new Error('expected exportPack to fail');
+      } catch (error) {
+        expect(error).toBeInstanceOf(AnkiUnreachable);
+        expect((error as Error).message).toContain('not from AnkiConnect');
+      }
+      expect(await ankiReachable({ transport })).toBe(false);
+    }
+  });
+
+  test('defaults to 127.0.0.1:8765 and honors ANKICONNECT_URL', async () => {
+    const previous = process.env.ANKICONNECT_URL;
+    try {
+      delete process.env.ANKICONNECT_URL;
+      const byDefault = fakeAnki();
+      await ankiReachable({ transport: byDefault.transport });
+      expect(byDefault.calls[0].url).toBe('http://127.0.0.1:8765');
+
+      process.env.ANKICONNECT_URL = 'http://127.0.0.1:9999';
+      const overridden = fakeAnki();
+      await ankiReachable({ transport: overridden.transport });
+      expect(overridden.calls[0].url).toBe('http://127.0.0.1:9999');
+    } finally {
+      if (previous === undefined) delete process.env.ANKICONNECT_URL;
+      else process.env.ANKICONNECT_URL = previous;
+    }
+  });
+
+  test('a found note with no tags updates fields without addTags', async () => {
+    const { calls, transport } = fakeAnki();
+    await exportPack(packOf([NOTE_A]), { transport });
+    calls.length = 0;
+
+    const untagged: AnkiNoteSpec = { ...NOTE_A, tags: [] };
+    await exportPack(packOf([untagged]), { transport });
+
+    const updateMulti = calls.find(
+      (c) =>
+        c.action === 'multi' &&
+        nestedActions(c).some((a) => a.action === 'updateNoteFields'),
+    )!;
+    expect(nestedActions(updateMulti).map((a) => a.action)).toEqual([
+      'updateNoteFields',
+    ]);
   });
 
   test('a network failure raises AnkiUnreachable', async () => {

@@ -123,10 +123,18 @@ async function invoke(
     const reason = err instanceof Error ? err.message : String(err);
     throw new AnkiError(action, `invalid JSON response: ${reason}`);
   }
-  if (!reply || typeof reply !== 'object') {
-    throw new AnkiError(action, 'invalid response');
+  if (
+    !reply ||
+    typeof reply !== 'object' ||
+    Array.isArray(reply) ||
+    !('result' in reply) ||
+    !('error' in reply)
+  ) {
+    throw new AnkiUnreachable(
+      `The response from ${url} is not from AnkiConnect`,
+    );
   }
-  const { result, error } = reply as Partial<Reply>;
+  const { result, error } = reply as Reply;
   if (error !== null && error !== undefined) {
     throw toAnkiError(action, String(error));
   }
@@ -147,21 +155,28 @@ async function invokeMulti(
   if (!Array.isArray(results)) {
     throw new AnkiError('multi', 'expected an array result');
   }
+  if (results.length !== actions.length) {
+    throw new AnkiError(
+      'multi',
+      `expected ${actions.length} results, got ${results.length}`,
+    );
+  }
   return actions.map((action, index) => {
     const slot = results[index];
     if (
-      slot &&
-      typeof slot === 'object' &&
-      !Array.isArray(slot) &&
-      ('result' in slot || 'error' in slot)
+      !slot ||
+      typeof slot !== 'object' ||
+      Array.isArray(slot) ||
+      !('result' in slot) ||
+      !('error' in slot)
     ) {
-      const { result, error } = slot as Partial<Reply>;
-      if (error !== null && error !== undefined) {
-        throw toAnkiError(action.action, String(error));
-      }
-      return result;
+      throw new AnkiError(action.action, 'malformed multi result slot');
     }
-    return slot;
+    const { result, error } = slot as Reply;
+    if (error !== null && error !== undefined) {
+      throw toAnkiError(action.action, String(error));
+    }
+    return result;
   });
 }
 
@@ -290,12 +305,14 @@ async function updateExisting(
         }),
       );
     }
-    actions.push(
-      multi('addTags', {
-        notes: ids,
-        tags: note.tags.join(' '),
-      }),
-    );
+    if (note.tags.length > 0) {
+      actions.push(
+        multi('addTags', {
+          notes: ids,
+          tags: note.tags.join(' '),
+        }),
+      );
+    }
   }
   await invokeMulti(actions, opts);
 }
@@ -310,7 +327,7 @@ async function addNew(
       notes: notes.map((note) => ({
         deckName: note.deck,
         modelName: note.model,
-        fields: { [ANKI_ID_FIELD]: note.id, ...note.fields },
+        fields: { ...note.fields, [ANKI_ID_FIELD]: note.id },
         tags: note.tags,
         options: { allowDuplicate: false },
       })),
