@@ -1,5 +1,5 @@
 import { copyFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { Database } from "bun:sqlite";
+import { constants, Database } from "bun:sqlite";
 import type { Db } from "./sqlite";
 
 /**
@@ -43,7 +43,7 @@ export function validateDatabase(
     // immutable open defers reading the header until the first query.
     d = new Database(
       `file:${path.replace(/[%?#]/g, encodeURIComponent)}?immutable=1`,
-      { readonly: true },
+      constants.SQLITE_OPEN_READONLY | constants.SQLITE_OPEN_URI,
     );
     d.query("SELECT 1 FROM sqlite_master LIMIT 1").get();
   } catch {
