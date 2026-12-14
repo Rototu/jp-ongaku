@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { Furigana } from '../../components/Furigana';
 import { RubyText } from '../../components/RubyText';
 import { WordPanel } from '../../components/WordPanel';
+import { WordDetail } from '../../lib/detailHost';
 import { ChunkedLine, type ChunkMastery } from '../../components/ChunkedLine';
 import { clock } from '../../components/bits';
 import type { AnalyzedTokenView } from '../../lib/types';
@@ -145,15 +146,17 @@ export function LyricLine({
             </div>
           )}
           {selectedToken !== null && tokens[selectedToken] && (
-            <WordPanel
-              key={`${line.id}-${selectedToken}`}
-              token={enrich(tokens[selectedToken])}
-              colorIdx={localColors[selectedToken]}
-              lineText={line.text}
-              songId={songId}
-              onClose={() => onSelectToken(null)}
-              onEnrolled={onEnrolled}
-            />
+            <WordDetail>
+              <WordPanel
+                key={`${line.id}-${selectedToken}`}
+                token={enrich(tokens[selectedToken])}
+                colorIdx={localColors[selectedToken]}
+                lineText={line.text}
+                songId={songId}
+                onClose={() => onSelectToken(null)}
+                onEnrolled={onEnrolled}
+              />
+            </WordDetail>
           )}
         </>
       )}
