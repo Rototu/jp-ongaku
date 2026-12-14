@@ -35,6 +35,8 @@ import { WordGarden } from "./song/WordGarden";
  */
 export function SongView({
   songId,
+  stage,
+  onStage,
   onStudy,
   onBack,
   notice,
@@ -42,6 +44,9 @@ export function SongView({
   onOpenCommands,
 }: {
   songId: number;
+  /** Whether the Stage route is open on top of this song page. */
+  stage: boolean;
+  onStage: (open: boolean) => void;
   onStudy: (songId: number) => void;
   onBack: () => void;
   /** Carried over from an import that had to correct the source metadata. */
@@ -80,7 +85,6 @@ export function SongView({
     lineId: number;
     idx: number;
   } | null>(null);
-  const [stage, setStage] = useState(false);
   const [focusVerse, setFocusVerse] = useState<number | null>(null);
   const [sheetTarget, setSheetTarget] = useState<HTMLElement | null>(null);
   const [sectionsOpen, setSectionsOpen] = useState(false);
@@ -338,12 +342,12 @@ export function SongView({
         !e.ctrlKey
       ) {
         e.preventDefault();
-        setStage((v) => !v);
+        onStage(!stage);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, []);
+  }, [onStage, stage]);
 
   /**
    * Opens the video field with the current link already in it, so changing a
@@ -451,7 +455,7 @@ export function SongView({
         {verseSpine(jumpToVerse)}
         <button
           className="forest"
-          onClick={() => setStage(true)}
+          onClick={() => onStage(true)}
           disabled={!detail?.youtubeId}
         >
           ◱ Stage mode <span className="kbd">⇧S</span>
@@ -482,7 +486,7 @@ export function SongView({
       label: "Stage mode",
       hint: "⇧S",
       where: "Song",
-      run: () => setStage(true),
+      run: () => onStage(true),
     },
     {
       id: "song-romaji",
@@ -580,7 +584,7 @@ export function SongView({
               </span>
               <button
                 className="ph-stage"
-                onClick={() => setStage(true)}
+                onClick={() => onStage(true)}
                 disabled={!detail.youtubeId}
               >
                 ◱ Stage
@@ -772,7 +776,7 @@ export function SongView({
                 </button>
                 <button
                   className="forest"
-                  onClick={() => setStage(true)}
+                  onClick={() => onStage(true)}
                   disabled={!detail.youtubeId}
                   title={
                     detail.youtubeId ? undefined : "Stage mode needs a video"
@@ -1204,7 +1208,7 @@ export function SongView({
                 ? { done: analysis.kanjiDone, total: analysis.kanjiTotal }
                 : null
             }
-            onClose={() => setStage(false)}
+            onClose={() => onStage(false)}
           />
         )}
       </div>

@@ -23,14 +23,21 @@ export function useBackToClose(
   useEffect(() => {
     if (!open) return;
     history.pushState({ phSheet: true }, '');
+    let popped = false;
     const onPop = () => {
+      popped = true;
       const after = afterRef.current;
       afterRef.current = null;
       onCloseRef.current();
       after?.();
     };
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      // Closed some other way (Play unpinning a word, say) with our entry still
+      // on top: drop it, or the next Back lands on a step that does nothing.
+      if (!popped && history.state?.phSheet) history.back();
+    };
   }, [open]);
 
   const close = useCallback((after?: () => void) => {
