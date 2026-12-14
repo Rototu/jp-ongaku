@@ -300,12 +300,23 @@ export function Stage({
    * press. Measured instead, and the popover scrolls inside whatever is left.
    */
   useLayoutEffect(() => {
-    if (phone) return;
     const pop = popRef.current;
     const transport = transportRef.current;
     if (!pop || !transport) return;
     const fit = () => {
-      const room = transport.getBoundingClientRect().top - pop.getBoundingClientRect().top - 12;
+      const transportTop = transport.getBoundingClientRect().top;
+      if (phone) {
+        // The bottom sheet sits above the transport rather than over it, so the
+        // play button it tells you to press stays reachable.
+        pop.style.bottom = `${Math.max(0, Math.round(window.innerHeight - transportTop))}px`;
+        pop.style.maxHeight = `${Math.min(
+          Math.round(window.innerHeight * 0.6),
+          Math.max(140, Math.round(transportTop - 12)),
+        )}px`;
+        return;
+      }
+      pop.style.bottom = '';
+      const room = transportTop - pop.getBoundingClientRect().top - 12;
       // Never squeeze it to nothing: below this it is better to overlap than to
       // show two scrolled lines of a definition.
       pop.style.maxHeight = `${Math.max(140, Math.round(room))}px`;
@@ -379,7 +390,14 @@ export function Stage({
       <div className="glow b" />
 
       <div className="top">
-        <span className="name">{title}</span>
+        {phone ? (
+          <div className="ph-stage-title">
+            <span className="name">{title}</span>
+            <span className="ph-stage-artist">{artist}</span>
+          </div>
+        ) : (
+          <span className="name">{title}</span>
+        )}
         <span className="mono">
           {artist} · line {idx + 1} of {lines.length}
           {line ? ` · section ${line.verseIdx + 1}` : ''}
@@ -597,67 +615,132 @@ export function Stage({
       </div>
 
       <div className="transport" ref={transportRef}>
-        <div className="scrub">
-          <span className="t">{clock(scrubMs)}</span>
-          <div className="track" role="presentation">
-            <div className="rail" />
-            <div
-              className="fill"
-              style={{
-                width: total > 0 ? `${Math.min(100, (scrubMs / total) * 100)}%` : '0%',
-              }}
-            />
-            {looping && start !== null && end !== null && total > 0 && (
+        {phone ? (
+          <div className="ph-stage-transport">
+            <div className="ph-stage-times">
+              <span>{clock(scrubMs)}</span>
+              <span>
+                line {idx + 1} / {lines.length}
+              </span>
+              <span>{clock(total)}</span>
+            </div>
+            <div className="ph-stage-progress">
+              <div className="ph-stage-rail" />
               <div
-                className="loop-zone"
+                className="ph-stage-fill"
                 style={{
-                  left: `${(start / total) * 100}%`,
-                  width: `${Math.max(1, ((end - start) / total) * 100)}%`,
+                  width: total > 0 ? `${Math.min(100, (scrubMs / total) * 100)}%` : '0%',
                 }}
               />
-            )}
+              {looping && start !== null && end !== null && total > 0 && (
+                <div
+                  className="ph-stage-loop-zone"
+                  style={{
+                    left: `${(start / total) * 100}%`,
+                    width: `${Math.max(1, ((end - start) / total) * 100)}%`,
+                  }}
+                />
+              )}
+            </div>
+            <div className="ph-stage-buttons">
+              <button
+                className="ph-stage-tb"
+                onClick={() => step(-1)}
+                aria-label="Previous line"
+              >
+                ◀◀
+              </button>
+              <button
+                className={`ph-stage-tb ph-stage-loop${looping ? ' on' : ''}`}
+                onClick={toggleLoop}
+                disabled={start === null}
+                title={start === null ? 'This song has no timings yet' : undefined}
+                aria-label="Loop line"
+              >
+                <span className="ph-stage-loop-ico">↻</span>
+                <span className="ph-stage-loop-n">×{loop?.left ?? LOOP_TIMES}</span>
+              </button>
+              <button
+                className="ph-stage-tb ph-stage-play"
+                onClick={() => player?.toggle()}
+                aria-label={playing ? 'Pause' : 'Play'}
+              >
+                {playing ? '❚❚' : '▶'}
+              </button>
+              <button
+                className={`ph-stage-tb ph-stage-en${showEnglish ? ' on' : ''}`}
+                onClick={() => setShowEnglish((v) => !v)}
+                aria-label="Toggle English"
+                aria-pressed={showEnglish}
+              >
+                EN
+              </button>
+              <button
+                className="ph-stage-tb"
+                onClick={() => step(1)}
+                aria-label="Next line"
+              >
+                ▶▶
+              </button>
+            </div>
           </div>
-          <span className="t">{clock(total)}</span>
-        </div>
+        ) : (
+          <>
+            <div className="scrub">
+              <span className="t">{clock(scrubMs)}</span>
+              <div className="track" role="presentation">
+                <div className="rail" />
+                <div
+                  className="fill"
+                  style={{
+                    width: total > 0 ? `${Math.min(100, (scrubMs / total) * 100)}%` : '0%',
+                  }}
+                />
+                {looping && start !== null && end !== null && total > 0 && (
+                  <div
+                    className="loop-zone"
+                    style={{
+                      left: `${(start / total) * 100}%`,
+                      width: `${Math.max(1, ((end - start) / total) * 100)}%`,
+                    }}
+                  />
+                )}
+              </div>
+              <span className="t">{clock(total)}</span>
+            </div>
 
-        <div className="buttons">
-          <button className="stage-btn" onClick={() => step(-1)}>
-            {phone ? '◂◂' : '◂◂ Line'}
-          </button>
-          <button className="big-btn" onClick={() => player?.toggle()}>
-            {phone ? (playing ? '❚❚' : '▶') : playing ? '❚❚ Pause' : '▶ Play'}
-          </button>
-          <button className="stage-btn" onClick={() => step(1)}>
-            {phone ? '▸▸' : 'Line ▸▸'}
-          </button>
-          <span className="divider" />
-          <button
-            className={`stage-btn ph-stage-chip${looping ? ' on' : ''}`}
-            onClick={toggleLoop}
-            disabled={start === null}
-            title={start === null ? 'This song has no timings yet' : undefined}
-          >
-            {phone ? (
-              `Loop ×${loop?.left ?? LOOP_TIMES}`
-            ) : (
-              <>
+            <div className="buttons">
+              <button className="stage-btn" onClick={() => step(-1)}>
+                ◂◂ Line
+              </button>
+              <button className="big-btn" onClick={() => player?.toggle()}>
+                {playing ? '❚❚ Pause' : '▶ Play'}
+              </button>
+              <button className="stage-btn" onClick={() => step(1)}>
+                Line ▸▸
+              </button>
+              <span className="divider" />
+              <button
+                className={`stage-btn${looping ? ' on' : ''}`}
+                onClick={toggleLoop}
+                disabled={start === null}
+                title={start === null ? 'This song has no timings yet' : undefined}
+              >
                 ↻ Loop ×{loop?.left ?? LOOP_TIMES} <span className="kbd">L</span>
-              </>
-            )}
-          </button>
-          <button
-            className={`stage-btn ph-stage-chip${showEnglish ? ' on' : ''}`}
-            onClick={() => setShowEnglish((v) => !v)}
-          >
-            {phone ? 'EN' : showEnglish ? 'Hide English' : 'Show English'}
-            {!phone && <span className="kbd">T</span>}
-          </button>
-          {!phone && (
-            <button className="stage-btn" onClick={onClose}>
-              Leave the stage
-            </button>
-          )}
-        </div>
+              </button>
+              <button
+                className={`stage-btn${showEnglish ? ' on' : ''}`}
+                onClick={() => setShowEnglish((v) => !v)}
+              >
+                {showEnglish ? 'Hide English' : 'Show English'}
+                <span className="kbd">T</span>
+              </button>
+              <button className="stage-btn" onClick={onClose}>
+                Leave the stage
+              </button>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
