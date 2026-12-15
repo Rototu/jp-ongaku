@@ -92,7 +92,9 @@ html.phone .ph-tabs {
 html.phone .ph-tabs button {
   flex: 1 1 25%;
   width: 25%;
+  min-width: 0;
   min-height: 48px;
+  padding: 0 4px;
   border: none;
   background: transparent;
   color: var(--muted);
@@ -100,15 +102,38 @@ html.phone .ph-tabs button {
   font-size: 12px;
   font-weight: 600;
   display: flex;
-  flex-direction: column;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
-  gap: 2px;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+html.phone .ph-tabs button .badge {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
 }
 
 html.phone .ph-tabs button[aria-current="page"] {
   color: var(--leaf-dark);
   font-weight: 800;
+}
+
+html.phone .songmap .row-song {
+  -webkit-tap-highlight-color: transparent;
+}
+
+html.phone .songmap .row-song:active {
+  background: var(--lime-pale);
 }
 
 html.phone .main > .rail-card {
