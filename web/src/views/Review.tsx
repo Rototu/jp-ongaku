@@ -13,7 +13,11 @@ import type {
   ReviewQueue,
 } from "../../../shared/types";
 import { SessionComplete } from "./review/SessionComplete";
-import { AnswerZone } from "./review/AnswerZone";
+import {
+  AnswerZone,
+  PhoneAnswerDetails,
+  PhoneChoiceResult,
+} from "./review/AnswerZone";
 import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
@@ -523,6 +527,96 @@ export function Review({
     />
   );
 
+  const questionBody = (
+    <>
+      <div className="prompt">{prompt}</div>
+
+      {card.front.meaning && (
+        <div className="big-meaning">{card.front.meaning}</div>
+      )}
+
+      {card.front.jp && (
+        <div
+          className={`big-jp${card.front.jp.length > 8 ? " line" : ""}${jpPhoneClass}`}
+        >
+          {card.front.furigana && !hidesReading ? (
+            <Furigana segments={card.front.furigana} />
+          ) : (
+            card.front.jp
+          )}
+        </div>
+      )}
+
+      {card.front.romaji && card.kind !== "kana" && !hidesReading && (
+        <div className="romaji">{card.front.romaji}</div>
+      )}
+    </>
+  );
+
+  const answerRow = (
+    <div className="answer-row">
+      <div className="who">
+        {card.back.furigana?.length ? (
+          <div className="answer jp-line">
+            <Furigana segments={card.back.furigana} />
+          </div>
+        ) : (
+          <div className="answer">{card.back.answer}</div>
+        )}
+        {(card.back.reading || card.back.romaji) && card.kind !== "kana" && (
+          <div className="glosses">
+            <span className="jp">{card.back.reading}</span>
+            {card.back.romaji ? (
+              <span className="ph-back-romaji">
+                {" · "}
+                <span className="mono">{card.back.romaji}</span>
+              </span>
+            ) : null}
+          </div>
+        )}
+        {extraGlosses.length > 0 && (
+          <div className="glosses">
+            <RubyText text={extraGlosses.join(" · ")} />
+          </div>
+        )}
+        {card.back.note && (
+          <div className="note">
+            <RubyText text={card.back.note} />
+          </div>
+        )}
+        {/* Already on screen with a tick next to it when the card was
+            the question about it. */}
+        {card.back.lineTranslation && heardChoices.length === 0 && (
+          <div className="note">
+            <RubyText text={card.back.lineTranslation} />
+          </div>
+        )}
+        {(mnemonic ?? card.back.mnemonic) && (
+          <div className="mnemonic">
+            💡 <RubyText text={mnemonic ?? card.back.mnemonic} />
+          </div>
+        )}
+      </div>
+      <div className="mastery-col">
+        <Ring value={cardMastery} big />
+        <span className="cap" style={{ textAlign: "center" }}>
+          MASTERY
+          <br />
+          {card.srs.lapses > 0
+            ? `${card.srs.lapses} LAPSE${card.srs.lapses === 1 ? "" : "S"}`
+            : `${card.srs.reps} REP${card.srs.reps === 1 ? "" : "S"}`}
+        </span>
+      </div>
+    </div>
+  );
+
+  const revealedAnswer = (
+    <>
+      <div className="rule" />
+      {answerRow}
+    </>
+  );
+
   return (
     <div className={`review-page${phone && peek ? " ph-peek-on" : ""}`}>
       <div className="review-head">
@@ -585,7 +679,11 @@ export function Review({
         {card.kind === "listening" && card.front.audio && (
           <div
             className="card ph-clip"
-            style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
+            style={
+              phone
+                ? { width: "100%" }
+                : { maxWidth: 420, margin: "0 auto", width: "100%" }
+            }
           >
             <YouTubePlayer
               videoId={card.front.audio.youtubeId}
@@ -623,26 +721,10 @@ export function Review({
             </button>
           )}
 
-          <div className="prompt">{prompt}</div>
-
-          {card.front.meaning && (
-            <div className="big-meaning">{card.front.meaning}</div>
-          )}
-
-          {card.front.jp && (
-            <div
-              className={`big-jp${card.front.jp.length > 8 ? " line" : ""}${jpPhoneClass}`}
-            >
-              {card.front.furigana && !hidesReading ? (
-                <Furigana segments={card.front.furigana} />
-              ) : (
-                card.front.jp
-              )}
-            </div>
-          )}
-
-          {card.front.romaji && card.kind !== "kana" && !hidesReading && (
-            <div className="romaji">{card.front.romaji}</div>
+          {phone ? (
+            <div className="ph-question">{questionBody}</div>
+          ) : (
+            questionBody
           )}
 
           {!phone &&
@@ -677,65 +759,49 @@ export function Review({
             />
           )}
 
-          {revealed && (
-            <>
-              <div className="rule" />
-              <div className="answer-row">
-                <div className="who">
-                  {card.back.furigana?.length ? (
-                    <div className="answer jp-line">
-                      <Furigana segments={card.back.furigana} />
-                    </div>
-                  ) : (
-                    <div className="answer">{card.back.answer}</div>
-                  )}
-                  {(card.back.reading || card.back.romaji) &&
-                    card.kind !== "kana" && (
-                      <div className="glosses">
-                        <span className="jp">{card.back.reading}</span>
-                        {card.back.romaji ? (
-                          <span className="ph-back-romaji">
-                            {" · "}
-                            <span className="mono">{card.back.romaji}</span>
-                          </span>
-                        ) : null}
-                      </div>
-                    )}
-                  {extraGlosses.length > 0 && (
-                    <div className="glosses">
-                      <RubyText text={extraGlosses.join(" · ")} />
-                    </div>
-                  )}
-                  {card.back.note && (
-                    <div className="note">
-                      <RubyText text={card.back.note} />
-                    </div>
-                  )}
-                  {/* Already on screen with a tick next to it when the card was
-                      the question about it. */}
-                  {card.back.lineTranslation && heardChoices.length === 0 && (
-                    <div className="note">
-                      <RubyText text={card.back.lineTranslation} />
-                    </div>
-                  )}
-                  {(mnemonic ?? card.back.mnemonic) && (
-                    <div className="mnemonic">
-                      💡 <RubyText text={mnemonic ?? card.back.mnemonic} />
-                    </div>
-                  )}
-                </div>
-                <div className="mastery-col">
-                  <Ring value={cardMastery} big />
-                  <span className="cap" style={{ textAlign: "center" }}>
-                    MASTERY
-                    <br />
-                    {card.srs.lapses > 0
-                      ? `${card.srs.lapses} LAPSE${card.srs.lapses === 1 ? "" : "S"}`
-                      : `${card.srs.reps} REP${card.srs.reps === 1 ? "" : "S"}`}
+          {phone ? (
+            <div className="ph-answer">
+              {!revealed && card.kind === "listening" && (
+                <div className="ph-listen-idle">
+                  <span className="ph-listen-idle-icon">🎧</span>
+                  <span>
+                    {heardChoices.length > 0
+                      ? "Listen above, then pick what the line means."
+                      : "Listen above, then show the answer."}
                   </span>
                 </div>
-              </div>
-            </>
+              )}
+              {revealed && (
+                <>
+                  <div className="rule" />
+                  <PhoneChoiceResult
+                    card={card}
+                    choices={choices}
+                    chosen={chosen}
+                    correctChoice={correctChoice}
+                    missed={missed}
+                  />
+                  {answerRow}
+                  <PhoneAnswerDetails
+                    card={card}
+                    isTypedCard={isTypedCard}
+                    isRecall={isRecall}
+                    typedCheck={typedCheck}
+                    typedReading={typedReading}
+                    askReason={askReason}
+                    reason={reason}
+                    setReason={setReason}
+                    mnemonic={mnemonic}
+                    mnemonicBusy={mnemonicBusy}
+                    playClip={playClip}
+                    fetchMnemonic={fetchMnemonic}
+                    retire={retire}
+                  />
+                </>
+              )}
+            </div>
+          ) : (
+            revealed && revealedAnswer
           )}
         </div>
 
