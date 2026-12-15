@@ -776,7 +776,74 @@ html.phone .review-page {
   --ph-fever: #d81b60;
   --ph-fever-rt: #ffe3ef;
   --ph-fever-head: #2a0a1d;
-  --ph-fever-h: 30px;
+  --ph-fever-h: 34px;
+  --ph-strip-bg: var(--ph-fever);
+  --ph-strip-ink: #fff;
+  --ph-strip-rt: #fff;
+  --ph-strip-en: #fff;
+  --ph-strip-mult-bg: var(--ph-gold);
+  --ph-strip-mult-ink: var(--ink);
+  --ph-strip-mult-border: transparent;
+  --ph-head-bg: var(--ph-fever-head);
+  --ph-progress: var(--ph-gold);
+  --ph-progress-now: rgba(255, 210, 63, 0.45);
+  --ph-meta: rgba(255, 227, 239, 0.72);
+}
+
+/* Stage 1 (5-9) uses the base FEVER palette above. */
+html.phone .review-page[data-stage="2"] {
+  --ph-strip-bg: repeating-linear-gradient(
+      -45deg,
+      rgba(255, 210, 63, 0.14) 0 10px,
+      transparent 10px 20px
+    ),
+    #bf2e13;
+  --ph-strip-ink: #fff;
+  --ph-strip-rt: #fff3d6;
+  --ph-strip-en: #fff;
+  --ph-strip-mult-bg: var(--ph-gold);
+  --ph-strip-mult-ink: var(--ink);
+  --ph-strip-mult-border: var(--ink);
+  --ph-head-bg: #2e1208;
+  --ph-progress: var(--amber);
+  --ph-progress-now: rgba(255, 176, 46, 0.45);
+  --ph-meta: rgba(255, 243, 214, 0.72);
+}
+
+html.phone .review-page[data-stage="3"] {
+  --ph-strip-bg: repeating-linear-gradient(
+    -45deg,
+    #ffd23f 0 12px,
+    #ffbe26 12px 24px
+  );
+  --ph-strip-ink: #0b1710;
+  --ph-strip-rt: #0b1710;
+  --ph-strip-en: #0b1710;
+  --ph-strip-mult-bg: #0b1710;
+  --ph-strip-mult-ink: var(--ph-gold);
+  --ph-strip-mult-border: transparent;
+  --ph-head-bg: #241905;
+  --ph-progress: var(--lime);
+  --ph-progress-now: rgba(200, 242, 74, 0.4);
+  --ph-meta: rgba(255, 243, 214, 0.75);
+}
+
+html.phone .review-page[data-stage="4"] {
+  --ph-strip-bg: repeating-linear-gradient(
+    -45deg,
+    #120d1a 0 14px,
+    #1d152b 14px 28px
+  );
+  --ph-strip-ink: var(--ph-gold);
+  --ph-strip-rt: #fff3c4;
+  --ph-strip-en: #fff;
+  --ph-strip-mult-bg: var(--ph-gold);
+  --ph-strip-mult-ink: var(--ink);
+  --ph-strip-mult-border: transparent;
+  --ph-head-bg: #0d0b14;
+  --ph-progress: linear-gradient(90deg, #ffd23f, #c8f24a);
+  --ph-progress-now: rgba(255, 210, 63, 0.4);
+  --ph-meta: rgba(255, 243, 196, 0.72);
 }
 
 html.phone .review-head {
@@ -785,7 +852,7 @@ html.phone .review-head {
 }
 
 html.phone .review-page.ph-fever-on .review-head {
-  background: var(--ph-fever-head);
+  background: var(--ph-head-bg);
 }
 
 html.phone .review-page.ph-fever-on .review-head .ph-quit,
@@ -794,7 +861,7 @@ html.phone .review-page.ph-fever-on .review-head .ph-mute {
 }
 
 html.phone .review-page.ph-fever-on .review-head .progress-bar .done {
-  background: var(--ph-gold);
+  background: var(--ph-progress);
 }
 
 /* Reserved combo slot: a constant 60px, so the title never re-truncates when
@@ -809,6 +876,7 @@ html.phone .review-head .ph-combo-slot {
 }
 
 html.phone .review-head .ph-combo {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -837,43 +905,136 @@ html.phone .review-head .ph-combo-x {
   margin-right: 1px;
 }
 
-html.phone .review-head .ph-combo[data-tier="1"] {
+html.phone .review-head .ph-combo[data-stage="0"][data-sub="1"],
+html.phone .review-head .ph-combo[data-stage="0"][data-sub="2"] {
   background: var(--lime);
   color: var(--ink);
 }
 
-html.phone .review-head .ph-combo[data-tier="2"] {
+html.phone .review-head .ph-combo[data-stage="0"][data-sub="3"] {
   background: var(--ph-gold);
   color: var(--ink);
 }
 
-html.phone .review-head .ph-combo[data-tier="3"] {
+html.phone .review-head .ph-combo[data-stage="0"][data-sub="4"] {
   background: var(--amber);
   color: var(--ink);
 }
 
-html.phone .review-head .ph-combo[data-tier="4"] {
+html.phone .review-head .ph-combo[data-stage="1"] {
   background: var(--ph-fever);
   color: #fff;
   border-color: var(--ph-gold);
   box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.3);
 }
 
-html.phone .review-head .ph-combo[data-tier="5"] {
+html.phone .review-head .ph-combo[data-stage="2"] {
+  background: linear-gradient(135deg, #e85a1b, #c42b16);
+  color: #fff;
+  border-color: var(--ph-gold);
+  box-shadow: 0 0 0 2px rgba(255, 176, 46, 0.4);
+}
+
+html.phone .review-head .ph-combo[data-stage="2"]::before {
+  content: "";
+  position: absolute;
+  top: -3px;
+  left: 6px;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: var(--ph-gold);
+  border: 1px solid var(--ink);
+  transform: rotate(45deg);
+}
+
+html.phone .review-head .ph-combo[data-stage="3"] {
   background: var(--ph-gold);
   color: var(--ink);
-  border-color: var(--ph-fever);
-  box-shadow: 0 0 0 2px rgba(229, 37, 106, 0.35);
+  border: 2px solid var(--ph-fever);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.45), 2px 2px 0 var(--ink);
+}
+
+html.phone .review-head .ph-combo[data-stage="3"]::before,
+html.phone .review-head .ph-combo[data-stage="3"]::after {
+  content: "";
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 1px;
+  background: #fff;
+  border: 1.5px solid var(--ph-fever);
+  transform: rotate(45deg);
+}
+
+html.phone .review-head .ph-combo[data-stage="3"]::before {
+  top: -3px;
+  left: 6px;
+}
+
+html.phone .review-head .ph-combo[data-stage="3"]::after {
+  bottom: -3px;
+  right: 6px;
+}
+
+html.phone .review-head .ph-combo[data-stage="4"] {
+  background: #120d1a;
+  color: var(--ph-gold);
+  border: 2px solid var(--ph-gold);
+  border-radius: 8px;
+  box-shadow: 0 0 0 2px rgba(200, 242, 74, 0.4), 0 0 8px rgba(255, 210, 63, 0.45);
+  font-size: 15px;
+  padding: 0 8px;
+}
+
+html.phone .review-head .ph-combo[data-stage="4"]::before {
+  content: "";
+  position: absolute;
+  top: -8px;
+  left: 50%;
+  width: 14px;
+  height: 7px;
+  transform: translateX(-50%);
+  background: var(--ph-gold);
+  clip-path: polygon(0 100%, 10% 15%, 35% 60%, 50% 0, 65% 60%, 90% 15%, 100% 100%);
+}
+
+html.phone .review-head .ph-combo.ph-combo-milestone {
+  animation: ph-combo-milestone 280ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
 }
 
 html.phone .review-head .ph-combo.ph-combo-broken {
   background: var(--coral);
   color: var(--coral-ink);
   border-color: transparent;
+  border-radius: 999px;
   box-shadow: none;
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
+  text-decoration: none;
   animation: ph-combo-break 620ms ease-out forwards;
+}
+
+html.phone .review-head .ph-combo.ph-combo-broken::before,
+html.phone .review-head .ph-combo.ph-combo-broken::after {
+  display: none;
+}
+
+html.phone .review-head .ph-combo.ph-combo-broken::after {
+  content: "";
+  display: block;
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  top: 50%;
+  bottom: auto;
+  width: auto;
+  height: 2.5px;
+  margin-top: -1.25px;
+  border: none;
+  border-radius: 2px;
+  background: var(--coral-ink);
+  opacity: 0.72;
+  transform: rotate(-8deg);
 }
 
 /* Mute mirrors the quit button as the other bookend of the header. */
@@ -907,7 +1068,7 @@ html.phone .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
 }
 
 html.phone .review-page.ph-fever-on .review-head .ph-meta {
-  color: rgba(255, 227, 239, 0.72);
+  color: var(--ph-meta);
 }
 
 html.phone .review-page.ph-fever-on .review-head .progress-bar {
@@ -915,7 +1076,7 @@ html.phone .review-page.ph-fever-on .review-head .progress-bar {
 }
 
 html.phone .review-page.ph-fever-on .review-head .progress-bar .now {
-  background: rgba(255, 210, 63, 0.45);
+  background: var(--ph-progress-now);
 }
 
 html.phone .review-page.ph-fever-on .review-head .ph-quit:hover:not(:disabled),
@@ -926,11 +1087,11 @@ html.phone .review-page.ph-fever-on .review-head .ph-mute:hover:not(:disabled) {
 html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"],
 html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
   background: transparent;
-  color: rgba(255, 227, 239, 0.68);
+  color: var(--ph-meta);
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
 }
 
-/* The fever strip always owns its 30px, on or off, so turning fever on cannot
+/* The fever strip always owns its 34px, on or off, so turning fever on cannot
    move the card. */
 html.phone .review-body {
   padding-top: 6px;
@@ -951,8 +1112,8 @@ html.phone .ph-fever-strip {
   inset: 0;
   display: flex;
   align-items: center;
-  background: var(--ph-fever);
-  color: #fff;
+  background: var(--ph-strip-bg);
+  color: var(--ph-strip-ink);
   border-bottom: 2px solid var(--ink);
   opacity: 0;
   visibility: hidden;
@@ -960,7 +1121,13 @@ html.phone .ph-fever-strip {
   transition:
     transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
     opacity 180ms ease,
+    background-color 220ms ease,
+    color 220ms ease,
     visibility 0s linear 220ms;
+}
+
+html.phone .review-page[data-stage="4"] .ph-fever-strip {
+  border-bottom-color: var(--ph-gold);
 }
 
 html.phone .ph-fever-slot.ph-slot-on .ph-fever-strip {
@@ -984,6 +1151,18 @@ html.phone .ph-fever-slot.ph-slot-on .ph-fever-track {
   animation: ph-marquee 11s linear infinite;
 }
 
+html.phone .review-page[data-stage="2"] .ph-fever-slot.ph-slot-on .ph-fever-track {
+  animation-duration: 9.5s;
+}
+
+html.phone .review-page[data-stage="3"] .ph-fever-slot.ph-slot-on .ph-fever-track {
+  animation-duration: 8.5s;
+}
+
+html.phone .review-page[data-stage="4"] .ph-fever-slot.ph-slot-on .ph-fever-track {
+  animation-duration: 7.5s;
+}
+
 html.phone .ph-fever-group {
   flex-shrink: 0;
   display: flex;
@@ -1004,7 +1183,6 @@ html.phone .ph-fever-item {
 html.phone .ph-fever-jp {
   display: inline-flex;
   align-items: center;
-  padding-top: 2px;
 }
 
 html.phone .ph-fever-jp ruby {
@@ -1012,18 +1190,18 @@ html.phone .ph-fever-jp ruby {
   font-size: 13px;
   font-weight: 900;
   line-height: 1;
-  color: #fff;
+  color: var(--ph-strip-ink);
   ruby-position: over;
   ruby-align: center;
 }
 
 html.phone .ph-fever-jp rt {
   font-family: var(--jp);
-  font-size: 9px;
+  font-size: 8.5px;
   font-weight: 700;
   line-height: 1;
   letter-spacing: 0;
-  color: #fff;
+  color: var(--ph-strip-rt);
   text-align: center;
 }
 
@@ -1033,11 +1211,20 @@ html.phone .ph-fever-en {
   font-weight: 800;
   letter-spacing: 0.08em;
   line-height: 1;
+  color: var(--ph-strip-en);
+}
+
+html.phone .ph-fever-sep {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 html.phone .ph-fever-mult {
-  background: var(--ph-gold);
-  color: var(--ink);
+  background: var(--ph-strip-mult-bg);
+  color: var(--ph-strip-mult-ink);
+  border: 1px solid transparent;
+  border-color: var(--ph-strip-mult-border);
   border-radius: 5px;
   padding: 2px 6px;
   font-family: var(--mono);
@@ -1092,6 +1279,234 @@ html.phone .ph-xp-float.ph-xp-low {
   text-shadow: 0 0 4px #fff;
 }
 
+/* Milestone burst: one compact stamp in the open mid-card zone. */
+html.phone .ph-milestone {
+  position: absolute;
+  left: 50%;
+  top: auto;
+  bottom: calc(var(--ph-dock-h) + 54px + env(safe-area-inset-bottom));
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  --ph-ms-bg: var(--ph-fever);
+  --ph-ms-border: var(--ink);
+  --ph-ms-shadow: 4px 4px 0 var(--ph-gold);
+  --ph-ms-num: var(--ph-gold);
+  --ph-ms-num-shadow: 2px 2px 0 var(--ink);
+  --ph-ms-label: #fff;
+  --ph-ms-rt: #fff;
+  --ph-ms-en: #fff;
+  --ph-ms-num-size: 34px;
+  --ph-ms-dur: 1050ms;
+  --ph-ms-ring1: var(--ph-gold);
+  --ph-ms-ring2: var(--ph-gold);
+  --ph-ms-spark1: var(--ph-gold);
+  --ph-ms-spark2: var(--ph-fever);
+}
+
+html.phone .ph-milestone[data-stage="2"] {
+  --ph-ms-bg: #cf371a;
+  --ph-ms-border: var(--ph-gold);
+  --ph-ms-shadow: 4px 4px 0 var(--ink);
+  --ph-ms-num: var(--ph-gold);
+  --ph-ms-num-shadow: 2px 2px 0 var(--ink);
+  --ph-ms-label: #fff;
+  --ph-ms-rt: #fff;
+  --ph-ms-en: #fff;
+  --ph-ms-num-size: 36px;
+  --ph-ms-dur: 1100ms;
+  --ph-ms-ring1: var(--amber);
+  --ph-ms-ring2: var(--ph-gold);
+  --ph-ms-spark1: var(--ph-gold);
+  --ph-ms-spark2: var(--coral);
+}
+
+html.phone .ph-milestone[data-stage="3"] {
+  --ph-ms-bg: var(--ph-gold);
+  --ph-ms-border: var(--ph-fever);
+  --ph-ms-shadow: 5px 5px 0 var(--ink);
+  --ph-ms-num: var(--ph-fever);
+  --ph-ms-num-shadow: 2px 2px 0 var(--ink);
+  --ph-ms-label: var(--ink);
+  --ph-ms-rt: var(--ink);
+  --ph-ms-en: var(--ink);
+  --ph-ms-num-size: 38px;
+  --ph-ms-dur: 1150ms;
+  --ph-ms-ring1: var(--ph-fever);
+  --ph-ms-ring2: var(--lime);
+  --ph-ms-spark1: var(--ph-fever);
+  --ph-ms-spark2: var(--lime);
+}
+
+html.phone .ph-milestone[data-stage="4"] {
+  --ph-ms-bg: #120d1a;
+  --ph-ms-border: var(--ph-gold);
+  --ph-ms-shadow: 0 0 0 2px #0b1710, 5px 5px 0 var(--ph-gold);
+  --ph-ms-num: var(--ph-gold);
+  --ph-ms-num-shadow: 2px 2px 0 var(--ph-fever);
+  --ph-ms-label: var(--ph-gold);
+  --ph-ms-rt: #fff3c4;
+  --ph-ms-en: var(--lime);
+  --ph-ms-num-size: 42px;
+  --ph-ms-dur: 1200ms;
+  --ph-ms-ring1: var(--ph-gold);
+  --ph-ms-ring2: var(--lime);
+  --ph-ms-spark1: var(--ph-gold);
+  --ph-ms-spark2: var(--lime);
+}
+
+html.phone .ph-milestone-card {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ph-ms-border);
+  background: var(--ph-ms-bg);
+  box-shadow: var(--ph-ms-shadow);
+  color: var(--ph-ms-label);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.7);
+  animation: ph-milestone-card var(--ph-ms-dur) cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+html.phone .ph-milestone-num {
+  font-family: var(--disp);
+  font-size: var(--ph-ms-num-size);
+  font-weight: 900;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--ph-ms-num);
+  text-shadow: var(--ph-ms-num-shadow);
+  font-variant-numeric: tabular-nums;
+}
+
+html.phone .ph-milestone-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+}
+
+html.phone .ph-milestone-jp {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
+html.phone .ph-milestone-jp ruby {
+  font-family: var(--jp);
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1;
+  color: var(--ph-ms-label);
+  ruby-position: over;
+  ruby-align: center;
+}
+
+html.phone .ph-milestone-jp rt {
+  font-family: var(--jp);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ph-ms-rt);
+  text-align: center;
+}
+
+html.phone .ph-milestone-en {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  line-height: 1;
+  text-transform: uppercase;
+  color: var(--ph-ms-en);
+}
+
+html.phone .ph-milestone-ring {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 150px;
+  height: 68px;
+  border-radius: 16px;
+  border: 2.5px solid var(--ph-ms-ring1);
+  opacity: 0;
+  pointer-events: none;
+  animation: ph-milestone-ring 520ms ease-out forwards;
+}
+
+html.phone .ph-milestone-ring-2 {
+  width: 174px;
+  height: 82px;
+  border-color: var(--ph-ms-ring2);
+  animation-delay: 90ms;
+  animation-duration: 580ms;
+}
+
+html.phone .ph-milestone[data-stage="2"] .ph-milestone-ring-1 {
+  width: 170px;
+  height: 74px;
+}
+
+html.phone .ph-milestone[data-stage="2"] .ph-milestone-ring-2 {
+  width: 194px;
+  height: 86px;
+}
+
+html.phone .ph-milestone[data-stage="3"] .ph-milestone-ring-1 {
+  width: 196px;
+  height: 82px;
+}
+
+html.phone .ph-milestone[data-stage="3"] .ph-milestone-ring-2 {
+  width: 222px;
+  height: 96px;
+}
+
+html.phone .ph-milestone[data-stage="4"] .ph-milestone-ring-1 {
+  width: 204px;
+  height: 88px;
+}
+
+html.phone .ph-milestone[data-stage="4"] .ph-milestone-ring-2 {
+  width: 232px;
+  height: 102px;
+}
+
+html.phone .ph-milestone-sparks {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+}
+
+html.phone .ph-milestone-spark {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 4px;
+  height: 14px;
+  margin-left: -2px;
+  margin-top: -7px;
+  border-radius: 2px;
+  background: var(--ph-ms-spark1);
+  opacity: 0;
+  transform-origin: center;
+  animation: ph-milestone-spark 480ms ease-out forwards;
+}
+
+html.phone .ph-milestone-spark:nth-child(2n) {
+  background: var(--ph-ms-spark2);
+}
+
 @keyframes ph-combo-pop {
   0% {
     transform: scale(0.72);
@@ -1138,12 +1553,83 @@ html.phone .ph-xp-float.ph-xp-low {
   }
 }
 
+@keyframes ph-combo-milestone {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.4;
+  }
+  45% {
+    transform: scale(1.36);
+    opacity: 1;
+  }
+  75% {
+    transform: scale(0.96);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 @keyframes ph-marquee {
   from {
     transform: translate3d(0, 0, 0);
   }
   to {
     transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ph-milestone-card {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, 12px, 0) scale(0.7);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, -3px, 0) scale(1.08);
+  }
+  24% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, 0, 0) scale(1);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-50%, -50%) translate3d(0, -4px, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate3d(0, -18px, 0) scale(0.95);
+  }
+}
+
+@keyframes ph-milestone-ring {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.65);
+  }
+  18% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1.55);
+  }
+}
+
+@keyframes ph-milestone-spark {
+  0% {
+    opacity: 0;
+    transform: rotate(var(--ph-angle)) translate3d(0, -64px, 0) scaleY(0.4);
+  }
+  24% {
+    opacity: 1;
+    transform: rotate(var(--ph-angle)) translate3d(0, -110px, 0) scaleY(1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--ph-angle)) translate3d(0, -160px, 0) scaleY(0.3);
   }
 }
 
@@ -1185,12 +1671,28 @@ html.phone .ph-xp-float.ph-xp-low {
     transition: none;
   }
 
-  html.phone .review-head .ph-combo {
+  html.phone .review-head .ph-combo,
+  html.phone .review-head .ph-combo.ph-combo-milestone {
     animation: none;
   }
 
   html.phone .review-head .ph-combo.ph-combo-broken {
     animation: ph-fade-out-static 620ms linear forwards;
+  }
+
+  html.phone .ph-milestone-ring,
+  html.phone .ph-milestone-sparks {
+    display: none;
+  }
+
+  html.phone .ph-milestone-card {
+    opacity: 1;
+    transform: translate(-50%, -50%);
+    animation: ph-fade-out-static 1000ms linear forwards;
+  }
+
+  html.phone .ph-milestone[data-stage="4"] .ph-milestone-card {
+    animation-duration: 1100ms;
   }
 
   html.phone .ph-fever-strip {
