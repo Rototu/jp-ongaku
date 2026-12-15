@@ -2,13 +2,13 @@ import type {
   Card,
   CardKind,
   CardReasonKind,
-  ClozeChoice,
   DictEntryLite,
   FuriganaSegment,
   KanjiMnemonic,
   LlmStatus,
   LyricProviderId,
   MistakePattern,
+  ReviewQueue,
   Song,
   SongDetail,
   SongMapRow,
@@ -164,13 +164,7 @@ export interface SongWord {
   dueAt: string | null;
 }
 
-/** Interval in days each grade button would set, shown on the buttons. */
-export interface GradePreview {
-  again: number;
-  hard: number;
-  good: number;
-  easy: number;
-}
+export type { GradePreview } from '../../../shared/types';
 
 export interface TroubleLine {
   lineId: number;
@@ -290,13 +284,7 @@ export const api = {
     if (opts.kinds?.length) p.set('kinds', opts.kinds.join(','));
     if (opts.leeches) p.set('leeches', '1');
     if (opts.ahead) p.set('ahead', '1');
-    return request<{
-      cards: Card[];
-      cloze: Record<number, ClozeChoice[]>;
-      /** Listening: the four meanings on offer, the right one among them. */
-      listening: Record<number, string[]>;
-      previews: Record<number, GradePreview>;
-    }>(`/review/queue?${p}`);
+    return request<ReviewQueue>(`/review/queue?${p}`);
   },
 
   grade: (cardId: number, quality: number, ms: number, given?: string) =>

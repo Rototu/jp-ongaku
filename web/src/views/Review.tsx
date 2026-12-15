@@ -1,6 +1,6 @@
 import "./review/phone-review.css";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { api, type GradePreview } from "../lib/api";
+import { api } from "../lib/api";
 import { usePhone } from "../lib/usePhone";
 import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
@@ -10,7 +10,7 @@ import type {
   Card,
   CardKind,
   CardReasonKind,
-  ClozeChoice,
+  ReviewQueue,
 } from "../../../shared/types";
 import { SessionComplete } from "./review/SessionComplete";
 import { AnswerZone } from "./review/AnswerZone";
@@ -31,14 +31,7 @@ import { checkReading, type ReadingCheck } from "../../../shared/kana";
  * The card kinds' own rendering and the end-of-session screen live in ./review.
  */
 
-interface Session {
-  cards: Card[];
-  /** Cloze options, keyed by card id, each carrying its own reading. */
-  cloze: Record<number, ClozeChoice[]>;
-  /** Listening options: the meanings a heard line might carry, in English. */
-  listening: Record<number, string[]>;
-  previews: Record<number, GradePreview>;
-}
+type Session = ReviewQueue;
 
 export interface ReviewOptions {
   songId?: number;
@@ -260,6 +253,20 @@ export function Review({
   const heardAnswer = card?.back.lineTranslation ?? "";
 
   /**
+   * A kana card's four romaji look-alikes, and the right reading.
+   *
+   * The pick turns a self-graded recognition card into a checked answer. An
+   * older session with no options falls through to the plain reveal.
+   */
+  const kanaOptions = useMemo(
+    () =>
+      card?.kind === "kana" && session
+        ? (session.kana?.[card.id] ?? [])
+        : [],
+    [card, session],
+  );
+
+  /**
    * Cards whose answer is a reading, typed rather than picked.
    *
    * Vocab and cloze both ask for the reading of a word — typing it is active
@@ -288,9 +295,12 @@ export function Review({
    */
   const isMultipleChoice =
     (card?.kind === "cloze" && choices.length > 0 && !isTypedCard) ||
-    (card?.kind === "listening" && heardChoices.length > 0);
-  const correctChoice =
-    card?.kind === "listening" ? heardAnswer : (card?.back.answer ?? "");
+    (card?.kind === "listening" && heardChoices.length > 0) ||
+    (card?.kind === "kana" && kanaOptions.length > 0);
+  let correctChoice = card?.back.answer ?? "";
+  if (card?.kind === "listening") correctChoice = heardAnswer;
+  else if (card?.kind === "kana")
+    correctChoice = card.back.romaji ?? card.back.answer ?? "";
   const missed =
     isMultipleChoice && chosen !== null && chosen !== correctChoice;
 
@@ -339,8 +349,9 @@ export function Review({
       // Space would otherwise open the answer with nothing staked on it, and the
       // full grade row then accepts "Easy" on a card that was never attempted.
       if (!revealed && isMultipleChoice) {
-        const options =
-          card.kind === "listening" ? heardChoices : choices.map((c) => c.text);
+        let options = choices.map((c) => c.text);
+        if (card.kind === "listening") options = heardChoices;
+        else if (card.kind === "kana") options = kanaOptions;
         const idx = ["1", "2", "3", "4"].indexOf(e.key);
         if (idx >= 0 && options[idx] !== undefined) {
           e.preventDefault();
@@ -394,6 +405,7 @@ export function Review({
     isTypedCard,
     choices,
     heardChoices,
+    kanaOptions,
     pick,
     given,
   ]);
@@ -418,7 +430,9 @@ export function Review({
     return (
       <div className="stack">
         <div className="error">{error}</div>
-        <button onClick={() => void load()}>Try again</button>
+        <button type="button" onClick={() => void load()}>
+          Try again
+        </button>
       </div>
     );
   }
@@ -432,7 +446,7 @@ export function Review({
             ? "No trouble cards right now — nothing has failed enough times to need drilling."
             : "Nothing due. Come back later, or open a song and study it directly."}
         </p>
-        <button style={{ marginTop: 16 }} onClick={onDone}>
+        <button type="button" style={{ marginTop: 16 }} onClick={onDone}>
           Back
         </button>
       </div>
@@ -498,6 +512,7 @@ export function Review({
       busy={busyState}
       choices={choices}
       heardChoices={heardChoices}
+      kanaOptions={kanaOptions}
       chosen={chosen}
       correctChoice={correctChoice}
       pick={pick}
@@ -555,7 +570,7 @@ export function Review({
                 <span className="now" style={{ width: `${step}%` }} />
               </div>
             </div>
-            <button className="forest quiet" onClick={onDone}>
+            <button type="button" className="forest quiet" onClick={onDone}>
               Quit
             </button>
           </>
@@ -574,7 +589,7 @@ export function Review({
               scrub={false}
             />
             <div className="row" style={{ marginTop: 8 }}>
-              <button className="small" onClick={playClip}>
+              <button type="button" className="small" onClick={playClip}>
                 ▶ Replay clip <span className="kbd">H</span>
               </button>
               <span className="faint" style={{ fontSize: 13 }}>
@@ -648,6 +663,15 @@ export function Review({
                 pick={pick}
               />
             )}
+
+          {!phone && card.kind === "kana" && kanaOptions.length > 0 && (
+            <MeaningChoices
+              heardChoices={kanaOptions}
+              chosen={chosen}
+              answer={correctChoice}
+              pick={pick}
+            />
+          )}
 
           {revealed && (
             <>

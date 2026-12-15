@@ -223,6 +223,28 @@ export interface SrsState {
   suspended: boolean;
 }
 
+/** Interval in days each grade button would set, shown on the buttons. */
+export interface GradePreview {
+  again: number;
+  hard: number;
+  good: number;
+  easy: number;
+}
+
+/**
+ * What GET /review/queue answers with: the session's cards plus the multiple-
+ * choice options they need. `kana` is optional so an older server or cached
+ * session still works — those kana cards fall back to the plain reveal.
+ */
+export interface ReviewQueue {
+  cards: Card[];
+  cloze: Record<number, ClozeChoice[]>;
+  listening: Record<number, string[]>;
+  /** Kana: romaji look-alikes on offer, the right one among them. */
+  kana?: Record<number, string[]>;
+  previews: Record<number, GradePreview>;
+}
+
 export interface ReviewGrade {
   cardId: number;
   /** SM-2 quality 0..5. <3 counts as a lapse. */

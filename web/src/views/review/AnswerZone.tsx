@@ -37,6 +37,7 @@ export function AnswerZone({
   busy,
   choices,
   heardChoices,
+  kanaOptions,
   chosen,
   correctChoice,
   pick,
@@ -66,6 +67,7 @@ export function AnswerZone({
   busy: boolean;
   choices: ClozeChoice[];
   heardChoices: string[];
+  kanaOptions: string[];
   chosen: string | null;
   correctChoice: string;
   pick: (option: string) => void;
@@ -94,6 +96,14 @@ export function AnswerZone({
       {phone && card.kind === "listening" && heardChoices.length > 0 && (
         <MeaningChoices
           heardChoices={heardChoices}
+          chosen={chosen}
+          answer={correctChoice}
+          pick={pick}
+        />
+      )}
+      {phone && card.kind === "kana" && kanaOptions.length > 0 && (
+        <MeaningChoices
+          heardChoices={kanaOptions}
           chosen={chosen}
           answer={correctChoice}
           pick={pick}
