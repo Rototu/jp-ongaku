@@ -431,10 +431,19 @@ export function Stage({
       </div>
 
       <div className="stack-lines">
-        {!phone && idx > 0 && (
-          <div className="neighbour">
-            <Furigana segments={lineFurigana(lines[idx - 1])} />
+        {phone ? (
+          <div
+            className="neighbour ph-stage-prev"
+            aria-hidden={idx === 0 ? true : undefined}
+          >
+            {idx > 0 && <Furigana segments={lineFurigana(lines[idx - 1])} />}
           </div>
+        ) : (
+          idx > 0 && (
+            <div className="neighbour">
+              <Furigana segments={lineFurigana(lines[idx - 1])} />
+            </div>
+          )
         )}
 
         <div className="now" ref={nowRef}>
@@ -581,10 +590,32 @@ export function Stage({
           )}
         </div>
 
-        {idx + 1 < lines.length && (
-          <div className="neighbour" ref={nextLineRef}>
-            <Furigana segments={lineFurigana(lines[idx + 1])} />
-          </div>
+        {phone ? (
+          <>
+            <div
+              className="neighbour ph-stage-next1"
+              ref={nextLineRef}
+              aria-hidden={idx + 1 >= lines.length ? true : undefined}
+            >
+              {idx + 1 < lines.length && (
+                <Furigana segments={lineFurigana(lines[idx + 1])} />
+              )}
+            </div>
+            <div
+              className="neighbour ph-stage-next2"
+              aria-hidden={idx + 2 >= lines.length ? true : undefined}
+            >
+              {idx + 2 < lines.length && (
+                <Furigana segments={lineFurigana(lines[idx + 2])} />
+              )}
+            </div>
+          </>
+        ) : (
+          idx + 1 < lines.length && (
+            <div className="neighbour" ref={nextLineRef}>
+              <Furigana segments={lineFurigana(lines[idx + 1])} />
+            </div>
+          )
         )}
 
         {bandShown && (
