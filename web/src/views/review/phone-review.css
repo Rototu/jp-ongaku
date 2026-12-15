@@ -20,7 +20,7 @@ html.phone .review-head {
   top: 0;
   z-index: 10;
   flex-shrink: 0;
-  padding: 8px 12px 10px;
+  padding: 11px 12px 15px;
   gap: 10px;
 }
 
@@ -51,7 +51,7 @@ html.phone .review-head .ph-quit:hover:not(:disabled) {
 
 html.phone .review-head .body {
   gap: 2px;
-  padding-bottom: 8px;
+  padding-bottom: 0;
   min-width: 0;
 }
 
@@ -81,12 +81,17 @@ html.phone .review-head .progress-bar {
   right: 0;
   bottom: 0;
   height: 4px;
+  gap: 0;
   border-radius: 0;
 }
 
-/* Body: the question card fills the space between the header and the dock;
-   the dock stays pinned in the thumb zone and scrolls internally when tall.
-   The card itself scrolls if an answer is longer than the room it has. */
+html.phone .review-head .progress-bar .done,
+html.phone .review-head .progress-bar .now {
+  border-radius: 0;
+}
+
+/* Body: the question card fills the space between the header and the fixed-height
+   dock. The card itself stays put; only its answer area scrolls. */
 html.phone .review-body {
   flex: 1;
   min-height: 0;
@@ -102,30 +107,142 @@ html.phone .review-body > .card {
 html.phone .flashcard {
   flex: 1 1 0;
   min-height: 0;
-  overflow-x: hidden;
+  overflow: hidden;
+  padding: 14px 14px;
+  border-radius: 18px;
+  gap: 10px;
+}
+
+/* The question stays put at the top of the card; only the answer area below
+   it grows and scrolls once the answer is revealed. */
+html.phone .flashcard > .ph-question {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 6px 0 2px;
+}
+
+html.phone .flashcard > .ph-question .prompt {
+  margin-top: 0;
+}
+
+html.phone .flashcard > .ph-question .big-meaning {
+  font-family: var(--disp);
+  font-size: clamp(30px, 8vw, 38px);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  margin: 4px 0;
+}
+
+html.phone .flashcard > .ph-answer {
+  flex: 1 1 0;
+  min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 14px;
-  border-radius: 18px;
-  gap: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 4px;
 }
 
-/* Centre the question body in the card's height; kind flags stay at the top.
-   Auto margins collapse to zero when the content is taller than the card,
-   so overflow scrolls normally instead of being clipped above the top. */
-html.phone .flashcard > .prompt {
-  margin-top: auto;
+html.phone .flashcard > .ph-answer > * {
+  flex-shrink: 0;
 }
 
-html.phone .flashcard > :last-child {
-  margin-bottom: auto;
+html.phone .flashcard .ph-listen-idle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  color: var(--muted);
+  font-size: 13.5px;
+  text-align: center;
+}
+
+html.phone .flashcard .ph-listen-idle-icon {
+  font-size: 26px;
+  opacity: 0.55;
+}
+
+/* The picked option and the right answer, shown in the card once picked. */
+html.phone .flashcard .ph-choice-result {
+  background: var(--paper);
+  border: 1.5px solid var(--line);
+  border-left: 4px solid var(--leaf);
+  border-radius: 6px 12px 12px 6px;
+  padding: 8px 12px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+
+html.phone .flashcard .ph-choice-result.miss {
+  border-left-color: var(--coral);
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-row + .ph-choice-row {
+  margin-top: 4px;
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-cap {
+  flex: 0 0 54px;
+  width: auto;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-right {
+  color: var(--leaf-dark);
+  font-weight: 800;
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-wrong {
+  color: var(--coral-text);
+  font-weight: 700;
+}
+
+html.phone .flashcard .ph-choice-result .ph-choice-wrong s {
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgba(195, 58, 41, 0.55);
+}
+
+html.phone .flashcard .ph-choice-picked {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1.5px solid var(--leaf);
+  border-radius: 999px;
+  background: var(--mint-pale);
+  color: var(--leaf-dark);
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
 }
 
 /* Inline on the phone so the tab never hangs over a scrolling card's top edge. */
 html.phone .flashcard .flags {
   position: static;
   align-self: flex-start;
+}
+
+html.phone .flashcard:has(.ph-peek) .flags {
+  padding-right: 40px;
+  flex-wrap: wrap;
 }
 
 /* A one or two character prompt is the whole point of the card; give it the
@@ -145,23 +262,90 @@ html.phone .flashcard .big-jp.ph-short rt {
   line-height: 1;
 }
 
+html.phone .flashcard .answer-row {
+  flex-wrap: nowrap;
+  gap: 12px;
+}
+
 html.phone .flashcard .answer-row > .who {
   min-width: 0;
 }
 
 html.phone .flashcard .mastery-col {
-  width: 72px;
+  min-width: 72px;
+  width: auto;
+}
+
+html.phone .flashcard .answer.jp-line {
+  line-height: 1.35;
+  padding-top: 0.45em;
+}
+
+html.phone .flashcard .ph-recall-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+html.phone .flashcard .note {
+  margin-top: 8px;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+
+/* Full-width reveal details, matching the card's left-accented blocks. */
+html.phone .ph-answer .diff-strip {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 8px 12px;
+  gap: 4px;
+  border-width: 1.5px;
+  border-left: 4px solid var(--coral);
+  border-radius: 6px 12px 12px 6px;
+}
+
+html.phone .ph-answer .diff-strip:has(.verdict .good) {
+  border-left-color: var(--leaf);
+}
+
+html.phone .ph-answer .diff-strip .diff {
+  font-size: 19px;
+  gap: 10px;
+}
+
+html.phone .ph-answer .diff-strip .diff .cap {
+  flex: 0 0 68px;
+}
+
+html.phone .ph-answer .diff-strip .verdict .good {
+  color: var(--leaf-dark);
+}
+
+html.phone .ph-answer .diff-strip .verdict .miss,
+html.phone .ph-answer .diff-strip .diff .wrong {
+  color: var(--coral-text);
+}
+
+html.phone .ph-answer .diff-strip .diff .jp-line {
+  line-height: 1.45;
+}
+
+html.phone .ph-answer .diff-strip .diff .wrong {
+  text-underline-offset: 4px;
 }
 
 /* Romaji peek chip. */
 html.phone .ph-peek {
   position: absolute;
-  top: 10px;
-  right: 10px;
+  top: 12px;
+  right: 14px;
   z-index: 2;
-  width: 28px;
-  height: 28px;
-  min-height: 28px;
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
   padding: 0;
   border: 1.5px solid var(--line);
   border-radius: 8px;
@@ -200,18 +384,30 @@ html.phone .ph-dock {
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: flex-end;
   margin: 0 -12px 0;
-  padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
   background: var(--paper);
-  border-top: 1.5px solid var(--line);
-  max-height: 60dvh;
+  border-top: none;
+  height: calc(var(--ph-dock-h) + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+
+html.phone .ph-dock-body {
+  flex: 0 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-height: 0;
+  max-height: 100%;
+  padding: 4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
 
-html.phone .ph-dock > * {
+html.phone .ph-dock-body > * {
   flex-shrink: 0;
 }
 
@@ -219,62 +415,77 @@ html.phone .ph-dock button {
   min-height: 48px;
 }
 
-/* Reorder the revealed pieces: reason chips above the grades, ghosts below. */
-html.phone .ph-dock .reason-row {
-  order: 1;
+html.phone .ph-dock .ph-verdict {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: var(--muted);
 }
 
-html.phone .ph-dock .grade-row {
-  order: 2;
+html.phone .ph-dock .ph-verdict .good {
+  color: var(--leaf-dark);
+  font-weight: 800;
 }
 
-html.phone .ph-dock .ph-ghosts {
-  order: 3;
+html.phone .ph-dock .ph-verdict .miss {
+  color: var(--coral-text);
+  font-weight: 800;
 }
 
-/* Typed card: input and Check share one row, kana preview underneath. */
+/* Typed card: kana preview above, input and Check share the bottom row. */
 html.phone .ph-dock .typed-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px 8px;
   width: 100%;
   max-width: none;
 }
 
 html.phone .ph-dock .typed-row input {
   grid-column: 1;
-  grid-row: 1;
+  grid-row: 2;
   width: 100%;
   min-width: 0;
-  min-height: 56px;
-  height: 56px;
+  min-height: 52px;
+  height: 52px;
   padding: 0 14px;
+  background: var(--white);
   font-size: 20px;
   text-align: left;
-  border-radius: 14px;
+  border-radius: 13px;
 }
 
 html.phone .ph-dock .typed-row button {
   grid-column: 2;
-  grid-row: 1;
+  grid-row: 2;
   width: auto;
   min-width: 84px;
-  min-height: 56px;
-  height: 56px;
+  min-height: 52px;
+  height: 52px;
   padding: 0 16px;
   border-color: var(--ink);
-  border-radius: 14px;
+  border-radius: 13px;
   background: var(--lime);
   color: var(--ink);
+  box-shadow: 3px 3px 0 var(--ink);
   font-family: var(--disp);
   font-size: 16px;
   font-weight: 800;
 }
 
+html.phone .ph-dock .typed-row button:disabled {
+  border-color: var(--line);
+  background: var(--canvas);
+  color: var(--faint);
+  box-shadow: none;
+  opacity: 1;
+}
+
 html.phone .ph-dock .typed-row .typed-preview {
   grid-column: 1 / -1;
-  grid-row: 2;
+  grid-row: 1;
   width: auto;
   min-height: 1.2em;
   padding: 0 4px;
@@ -288,7 +499,7 @@ html.phone .ph-dock .choice-grid,
 html.phone .ph-dock .meaning-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: 6px;
   width: 100%;
   max-width: none;
   margin: 0;
@@ -298,17 +509,24 @@ html.phone .ph-dock .choice-grid button,
 html.phone .ph-dock .meaning-grid button {
   width: 100%;
   min-width: 0;
-  min-height: 56px;
+  min-height: 48px;
   padding: 8px 14px;
+  border-radius: 12px;
   flex-direction: row;
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
   text-align: left;
   font-family: var(--body);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 600;
-  line-height: 1.35;
+  line-height: 1.3;
+}
+
+html.phone .ph-dock .choice-grid button:active:not(:disabled),
+html.phone .ph-dock .meaning-grid button:active:not(:disabled) {
+  background: var(--lime-pale);
+  border-color: var(--ink);
 }
 
 html.phone .ph-dock .choice-grid button .jp-line {
@@ -329,12 +547,6 @@ html.phone .ph-dock .meaning-grid .kbd {
   display: none;
 }
 
-/* Listening. */
-html.phone .ph-dock .ph-play {
-  width: 100%;
-  min-height: 48px;
-}
-
 /* Self-graded reveal. */
 html.phone .ph-dock .ph-show-row {
   width: 100%;
@@ -343,17 +555,45 @@ html.phone .ph-dock .ph-show-row {
 html.phone .ph-dock .ph-show {
   width: 100%;
   min-width: 0;
+  min-height: 56px;
+  box-shadow: 3px 3px 0 var(--ink);
+  font-family: var(--disp);
+  font-size: 17px;
+  font-weight: 800;
 }
 
 /* Grades: 2x2 in desktop order. */
 html.phone .ph-dock .grade-row {
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
+  gap: 6px;
   width: 100%;
 }
 
 html.phone .ph-dock .grade-row button {
-  min-height: 56px;
+  min-height: 66px;
+  padding: 10px 8px;
+  gap: 2px;
+  border-radius: 14px;
+}
+
+html.phone .ph-dock .grade-row button .n {
+  display: none;
+}
+
+html.phone .ph-dock .grade-row button.again {
+  box-shadow: 3px 3px 0 var(--coral);
+}
+
+html.phone .ph-dock .grade-row button.hard {
+  box-shadow: 3px 3px 0 var(--amber);
+}
+
+html.phone .ph-dock .grade-row button.good {
+  box-shadow: 3px 3px 0 var(--leaf);
+}
+
+html.phone .ph-dock .grade-row button.easy {
+  box-shadow: 3px 3px 0 var(--ink);
 }
 
 html.phone .ph-dock .grade-row.locked {
@@ -364,10 +604,15 @@ html.phone .ph-dock .grade-row.locked {
 html.phone .ph-dock .grade-row.locked button.again {
   width: 100%;
   min-width: 0;
+  min-height: 66px;
+}
+
+html.phone .ph-dock .grade-row button:not(.easy) small {
+  color: var(--muted);
 }
 
 html.phone .ph-dock .grade-row button.ph-unarmed:disabled {
-  opacity: 0.6;
+  opacity: 1;
 }
 
 html.phone .ph-dock .grade-row button.ph-busy {
@@ -376,59 +621,88 @@ html.phone .ph-dock .grade-row button.ph-busy {
   opacity: 0.8;
 }
 
-/* Reason chips and ghosts. */
-html.phone .ph-dock .reason-row {
+/* Reason chips and ghosts live in the card's answer area, which scrolls. */
+html.phone .ph-answer .reason-row {
   flex-direction: column;
   align-items: stretch;
   gap: 10px;
   padding: 10px 12px;
+  border-radius: 12px;
 }
 
-html.phone .ph-dock .reason-row > div:first-child {
+html.phone .ph-answer .reason-row > div:first-child {
   min-width: 0 !important;
 }
 
-html.phone .ph-dock .reason-row .chips {
+html.phone .ph-answer .reason-row .chips {
   display: flex;
   flex-wrap: wrap;
   gap: 6px;
 }
 
-html.phone .ph-dock .reason-row .chip {
-  min-height: 48px;
-  padding: 0 12px;
+html.phone .ph-answer .reason-row .chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 12.5px;
 }
 
-html.phone .ph-dock .ph-ghosts {
-  flex-wrap: nowrap;
+html.phone .ph-answer .ph-ghosts {
+  flex-wrap: wrap;
   justify-content: flex-start !important;
   gap: 8px;
   width: 100%;
-  overflow-x: auto;
-  -webkit-overflow-scrolling: touch;
 }
 
-html.phone .ph-dock .ph-ghosts button {
+html.phone .ph-answer .ph-ghosts button {
   flex: 0 0 auto;
-  min-height: 48px;
+  min-height: 38px;
+  padding: 6px 11px;
+  border-radius: 10px;
+  font-size: 12.5px;
   white-space: nowrap;
 }
 
-/* Listening: the player only carries the sound, so it shrinks to a strip and
-   the card keeps the room. The dock has the Play clip button. */
+/* Listening: compact horizontal player strip above the card, with the replay
+   control beside the video so the card keeps the room. */
 html.phone .ph-clip {
   flex-shrink: 0;
-  padding: 8px;
+  padding: 8px 10px;
   display: flex;
-  justify-content: center;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-radius: 16px;
 }
 
 html.phone .ph-clip .yt-frame {
-  width: 200px;
+  width: min(192px, 44vw);
+  flex-shrink: 0;
 }
 
 html.phone .ph-clip > .row {
+  display: flex;
+  flex: 1;
+  width: auto;
+  justify-content: stretch;
+  margin-top: 0 !important;
+}
+
+html.phone .ph-clip > .row .faint {
   display: none;
+}
+
+html.phone .ph-clip > .row button {
+  width: 100%;
+  min-height: 48px;
+  border: 2px solid var(--ink);
+  border-radius: 12px;
+  background: var(--lime);
+  box-shadow: 3px 3px 0 var(--ink);
+  color: var(--ink);
+  font-family: var(--disp);
+  font-size: 15px;
+  font-weight: 800;
 }
 
 /* Desktop too: the cloze ✓/✗ sits outside the romaji so the phone can hide one without the other. */

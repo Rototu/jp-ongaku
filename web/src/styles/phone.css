@@ -8,6 +8,7 @@
 
 html.phone {
   --ph-tabs-h: calc(56px + env(safe-area-inset-bottom));
+  --ph-dock-h: 240px;
   overscroll-behavior-y: contain;
 }
 
