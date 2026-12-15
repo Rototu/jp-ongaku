@@ -79,17 +79,35 @@ html.phone .stage .top .ph-stage-close {
    when the group is taller than the stack so nothing clips above the header. */
 html.phone .stage .stack-lines {
   justify-content: flex-start;
-  gap: 12px;
+  gap: 32px;
   padding: 0 16px;
   text-align: center;
 }
 
-html.phone .stage .stack-lines > .now {
+/* The context lines, the current line and the band form one centred group.
+   The first slot is the previous-line placeholder even on line 1, so the
+   current line keeps its place across line changes. Only the band may give up
+   height when the group is taller than the stack, scrolling inside itself so
+   the current line never moves under the transport. */
+html.phone .stage .stack-lines > :first-child {
   margin-top: auto;
 }
 
 html.phone .stage .stack-lines > :last-child {
   margin-bottom: auto;
+}
+
+html.phone .stage .stack-lines > .now {
+  flex: 0 0 auto;
+  /* Keep a one-line hero and a two-line hero close in top position: without
+     this small floor the auto margins split the wrap-height difference and
+     move a one-line line slightly more than wrapping alone would. Longer
+     lines are already taller than this floor. */
+  min-height: calc(clamp(26px, 8.5vw, 40px) * 3.125);
+}
+
+html.phone .stage .stack-lines > .neighbour {
+  flex: 0 0 auto;
 }
 
 html.phone .stage .now {
@@ -123,10 +141,47 @@ html.phone .stage .big .w rt {
   font-size: 0.42em;
 }
 
-html.phone .stage .neighbour {
+/* Context lines: previous above, two next below. They sit in a fixed two-line
+   slot so wrapping never nudges the current line; short lines hug the current
+   line instead of drifting apart. A missing line keeps an empty slot of the
+   same height (line 1 has no previous line, the last lines have no next ones). */
+html.phone .stage .stack-lines > .neighbour {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
   max-width: 100%;
-  font-size: 18px;
+  min-width: 0;
+  height: 3.4em;
+  font-size: clamp(15.6px, 5.1vw, 24px);
   line-height: 1.7;
+  overflow: hidden;
+  transition: opacity 0.18s ease;
+}
+
+html.phone .stage .stack-lines > .neighbour > span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  width: 100%;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  overflow-wrap: anywhere;
+}
+
+html.phone .stage .stack-lines > .neighbour.ph-stage-prev {
+  justify-content: flex-start;
+  opacity: 0.35;
+}
+
+html.phone .stage .stack-lines > .neighbour.ph-stage-next1 {
+  justify-content: center;
+  opacity: 0.5;
+}
+
+html.phone .stage .stack-lines > .neighbour.ph-stage-next2 {
+  justify-content: flex-start;
+  opacity: 0.3;
 }
 
 /* Romaji stays off on the phone; the furigana carries the reading. */
@@ -142,7 +197,8 @@ html.phone .stage .en {
 
 html.phone .stage .band {
   position: static;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-height: 0;
   flex-direction: column;
   gap: 8px;
   width: 100%;
