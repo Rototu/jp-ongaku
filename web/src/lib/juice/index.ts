@@ -13,3 +13,5 @@ export type { JuiceSoundOptions, JuiceAudio } from './sound';
 export { haptic } from './haptics';
 export type { HapticKind } from './haptics';
 export { isMuted, setMuted, useMuted } from './mute';
+export { verdictFor } from './verdict';
+export type { VerdictSource, VerdictOutcome } from './verdict';

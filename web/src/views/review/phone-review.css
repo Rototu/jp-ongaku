@@ -723,3 +723,460 @@ html.phone .ph-clip > .row button {
 .choice-grid button.wrong .mark {
  color: var(--coral-text);
 }
+
+/* ── Juice: combo, fever, mute and the +XP float ─────────────────────────── */
+
+html.phone .review-page {
+  --ph-gold: #ffd23f;
+  --ph-fever: #d81b60;
+  --ph-fever-rt: #ffe3ef;
+  --ph-fever-head: #2a0a1d;
+  --ph-fever-h: 30px;
+}
+
+html.phone .review-head {
+  gap: 8px;
+  transition: background-color 0.35s ease;
+}
+
+html.phone .review-page.ph-fever-on .review-head {
+  background: var(--ph-fever-head);
+}
+
+html.phone .review-page.ph-fever-on .review-head .ph-quit,
+html.phone .review-page.ph-fever-on .review-head .ph-mute {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+html.phone .review-page.ph-fever-on .review-head .progress-bar .done {
+  background: var(--ph-gold);
+}
+
+/* Reserved combo slot: a constant 60px, so the title never re-truncates when
+   the badge appears or breaks. */
+html.phone .review-head .ph-combo-slot {
+  flex: 0 0 60px;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  overflow: visible;
+}
+
+html.phone .review-head .ph-combo {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  height: 30px;
+  padding: 0 9px;
+  border-radius: 999px;
+  border: 1.5px solid transparent;
+  background: var(--lime);
+  color: var(--ink);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
+  font-family: var(--disp);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  animation: ph-combo-pop 240ms cubic-bezier(0.22, 1.4, 0.36, 1) both;
+}
+
+html.phone .review-head .ph-combo-x {
+  font-size: 13px;
+  font-weight: 700;
+  opacity: 0.78;
+  margin-right: 1px;
+}
+
+html.phone .review-head .ph-combo[data-tier="1"] {
+  background: var(--lime);
+  color: var(--ink);
+}
+
+html.phone .review-head .ph-combo[data-tier="2"] {
+  background: var(--ph-gold);
+  color: var(--ink);
+}
+
+html.phone .review-head .ph-combo[data-tier="3"] {
+  background: var(--amber);
+  color: var(--ink);
+}
+
+html.phone .review-head .ph-combo[data-tier="4"] {
+  background: var(--ph-fever);
+  color: #fff;
+  border-color: var(--ph-gold);
+  box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.3);
+}
+
+html.phone .review-head .ph-combo[data-tier="5"] {
+  background: var(--ph-gold);
+  color: var(--ink);
+  border-color: var(--ph-fever);
+  box-shadow: 0 0 0 2px rgba(229, 37, 106, 0.35);
+}
+
+html.phone .review-head .ph-combo.ph-combo-broken {
+  background: var(--coral);
+  color: var(--coral-ink);
+  border-color: transparent;
+  box-shadow: none;
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+  animation: ph-combo-break 620ms ease-out forwards;
+}
+
+/* Mute mirrors the quit button as the other bookend of the header. */
+html.phone .review-head .ph-mute {
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: var(--forest-2);
+  color: var(--on-forest);
+  box-shadow: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .review-head .ph-mute:hover:not(:disabled) {
+  background: var(--forest-3);
+  border-color: transparent;
+  transform: none;
+}
+
+html.phone .review-head .ph-mute[aria-pressed="true"],
+html.phone .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
+  background: transparent;
+  color: var(--sage);
+  box-shadow: inset 0 0 0 1.5px var(--forest-3);
+}
+
+html.phone .review-page.ph-fever-on .review-head .ph-meta {
+  color: rgba(255, 227, 239, 0.72);
+}
+
+html.phone .review-page.ph-fever-on .review-head .progress-bar {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+html.phone .review-page.ph-fever-on .review-head .progress-bar .now {
+  background: rgba(255, 210, 63, 0.45);
+}
+
+html.phone .review-page.ph-fever-on .review-head .ph-quit:hover:not(:disabled),
+html.phone .review-page.ph-fever-on .review-head .ph-mute:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.2);
+}
+
+html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"],
+html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
+  background: transparent;
+  color: rgba(255, 227, 239, 0.68);
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
+}
+
+/* The fever strip always owns its 30px, on or off, so turning fever on cannot
+   move the card. */
+html.phone .review-body {
+  padding-top: 6px;
+}
+
+html.phone .ph-fever-slot {
+  flex-shrink: 0;
+  width: 100%;
+  height: var(--ph-fever-h);
+  position: relative;
+  z-index: 9;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+html.phone .ph-fever-strip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  background: var(--ph-fever);
+  color: #fff;
+  border-bottom: 2px solid var(--ink);
+  opacity: 0;
+  visibility: hidden;
+  transform: translate3d(0, -100%, 0);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 0s linear 220ms;
+}
+
+html.phone .ph-fever-slot.ph-slot-on .ph-fever-strip {
+  opacity: 1;
+  visibility: visible;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 180ms ease,
+    visibility 0s linear 0s;
+}
+
+html.phone .ph-fever-track {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  will-change: transform;
+}
+
+html.phone .ph-fever-slot.ph-slot-on .ph-fever-track {
+  animation: ph-marquee 11s linear infinite;
+}
+
+html.phone .ph-fever-group {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  padding-right: 28px;
+}
+
+html.phone .ph-fever-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  white-space: nowrap;
+}
+
+/* Keep ruby inside its own inline span; no flex gap falls between a kanji and
+   its okurigana. */
+html.phone .ph-fever-jp {
+  display: inline-flex;
+  align-items: center;
+  padding-top: 2px;
+}
+
+html.phone .ph-fever-jp ruby {
+  font-family: var(--jp);
+  font-size: 13px;
+  font-weight: 900;
+  line-height: 1;
+  color: #fff;
+  ruby-position: over;
+  ruby-align: center;
+}
+
+html.phone .ph-fever-jp rt {
+  font-family: var(--jp);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: #fff;
+  text-align: center;
+}
+
+html.phone .ph-fever-en {
+  font-family: var(--body);
+  font-size: 11.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  line-height: 1;
+}
+
+html.phone .ph-fever-mult {
+  background: var(--ph-gold);
+  color: var(--ink);
+  border-radius: 5px;
+  padding: 2px 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+
+/* +XP floats live above the dock, never inside it: the dock clips, and the
+   card unmounts when the session advances. */
+html.phone .ph-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+html.phone .ph-xp-float {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--ph-dock-h) + 22px + env(safe-area-inset-bottom));
+  font-family: var(--disp);
+  font-size: 24px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  color: var(--ink);
+  text-shadow:
+    -1.5px -1.5px 0 #fff,
+    1.5px -1.5px 0 #fff,
+    -1.5px 1.5px 0 #fff,
+    1.5px 1.5px 0 #fff,
+    2.5px 2.5px 0 var(--lime);
+  animation: ph-xp-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+html.phone .ph-xp-float.ph-xp-fever {
+  color: var(--ph-fever);
+  text-shadow:
+    -1.5px -1.5px 0 #fff,
+    1.5px -1.5px 0 #fff,
+    -1.5px 1.5px 0 #fff,
+    1.5px 1.5px 0 #fff,
+    2.5px 2.5px 0 var(--ph-gold);
+}
+
+html.phone .ph-xp-float.ph-xp-low {
+  font-size: 18px;
+  color: var(--muted);
+  text-shadow: 0 0 4px #fff;
+}
+
+@keyframes ph-combo-pop {
+  0% {
+    transform: scale(0.72);
+    opacity: 0.4;
+  }
+  55% {
+    transform: scale(1.26);
+    opacity: 1;
+  }
+  80% {
+    transform: scale(0.95);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes ph-combo-break {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+  }
+  14% {
+    transform: translate3d(-5px, 0, 0) scale(1);
+    opacity: 1;
+  }
+  28% {
+    transform: translate3d(5px, 0, 0) scale(1);
+    opacity: 1;
+  }
+  42% {
+    transform: translate3d(-3px, 0, 0) scale(1);
+    opacity: 1;
+  }
+  55% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate3d(0, 4px, 0) scale(0.88);
+    opacity: 0;
+  }
+}
+
+@keyframes ph-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+@keyframes ph-xp-rise {
+  0% {
+    transform: translate3d(-50%, 6px, 0) scale(0.82);
+    opacity: 0;
+  }
+  14% {
+    transform: translate3d(-50%, -6px, 0) scale(1.1);
+    opacity: 1;
+  }
+  28% {
+    transform: translate3d(-50%, -18px, 0) scale(1);
+    opacity: 1;
+  }
+  75% {
+    transform: translate3d(-50%, -54px, 0) scale(1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(-50%, -74px, 0) scale(0.96);
+    opacity: 0;
+  }
+}
+
+@keyframes ph-fade-out-static {
+  0%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.phone .review-head {
+    transition: none;
+  }
+
+  html.phone .review-head .ph-combo {
+    animation: none;
+  }
+
+  html.phone .review-head .ph-combo.ph-combo-broken {
+    animation: ph-fade-out-static 620ms linear forwards;
+  }
+
+  html.phone .ph-fever-strip {
+    transform: none;
+    transition: none;
+  }
+
+  html.phone .ph-fever-slot.ph-slot-on .ph-fever-strip {
+    transform: none;
+    transition: none;
+  }
+
+  html.phone .ph-fever-slot.ph-slot-on .ph-fever-track {
+    animation: none;
+    will-change: auto;
+    width: 100%;
+    justify-content: center;
+  }
+
+  html.phone .ph-fever-group {
+    padding-right: 0;
+  }
+
+  html.phone .ph-fever-group:nth-child(2),
+  html.phone .ph-fever-group .ph-fever-item:not(:first-child) {
+    display: none;
+  }
+
+  html.phone .ph-xp-float {
+    bottom: calc(var(--ph-dock-h) + 34px + env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    animation: ph-fade-out-static 1000ms linear forwards;
+  }
+}

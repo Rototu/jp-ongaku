@@ -22,6 +22,18 @@ import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
+import type { XpFacts } from "../../../shared/xp";
+import {
+  haptic,
+  initialJuice,
+  setMuted,
+  sound,
+  useMuted,
+  verdictFor,
+  type JuiceState,
+  type VerdictOutcome,
+  type VerdictSource,
+} from "../lib/juice";
 
 /**
  * The review runner: one card on screen, nothing else.
@@ -49,6 +61,15 @@ export interface ReviewOptions {
 /** Cards a session asks for when the caller has no opinion — about four minutes. */
 const DEFAULT_LIMIT = 30;
 
+/** The five yo-scale rungs used by the phone combo pill. */
+function comboTier(combo: number): number {
+  if (combo >= 10) return 5;
+  if (combo >= 5) return 4;
+  if (combo === 4) return 3;
+  if (combo === 3) return 2;
+  return 1;
+}
+
 /**
  * The question a typed card asks, matching the reading it grades.
  *
@@ -75,6 +96,7 @@ export function Review({
   onOpenSong?: (songId: number) => void;
 }) {
   const phone = usePhone();
+  const muted = useMuted();
   const [session, setSession] = useState<Session | null>(null);
   const [pos, setPos] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -92,6 +114,21 @@ export function Review({
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
   const [peek, setPeek] = useState(false);
   const [busyState, setBusyState] = useState(false);
+  const [juice, setJuice] = useState<JuiceState>(() => initialJuice());
+  const [comboBrokenFrom, setComboBrokenFrom] = useState<number | null>(null);
+  const [comboPop, setComboPop] = useState(0);
+  const [xpFloats, setXpFloats] = useState<
+    { id: number; amount: number; fever: boolean }[]
+  >([]);
+  const [sessionXp, setSessionXp] = useState(0);
+  const juiceRef = useRef<JuiceState>(initialJuice());
+  // Sticky for the card: turning romaji on at any point before the verdict
+  // marks this card peeked, even if it is toggled back off.
+  const peekedEver = useRef(false);
+  const pendingFacts = useRef<XpFacts | null>(null);
+  const breakTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const floatTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
+  const floatSeq = useRef(0);
   const shownAt = useRef<number>(Date.now());
   // Set while a grade or a retire is in flight. Both advance the position when
   // they land, so letting a second one start would grade one card twice and step
@@ -117,6 +154,15 @@ export function Review({
       setChosen(null);
       setAnswered({ correct: 0, total: 0 });
       setLearned(0);
+      juiceRef.current = initialJuice();
+      setJuice(initialJuice());
+      peekedEver.current = false;
+      pendingFacts.current = null;
+      setComboBrokenFrom(null);
+      for (const timer of floatTimers.current.values()) clearTimeout(timer);
+      floatTimers.current.clear();
+      setXpFloats([]);
+      setSessionXp(0);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load cards");
     } finally {
@@ -144,7 +190,73 @@ export function Review({
     setTypedRaw(null);
     setTypedCheck(null);
     setPeek(false);
+    peekedEver.current = false;
+    pendingFacts.current = null;
   }, [card?.id]);
+
+  useEffect(() => {
+    return () => {
+      if (breakTimer.current) clearTimeout(breakTimer.current);
+      for (const timer of floatTimers.current.values()) clearTimeout(timer);
+      floatTimers.current.clear();
+    };
+  }, []);
+
+  // WebAudio needs a user gesture; unlock on the first pointerdown in Review.
+  useEffect(() => {
+    if (!phone) return;
+    const unlock = () => {
+      sound.unlock();
+      document.removeEventListener("pointerdown", unlock, true);
+    };
+    document.addEventListener("pointerdown", unlock, true);
+    return () => document.removeEventListener("pointerdown", unlock, true);
+  }, [phone]);
+
+  const togglePeek = useCallback(() => {
+    if (!peek) peekedEver.current = true;
+    setPeek(!peek);
+  }, [peek]);
+
+  const recordVerdict = useCallback(
+    (source: VerdictSource, feedback: boolean): VerdictOutcome => {
+      const previousCombo = juiceRef.current.combo;
+      const outcome = verdictFor(source, peekedEver.current, juiceRef.current);
+      juiceRef.current = outcome.result.state;
+      setJuice(outcome.result.state);
+      if (outcome.result.state.combo > previousCombo) {
+        setComboPop((n) => n + 1);
+        if (breakTimer.current) clearTimeout(breakTimer.current);
+        breakTimer.current = null;
+        setComboBrokenFrom(null);
+      }
+      if (outcome.result.comboBroken) {
+        if (breakTimer.current) clearTimeout(breakTimer.current);
+        setComboBrokenFrom(previousCombo);
+        breakTimer.current = setTimeout(() => setComboBrokenFrom(null), 650);
+      }
+      if (feedback) {
+        const correct =
+          source.kind === "self" ? source.quality >= 3 : source.correct;
+        if (correct) {
+          sound.correct(
+            outcome.result.state.combo,
+            outcome.result.state.fever,
+          );
+          haptic("correct");
+          if (outcome.result.feverStarted) {
+            sound.fever();
+            haptic("fever");
+          }
+        } else {
+          sound.miss();
+          haptic("miss");
+        }
+      }
+      return outcome;
+    },
+    [],
+  );
 
   // Listening cards play their clip as soon as they appear.
   useEffect(() => {
@@ -163,34 +275,6 @@ export function Review({
     setChosen(null);
     setPos((p) => p + 1);
   }, []);
-
-  const grade = useCallback(
-    async (quality: number, given?: string) => {
-      if (!card || busy.current) return;
-      busy.current = true;
-      setBusyState(true);
-      const ms = Date.now() - shownAt.current;
-      setAnswered((prev) => ({
-        correct: prev.correct + (quality >= 3 ? 1 : 0),
-        total: prev.total + 1,
-      }));
-      if (quality >= 3 && card.srs.reps === 0) setLearned((n) => n + 1);
-      try {
-        await api.grade(card.id, quality, ms, given);
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not save that answer",
-        );
-        return;
-      } finally {
-        busy.current = false;
-        setBusyState(false);
-      }
-      onChanged?.();
-      advance();
-    },
-    [card, onChanged, advance],
-  );
 
   const playClip = useCallback(() => {
     if (card?.front.audio && player) {
@@ -309,23 +393,44 @@ export function Review({
     isMultipleChoice && chosen !== null && chosen !== correctChoice;
 
   /** Takes an answer on a multiple-choice card, which also reveals it. */
-  const pick = useCallback((option: string) => {
-    setChosen((current) => current ?? option);
-    setRevealed(true);
-  }, []);
+  const pick = useCallback(
+    (option: string) => {
+      if (chosen !== null) {
+        setRevealed(true);
+        return;
+      }
+      setChosen(option);
+      setRevealed(true);
+      if (!phone) return;
+      haptic("pick");
+      const outcome = recordVerdict(
+        { kind: "pick", correct: option === correctChoice },
+        true,
+      );
+      pendingFacts.current = outcome.facts;
+    },
+    [chosen, phone, correctChoice, recordVerdict],
+  );
 
   /** Checks a typed reading, which also reveals the card. */
   const submitTyped = useCallback(
     (raw: string) => {
-      if (!typedReading) return;
+      if (!typedReading || typedCheck) return;
       setTypedRaw(raw);
       // On a recall card the headword itself, typed through an IME, is the
       // best answer there is — it only fails a kana comparison for having kanji.
       const exact = isRecall && raw.trim() === card?.back.answer;
-      setTypedCheck(checkReading(typedReading, exact ? typedReading : raw));
+      const check = checkReading(typedReading, exact ? typedReading : raw);
+      setTypedCheck(check);
       setRevealed(true);
+      if (!phone) return;
+      const outcome = recordVerdict(
+        { kind: "typed", correct: check.correct },
+        true,
+      );
+      pendingFacts.current = outcome.facts;
     },
-    [typedReading, isRecall, card],
+    [typedReading, typedCheck, isRecall, card, phone, recordVerdict],
   );
 
   /**
@@ -333,6 +438,66 @@ export function Review({
    * typed card, the picked option on a multiple-choice card.
    */
   const given = isTypedCard ? (typedRaw ?? undefined) : (chosen ?? undefined);
+
+  const grade = useCallback(
+    async (quality: number, given?: string) => {
+      if (!card || busy.current) return;
+      busy.current = true;
+      setBusyState(true);
+      const ms = Date.now() - shownAt.current;
+      let facts: XpFacts | undefined;
+      if (phone) {
+        if (isMultipleChoice || isTypedCard) {
+          facts = pendingFacts.current ?? undefined;
+          pendingFacts.current = null;
+        } else {
+          // Self-graded cards reduce when graded and play nothing special.
+          facts = recordVerdict({ kind: "self", quality }, false).facts;
+        }
+      }
+      setAnswered((prev) => ({
+        correct: prev.correct + (quality >= 3 ? 1 : 0),
+        total: prev.total + 1,
+      }));
+      if (quality >= 3 && card.srs.reps === 0) setLearned((n) => n + 1);
+      try {
+        const result = await api.grade(card.id, quality, ms, given, facts);
+        if (phone) {
+          const gained = result.xp?.gained ?? 0;
+          setSessionXp((n) => n + gained);
+          if (gained > 0) {
+            const id = ++floatSeq.current;
+            const fever = juiceRef.current.fever;
+            setXpFloats((list) => [...list, { id, amount: gained, fever }]);
+            const timer = setTimeout(() => {
+              setXpFloats((list) => list.filter((float) => float.id !== id));
+              floatTimers.current.delete(id);
+            }, 1100);
+            floatTimers.current.set(id, timer);
+          }
+        }
+      } catch (err) {
+        setError(
+          err instanceof Error ? err.message : "Could not save that answer",
+        );
+        return;
+      } finally {
+        busy.current = false;
+        setBusyState(false);
+      }
+      onChanged?.();
+      advance();
+    },
+    [
+      card,
+      phone,
+      isMultipleChoice,
+      isTypedCard,
+      recordVerdict,
+      onChanged,
+      advance,
+    ],
+  );
 
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
@@ -472,6 +637,8 @@ export function Review({
 
   const done = (pos / session.cards.length) * 100;
   const step = (1 / session.cards.length) * 100;
+  const comboBroken = comboBrokenFrom !== null && juice.combo < 2;
+  const shownCombo = comboBroken ? comboBrokenFrom : juice.combo;
   const prompt = isTypedCard ? typedQuestion(card) : card.front.prompt;
   const jpLength = card.front.jp ? Array.from(card.front.jp).length : 0;
   let jpPhoneClass = "";
@@ -618,7 +785,12 @@ export function Review({
   );
 
   return (
-    <div className={`review-page${phone && peek ? " ph-peek-on" : ""}`}>
+    <div
+      className={`review-page${phone && peek ? " ph-peek-on" : ""}${
+        phone && juice.fever ? " ph-fever-on" : ""
+      }`}
+      data-session-xp={phone ? sessionXp : undefined}
+    >
       <div className="review-head">
         {phone ? (
           <>
@@ -638,10 +810,56 @@ export function Review({
                 {card.songTitle ?? options.title ?? sessionLabel(options)} ·{" "}
                 {kindLabel(card.kind)}
               </div>
-              <div className="progress-bar">
-                <span className="done" style={{ width: `${done}%` }} />
-                <span className="now" style={{ width: `${step}%` }} />
-              </div>
+            </div>
+            <div className="ph-combo-slot" aria-live="polite">
+              {(juice.combo >= 2 || comboBroken) && (
+                <span
+                  key={comboBroken ? `brk-${comboPop}` : `c-${comboPop}`}
+                  className={`ph-combo${comboBroken ? " ph-combo-broken" : ""}`}
+                  data-tier={comboTier(shownCombo)}
+                  aria-label={
+                    comboBroken ? "Combo broken" : `Combo ${shownCombo}`
+                  }
+                >
+                  <span className="ph-combo-x" aria-hidden="true">
+                    ×
+                  </span>
+                  {shownCombo}
+                </span>
+              )}
+            </div>
+            <button
+              type="button"
+              className="ph-mute"
+              aria-pressed={muted}
+              aria-label={muted ? "Unmute review sounds" : "Mute review sounds"}
+              onClick={() => setMuted(!muted)}
+            >
+              <svg
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
+                {muted ? (
+                  <path d="m16 9 5 6M21 9l-5 6" />
+                ) : (
+                  <>
+                    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
+                    <path d="M18.5 6a9 9 0 0 1 0 12" />
+                  </>
+                )}
+              </svg>
+            </button>
+            <div className="progress-bar">
+              <span className="done" style={{ width: `${done}%` }} />
+              <span className="now" style={{ width: `${step}%` }} />
             </div>
           </>
         ) : (
@@ -674,6 +892,38 @@ export function Review({
           </>
         )}
       </div>
+
+      {phone && (
+        <div
+          className={`ph-fever-slot${juice.fever ? " ph-slot-on" : ""}`}
+          aria-hidden={!juice.fever}
+        >
+          <div className="ph-fever-strip" role={juice.fever ? "status" : undefined}>
+            <div className="ph-fever-track">
+              {[0, 1].map((half) => (
+                <div
+                  className="ph-fever-group"
+                  key={half}
+                  aria-hidden={half === 1 || undefined}
+                >
+                  {[0, 1, 2, 3].map((idx) => (
+                    <span className="ph-fever-item" key={idx}>
+                      <span className="ph-fever-jp">
+                        <ruby>
+                          確変
+                          <rt>かくへん</rt>
+                        </ruby>
+                      </span>
+                      <span className="ph-fever-en">FEVER</span>
+                      <b className="ph-fever-mult">XP ×2</b>
+                    </span>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="review-body">
         {card.kind === "listening" && card.front.audio && (
@@ -715,7 +965,7 @@ export function Review({
               type="button"
               className="ph-peek"
               aria-pressed={peek}
-              onClick={() => setPeek((value) => !value)}
+              onClick={togglePeek}
             >
               Aa
             </button>
@@ -807,6 +1057,21 @@ export function Review({
 
         {phone ? <div className="ph-dock">{answerZone}</div> : answerZone}
       </div>
+
+      {phone && (
+        <div className="ph-fx" aria-hidden="true">
+          {xpFloats.map((float) => (
+            <span
+              key={float.id}
+              className={`ph-xp-float${float.fever ? " ph-xp-fever" : ""}${
+                float.amount <= 1 ? " ph-xp-low" : ""
+              }`}
+            >
+              +{float.amount} XP
+            </span>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
