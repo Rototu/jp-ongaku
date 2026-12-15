@@ -311,6 +311,12 @@ html.phone .lyric {
   min-width: 0;
 }
 
+/* The trouble bar is a 4px inset shadow; give the line room so the text
+   doesn't sit on it. */
+html.phone .lyric.trouble {
+  padding-left: 14px;
+}
+
 html.phone .lyric.active {
   padding: 10px 16px;
   margin: 0 -16px;
