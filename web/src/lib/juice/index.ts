@@ -8,10 +8,16 @@
  */
 export { initialJuice, reduceJuice } from './combo';
 export type { JuiceState, JuiceEvent, JuiceResult } from './combo';
-export { JuiceSound, YO, sound } from './sound';
-export type { JuiceSoundOptions, JuiceAudio } from './sound';
-export { haptic } from './haptics';
-export type { HapticKind } from './haptics';
+export { stageFor, isMilestone, stageInfo, STAGE_INFO } from './stage';
+export type { JuiceStage, StageInfo, StageFuriganaSegment } from './stage';
+export { JuiceSound, YO, sound, foldFrequency } from './sound';
+export type {
+  JuiceSoundOptions,
+  JuiceAudio,
+  JuiceCompressorNode,
+} from './sound';
+export { haptic, hapticPattern } from './haptics';
+export type { HapticKind, HapticCue } from './haptics';
 export { isMuted, setMuted, useMuted } from './mute';
 export { verdictFor } from './verdict';
 export type { VerdictSource, VerdictOutcome } from './verdict';

@@ -1,5 +1,13 @@
 import "./review/phone-review.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  Fragment,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from "react";
 import { api } from "../lib/api";
 import { usePhone } from "../lib/usePhone";
 import { Furigana, surfaceOf } from "../components/Furigana";
@@ -28,11 +36,15 @@ import type { XpFacts } from "../../../shared/xp";
 import {
   haptic,
   initialJuice,
+  isMilestone,
   JackpotRolls,
   setMuted,
   sound,
+  STAGE_INFO,
+  stageFor,
   useMuted,
   verdictFor,
+  type JuiceStage,
   type JuiceState,
   type VerdictOutcome,
   type VerdictSource,
@@ -64,13 +76,61 @@ export interface ReviewOptions {
 /** Cards a session asks for when the caller has no opinion — about four minutes. */
 const DEFAULT_LIMIT = 30;
 
-/** The five yo-scale rungs used by the phone combo pill. */
-function comboTier(combo: number): number {
-  if (combo >= 10) return 5;
-  if (combo >= 5) return 4;
-  if (combo === 4) return 3;
-  if (combo === 3) return 2;
-  return 1;
+interface MilestoneBurstState {
+  id: number;
+  combo: number;
+  stage: JuiceStage;
+}
+
+/** Stage name with per-kanji furigana; ruby stays inside its own inline span. */
+function StageRuby({ stage, className }: { stage: JuiceStage; className: string }) {
+  const info = STAGE_INFO[stage];
+  if (info.segments.length === 0) return null;
+  return (
+    <span className={className}>
+      <ruby>
+        {info.segments.map((segment, index) => (
+          <Fragment key={index}>
+            {segment.text}
+            <rt>{segment.rt}</rt>
+          </Fragment>
+        ))}
+      </ruby>
+    </span>
+  );
+}
+
+/** Brief phone-only milestone stamp in the existing .ph-fx overlay. */
+function MilestoneBurst({ burst }: { burst: MilestoneBurstState }) {
+  const info = STAGE_INFO[burst.stage];
+  const angles =
+    burst.stage === 1
+      ? [0, 90, 180, 270]
+      : burst.stage === 2
+        ? [0, 60, 120, 180, 240, 300]
+        : [0, 45, 90, 135, 180, 225, 270, 315];
+  return (
+    <div className="ph-milestone" data-stage={burst.stage}>
+      <span className="ph-milestone-ring ph-milestone-ring-1" />
+      {burst.stage >= 2 && <span className="ph-milestone-ring ph-milestone-ring-2" />}
+      <div className="ph-milestone-sparks">
+        {angles.map((angle) => (
+          <span
+            key={angle}
+            className="ph-milestone-spark"
+            style={{ "--ph-angle": `${angle}deg` } as CSSProperties}
+          />
+        ))}
+      </div>
+      <div className="ph-milestone-card">
+        <div className="ph-milestone-num">×{burst.combo}</div>
+        <div className="ph-milestone-meta">
+          <StageRuby stage={burst.stage} className="ph-milestone-jp" />
+          <span className="ph-milestone-en">{info.en}</span>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -128,6 +188,7 @@ export function Review({
   const [juice, setJuice] = useState<JuiceState>(() => initialJuice());
   const [comboBrokenFrom, setComboBrokenFrom] = useState<number | null>(null);
   const [comboPop, setComboPop] = useState(0);
+  const [milestone, setMilestone] = useState<MilestoneBurstState | null>(null);
   const [xpFloats, setXpFloats] = useState<
     { id: number; amount: number; fever: boolean }[]
   >([]);
@@ -141,6 +202,8 @@ export function Review({
   const peekedEver = useRef(false);
   const pendingFacts = useRef<XpFacts | null>(null);
   const breakTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const milestoneSeq = useRef(0);
   const floatTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
   const floatSeq = useRef(0);
   const shownAt = useRef<number>(Date.now());
@@ -173,6 +236,11 @@ export function Review({
       peekedEver.current = false;
       pendingFacts.current = null;
       setComboBrokenFrom(null);
+      if (milestoneTimer.current) {
+        clearTimeout(milestoneTimer.current);
+        milestoneTimer.current = null;
+      }
+      setMilestone(null);
       for (const timer of floatTimers.current.values()) clearTimeout(timer);
       floatTimers.current.clear();
       setXpFloats([]);
@@ -214,6 +282,7 @@ export function Review({
   useEffect(() => {
     return () => {
       if (breakTimer.current) clearTimeout(breakTimer.current);
+      if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
       for (const timer of floatTimers.current.values()) clearTimeout(timer);
       floatTimers.current.clear();
     };
@@ -289,9 +358,23 @@ export function Review({
         if (breakTimer.current) clearTimeout(breakTimer.current);
         breakTimer.current = null;
         setComboBrokenFrom(null);
+        const combo = outcome.result.state.combo;
+        if (isMilestone(combo)) {
+          setMilestone({ id: ++milestoneSeq.current, combo, stage: stageFor(combo) });
+          if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
+          milestoneTimer.current = setTimeout(() => {
+            setMilestone(null);
+            milestoneTimer.current = null;
+          }, 1200);
+        }
       }
       if (outcome.result.comboBroken) {
         if (breakTimer.current) clearTimeout(breakTimer.current);
+        if (milestoneTimer.current) {
+          clearTimeout(milestoneTimer.current);
+          milestoneTimer.current = null;
+        }
+        setMilestone(null);
         setComboBrokenFrom(previousCombo);
         breakTimer.current = setTimeout(() => setComboBrokenFrom(null), 650);
       }
@@ -303,14 +386,12 @@ export function Review({
             outcome.result.state.combo,
             outcome.result.state.fever,
           );
-          haptic("correct");
-          if (outcome.result.feverStarted) {
-            sound.fever();
-            haptic("fever");
-          }
+          haptic("correct", undefined, {
+            combo: outcome.result.state.combo,
+          });
         } else {
-          sound.miss();
-          haptic("miss");
+          sound.miss(stageFor(previousCombo));
+          haptic("miss", undefined, { combo: previousCombo });
         }
       }
       return outcome;
@@ -732,6 +813,12 @@ export function Review({
   const step = (1 / session.cards.length) * 100;
   const comboBroken = comboBrokenFrom !== null && juice.combo < 2;
   const shownCombo = comboBroken ? comboBrokenFrom : juice.combo;
+  const stage = stageFor(juice.combo);
+  const comboStage = stageFor(shownCombo);
+  const displayStage: JuiceStage =
+    comboBroken && comboStage >= 1 ? comboStage : stage;
+  const stripStage: JuiceStage = displayStage === 0 ? 1 : displayStage;
+  const stripInfo = STAGE_INFO[stripStage];
   const prompt = isTypedCard ? typedQuestion(card) : card.front.prompt;
   const jpLength = card.front.jp ? Array.from(card.front.jp).length : 0;
   let jpPhoneClass = "";
@@ -884,6 +971,7 @@ export function Review({
         className={`review-page${phone && peek ? " ph-peek-on" : ""}${
           phone && juice.fever ? " ph-fever-on" : ""
         }${phone && jackpot ? " ph-jackpot-open" : ""}`}
+        data-stage={phone ? displayStage : undefined}
         data-session-xp={phone ? sessionXp : undefined}
         tabIndex={phone ? -1 : undefined}
       >
@@ -911,8 +999,13 @@ export function Review({
               {(juice.combo >= 2 || comboBroken) && (
                 <span
                   key={comboBroken ? `brk-${comboPop}` : `c-${comboPop}`}
-                  className={`ph-combo${comboBroken ? " ph-combo-broken" : ""}`}
-                  data-tier={comboTier(shownCombo)}
+                  className={`ph-combo${comboBroken ? " ph-combo-broken" : ""}${
+                    !comboBroken && isMilestone(shownCombo)
+                      ? " ph-combo-milestone"
+                      : ""
+                  }`}
+                  data-stage={comboStage}
+                  data-sub={comboStage === 0 ? shownCombo : undefined}
                   aria-label={
                     comboBroken ? "Combo broken" : `Combo ${shownCombo}`
                   }
@@ -1004,13 +1097,13 @@ export function Review({
                 >
                   {[0, 1, 2, 3].map((idx) => (
                     <span className="ph-fever-item" key={idx}>
-                      <span className="ph-fever-jp">
-                        <ruby>
-                          確変
-                          <rt>かくへん</rt>
-                        </ruby>
-                      </span>
-                      <span className="ph-fever-en">FEVER</span>
+                      {stripStage >= 3 && (
+                        <span className="ph-fever-sep" aria-hidden="true">
+                          {stripStage >= 4 ? "★" : "✦"}
+                        </span>
+                      )}
+                      <StageRuby stage={stripStage} className="ph-fever-jp" />
+                      <span className="ph-fever-en">{stripInfo.en}</span>
                       <b className="ph-fever-mult">XP ×2</b>
                     </span>
                   ))}
@@ -1154,20 +1247,21 @@ export function Review({
         {phone ? <div className="ph-dock">{answerZone}</div> : answerZone}
       </div>
 
-        {phone && (
-          <div className="ph-fx" aria-hidden="true">
-            {xpFloats.map((float) => (
-              <span
-                key={float.id}
-                className={`ph-xp-float${float.fever ? " ph-xp-fever" : ""}${
-                  float.amount <= 1 ? " ph-xp-low" : ""
-                }`}
-              >
-                +{float.amount} XP
-              </span>
-            ))}
-          </div>
-        )}
+      {phone && (
+        <div className="ph-fx" aria-hidden="true">
+          {milestone && <MilestoneBurst key={milestone.id} burst={milestone} />}
+          {xpFloats.map((float) => (
+            <span
+              key={float.id}
+              className={`ph-xp-float${float.fever ? " ph-xp-fever" : ""}${
+                float.amount <= 1 ? " ph-xp-low" : ""
+              }`}
+            >
+              +{float.amount} XP
+            </span>
+          ))}
+        </div>
+      )}
       </div>
       {phone && jackpot && (
         <JackpotCard
