@@ -28,9 +28,20 @@ export function kindLabel(kind: CardKind): string {
   return labels[kind] ?? kind;
 }
 
-export const REASONS: { key: CardReasonKind; label: string }[] = [
+const REASONS: { key: CardReasonKind; label: string }[] = [
   { key: 'looks-like-another', label: 'Looks like another word' },
   { key: 'cannot-hear', label: 'Can’t hear the difference' },
   { key: 'meaning', label: 'Meaning won’t stick' },
   { key: 'reading', label: 'Reading won’t stick' },
 ];
+
+/** A single kana has no meaning to forget and nothing to hear. */
+const KANA_REASONS: { key: CardReasonKind; label: string }[] = [
+  { key: 'looks-like-another', label: 'Mix it up with a look-alike' },
+  { key: 'reading', label: 'Can’t recall the sound' },
+];
+
+/** The "what's going wrong?" presets that make sense for this kind of card. */
+export function reasonsFor(kind: CardKind): { key: CardReasonKind; label: string }[] {
+  return kind === 'kana' ? KANA_REASONS : REASONS;
+}

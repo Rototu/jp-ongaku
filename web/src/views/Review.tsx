@@ -476,7 +476,11 @@ export function Review({
     else if (jpLength <= 4) jpPhoneClass = " ph-short";
   }
   const cardMastery = masteryOf(card.srs);
-  const askReason = revealed && card.srs.lapses >= 2;
+  // "What's going wrong?" follows a miss. A pick or typed answer the app just
+  // marked right is not one, however often the card failed before.
+  const answeredRight =
+    (isMultipleChoice && chosen !== null && !missed) || !!typedCheck?.correct;
+  const askReason = revealed && card.srs.lapses >= 2 && !answeredRight;
   const hasRomaji =
     (!!card.front.romaji && card.kind !== "kana" && !hidesReading) ||
     (card.kind === "cloze" &&

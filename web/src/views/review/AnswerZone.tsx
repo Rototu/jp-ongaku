@@ -9,7 +9,7 @@ import { usePhone } from "../../lib/usePhone";
 import { GradeButton } from "./GradeButton";
 import { ReadingDiff, TypedAnswer } from "./TypedAnswer";
 import { ClozeChoices, MeaningChoices } from "./Choices";
-import { REASONS, ordinal } from "./labels";
+import { ordinal, reasonsFor } from "./labels";
 
 export function AnswerZone({
   card,
@@ -195,7 +195,7 @@ export function AnswerZone({
                 </div>
               </div>
               <div className="chips">
-                {REASONS.map((option) => (
+                {reasonsFor(card.kind).map((option) => (
                   <button
                     type="button"
                     key={option.key}
