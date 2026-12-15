@@ -10,7 +10,7 @@ import {
 } from "react";
 import { api } from "../lib/api";
 import { usePhone } from "../lib/usePhone";
-import { Furigana, surfaceOf } from "../components/Furigana";
+import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
 import { Ring, masteryOf } from "../components/bits";
@@ -18,7 +18,7 @@ import type {
   Card,
   CardKind,
   CardReasonKind,
-  JackpotKanji,
+  JackpotWord,
   ReviewQueue,
 } from "../../../shared/types";
 import { JackpotCard } from "./review/JackpotCard";
@@ -103,12 +103,9 @@ function StageRuby({ stage, className }: { stage: JuiceStage; className: string 
 /** Brief phone-only milestone stamp in the existing .ph-fx overlay. */
 function MilestoneBurst({ burst }: { burst: MilestoneBurstState }) {
   const info = STAGE_INFO[burst.stage];
-  const angles =
-    burst.stage === 1
-      ? [0, 90, 180, 270]
-      : burst.stage === 2
-        ? [0, 60, 120, 180, 240, 300]
-        : [0, 45, 90, 135, 180, 225, 270, 315];
+  let angles = [0, 45, 90, 135, 180, 225, 270, 315];
+  if (burst.stage === 1) angles = [0, 90, 180, 270];
+  else if (burst.stage === 2) angles = [0, 60, 120, 180, 240, 300];
   return (
     <div className="ph-milestone" data-stage={burst.stage}>
       <span className="ph-milestone-ring ph-milestone-ring-1" />
@@ -193,7 +190,7 @@ export function Review({
     { id: number; amount: number; fever: boolean }[]
   >([]);
   const [sessionXp, setSessionXp] = useState(0);
-  const [jackpot, setJackpot] = useState<JackpotKanji | null>(null);
+  const [jackpot, setJackpot] = useState<JackpotWord | null>(null);
   const juiceRef = useRef<JuiceState>(initialJuice());
   const jackpotRolls = useRef(new JackpotRolls());
   const pageRef = useRef<HTMLDivElement>(null);
@@ -757,16 +754,6 @@ export function Review({
     return glosses.filter((g) => !answer.includes(g));
   }, [card]);
 
-  const jackpotWordFurigana = useMemo(() => {
-    if (!jackpot || !card) return null;
-    for (const segments of [card.back.furigana, card.front.furigana]) {
-      if (segments?.length && surfaceOf(segments) === jackpot.word) {
-        return segments;
-      }
-    }
-    return null;
-  }, [jackpot, card]);
-
   if (loading) return <p className="muted">Shuffling cards…</p>;
 
   if (error) {
@@ -1264,11 +1251,7 @@ export function Review({
       )}
       </div>
       {phone && jackpot && (
-        <JackpotCard
-          data={jackpot}
-          wordFurigana={jackpotWordFurigana}
-          onDismiss={dismissJackpot}
-        />
+        <JackpotCard data={jackpot} onDismiss={dismissJackpot} />
       )}
     </>
   );

@@ -8,10 +8,10 @@ import {
   type KeyboardEvent as ReactKeyboardEvent,
 } from "react";
 import { createPortal } from "react-dom";
-import { toRomaji } from "wanakana";
 import type {
   FuriganaSegment,
-  JackpotKanji,
+  JackpotLine,
+  JackpotWord,
 } from "../../../../shared/types";
 import { JACKPOT_BONUS_XP } from "../../../../shared/xp";
 import { Furigana } from "../../components/Furigana";
@@ -25,7 +25,6 @@ const TITLE_SEGMENTS: FuriganaSegment[] = [
   { text: "たり", ruby: "" },
 ];
 
-/** Steel balls and gold/lime sparks for the entrance; gone after 2s. */
 const BALLS = [
   { left: 6, duration: 1050, delay: 0 },
   { left: 14, duration: 1200, delay: 120 },
@@ -53,69 +52,23 @@ const SPARKS = [
   { left: 95, top: 38, kind: "gold", duration: 1200, delay: 70 },
 ];
 
-function ReadingRow({
-  label,
-  readings,
-  showRomaji,
-}: {
-  label: string;
-  readings: string[];
-  showRomaji: boolean;
-}) {
-  if (readings.length === 0) return null;
-  return (
-    <div className="ph-jackpot-reading-row">
-      <span className="ph-jackpot-label">{label}</span>
-      <div className="ph-jackpot-reading-list">
-        {readings.map((reading, index) => (
-          <span className="ph-jackpot-reading" key={`${reading}-${index}`}>
-            <span className="ph-jackpot-kana">{reading}</span>
-            {showRomaji && (
-              <span className="ph-jackpot-romaji">{toRomaji(reading)}</span>
-            )}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-function HookBlock({
-  eyebrow,
-  text,
-  tone,
-}: {
-  eyebrow: string;
-  text: string;
-  tone: "meaning" | "reading";
-}) {
-  if (!text.trim()) return null;
-  return (
-    <div className={`ph-jackpot-hook ph-jackpot-hook-${tone}`}>
-      <span className="ph-jackpot-eyebrow">{eyebrow}</span>
-      <p>
-        <RubyText text={text} />
-      </p>
-    </div>
-  );
-}
-
 export interface JackpotCardProps {
-  data: JackpotKanji;
-  wordFurigana?: FuriganaSegment[] | null;
+  data: JackpotWord;
   onDismiss: () => void;
 }
 
+function linePartsOf(line: JackpotLine) {
+  return line.parts?.length
+    ? line.parts
+    : [{ furigana: line.furigana, highlight: false }];
+}
+
 /**
- * The phone 大当たり reward card: a blurred, dimmed scrim over the review and
- * a collectible card on top. Mounted after the grade has saved; dismissing it
- * advances to the next card.
+ * The phone 大当たり reward card: the word the answer earned, with furigana
+ * and its lyric line, over a blurred/dimmed review page. Mounted after the
+ * grade saves; dismissing advances to the next card.
  */
-export function JackpotCard({
-  data,
-  wordFurigana,
-  onDismiss,
-}: JackpotCardProps) {
+export function JackpotCard({ data, onDismiss }: JackpotCardProps) {
   const titleId = useId();
   const keepRef = useRef<HTMLButtonElement>(null);
   const openedAt = useRef(Date.now());
@@ -131,14 +84,24 @@ export function JackpotCard({
 
   const { close } = useBackToClose(true, onDismiss);
 
-  const on = data.on ?? [];
-  const kun = data.kun ?? [];
-  const meanings = data.meanings ?? [];
-  const parts = data.parts ?? [];
-  const word = data.word ?? "";
-  const hookMeaning = data.hook?.meaning ?? "";
-  const hookReading = data.hook?.reading ?? "";
-  const hasReadings = on.length > 0 || kun.length > 0;
+  const wordSegments = data.furigana?.length
+    ? data.furigana
+    : [
+        {
+          text: data.lemma,
+          ruby:
+            data.reading && data.reading !== data.lemma ? data.reading : "",
+        },
+      ];
+  const primaryGloss = data.glosses[0] ?? "";
+  const restGlosses = data.glosses.slice(1, 3).join(" · ");
+  const line = data.line;
+  const wordLength = Array.from(
+    wordSegments.map((segment) => segment.text).join(""),
+  ).length;
+  const wordLengthTier =
+    wordLength >= 8 ? "long" : wordLength >= 5 ? "med" : "short";
+  const wordHasRuby = wordSegments.some((segment) => !!segment.ruby);
 
   useEffect(() => {
     sound.jackpot();
@@ -211,9 +174,6 @@ export function JackpotCard({
     }
   };
 
-  const primaryMeaning = meanings[0] ?? "";
-  const secondaryMeanings = meanings.slice(1).join(" · ");
-
   return createPortal(
     <div className="ph-jackpot-root">
       <div
@@ -267,98 +227,75 @@ export function JackpotCard({
             </div>
             <div className="ph-jackpot-head-actions">
               <span className="ph-jackpot-xp">+{JACKPOT_BONUS_XP} XP</span>
-              {hasReadings && (
-                <button
-                  type="button"
-                  className="ph-jackpot-peek"
-                  aria-pressed={showRomaji}
-                  aria-label={showRomaji ? "Hide romaji" : "Show romaji"}
-                  onClick={() => {
-                    const next = !showRomaji;
-                    setShowRomaji(next);
-                    sound.peek(next);
-                  }}
-                >
-                  Aa
-                </button>
-              )}
+              <button
+                type="button"
+                className="ph-jackpot-peek"
+                aria-pressed={showRomaji}
+                aria-label={showRomaji ? "Hide romaji" : "Show romaji"}
+                onClick={() => {
+                  const next = !showRomaji;
+                  setShowRomaji(next);
+                  sound.peek(next);
+                }}
+              >
+                Aa
+              </button>
             </div>
           </div>
 
           <div className="ph-jackpot-body">
             <div className="ph-jackpot-hero">
-              <div className="ph-jackpot-kanji" aria-hidden="true">
-                {data.char}
+              <div
+                className="ph-jackpot-word"
+                data-len={wordLengthTier}
+                data-ruby={wordHasRuby ? "true" : undefined}
+                lang="ja"
+              >
+                <Furigana segments={wordSegments} />
               </div>
-              <div className="ph-jackpot-identity">
-                {word && (
-                  <span className="ph-jackpot-word">
-                    <span className="ph-jackpot-word-label">FROM</span>
-                    <span className="ph-jackpot-word-jp">
-                      {wordFurigana?.length ? (
-                        <Furigana segments={wordFurigana} />
-                      ) : (
-                        <RubyText text={word} />
-                      )}
-                    </span>
-                  </span>
-                )}
-                {meanings.length > 0 && (
-                  <div className="ph-jackpot-meanings">
-                    <div className="ph-jackpot-meaning-primary">
-                      {primaryMeaning}
-                    </div>
-                    {secondaryMeanings && (
-                      <div className="ph-jackpot-meaning-rest">
-                        {secondaryMeanings}
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
+              {data.romaji && (
+                <div className="ph-jackpot-word-romaji">{data.romaji}</div>
+              )}
+              {primaryGloss && (
+                <div className="ph-jackpot-gloss-primary">{primaryGloss}</div>
+              )}
+              {restGlosses && (
+                <div className="ph-jackpot-gloss-rest">{restGlosses}</div>
+              )}
             </div>
 
-            {hasReadings && (
-              <div className="ph-jackpot-readings">
-                <ReadingRow label="ON" readings={on} showRomaji={showRomaji} />
-                <ReadingRow
-                  label="KUN"
-                  readings={kun}
-                  showRomaji={showRomaji}
-                />
-              </div>
-            )}
-
-            {parts.length > 0 && (
-              <div className="ph-jackpot-parts">
-                <span className="ph-jackpot-label">PARTS</span>
-                {parts.map((part, index) => (
-                  <Fragment key={`${part}-${index}`}>
-                    {index > 0 && (
-                      <span className="ph-jackpot-plus" aria-hidden="true">
-                        +
-                      </span>
+            {line && (
+              <div className="ph-jackpot-lyric">
+                <div className="ph-jackpot-lyric-head">
+                  <span className="ph-jackpot-eyebrow">FROM</span>
+                  <span className="ph-jackpot-song">
+                    {line.songTitleFurigana?.length ? (
+                      <Furigana segments={line.songTitleFurigana} />
+                    ) : (
+                      <RubyText text={line.songTitle} />
                     )}
-                    <span className="ph-jackpot-part">
-                      <RubyText text={part} />
-                    </span>
-                  </Fragment>
-                ))}
-              </div>
-            )}
-
-            {(hookMeaning.trim() || hookReading.trim()) && (
-              <div className="ph-jackpot-hooks">
-                <HookBlock
-                  eyebrow="MEANING HOOK"
-                  text={hookMeaning}
-                  tone="meaning"
-                />
-                <HookBlock
-                  eyebrow="READING HOOK"
-                  text={hookReading}
-                  tone="reading"
-                />
+                  </span>
+                </div>
+                <p className="ph-jackpot-line" lang="ja">
+                  {linePartsOf(line).map((part, index) => {
+                    const content = <Furigana segments={part.furigana} />;
+                    return part.highlight ? (
+                      <mark className="ph-jackpot-hit" key={index}>
+                        {content}
+                      </mark>
+                    ) : (
+                      <Fragment key={index}>{content}</Fragment>
+                    );
+                  })}
+                </p>
+                {showRomaji && line.romaji && (
+                  <p className="ph-jackpot-line-romaji">{line.romaji}</p>
+                )}
+                {line.translation && (
+                  <p className="ph-jackpot-translation">
+                    <RubyText text={line.translation} />
+                  </p>
+                )}
               </div>
             )}
           </div>

@@ -1,7 +1,14 @@
-/* The phone 大当たり reward card, portalled above the review page.
+/* The phone 大当たり word reward card, portalled above the review page.
    Every rule is scoped under html.phone and prefixed ph-jackpot- / ph-keep. */
 
-html.phone .ph-jackpot-root { --ph-gold: #ffd23f; position: fixed; inset: 0; z-index: 60; font-family: var(--body); color: var(--on-forest); }
+html.phone .ph-jackpot-root {
+  --ph-gold: #ffd23f;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  font-family: var(--body);
+  color: var(--on-forest);
+}
 
 html.phone .ph-jackpot-scrim {
   position: absolute;
@@ -14,7 +21,13 @@ html.phone .ph-jackpot-scrim {
   animation: ph-jackpot-fade 220ms ease-out both;
 }
 
-html.phone .ph-jackpot-fx { position: absolute; inset: 0; z-index: 31; overflow: hidden; pointer-events: none; }
+html.phone .ph-jackpot-fx {
+  position: absolute;
+  inset: 0;
+  z-index: 31;
+  overflow: hidden;
+  pointer-events: none;
+}
 
 html.phone .ph-jackpot-flash {
   position: absolute;
@@ -36,12 +49,7 @@ html.phone .ph-jackpot-ball {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: radial-gradient(
-    circle at 35% 30%,
-    #fff,
-    #c9ced6 42%,
-    #6d7480
-  );
+  background: radial-gradient(circle at 35% 30%, #fff, #c9ced6 42%, #6d7480);
   box-shadow: 0 2px 4px rgba(0, 0, 0, 0.4);
   animation-name: ph-jackpot-fall;
   animation-timing-function: linear;
@@ -58,9 +66,17 @@ html.phone .ph-jackpot-spark {
   animation-fill-mode: both;
 }
 
-html.phone .ph-jackpot-spark-gold { background: var(--ph-gold); box-shadow: 0 0 6px rgba(255, 210, 63, 0.7); }
+html.phone .ph-jackpot-spark-gold {
+  background: var(--ph-gold);
+  box-shadow: 0 0 6px rgba(255, 210, 63, 0.7);
+}
 
-html.phone .ph-jackpot-spark-lime { width: 7px; height: 11px; background: var(--lime); box-shadow: 0 0 6px rgba(200, 242, 74, 0.6); }
+html.phone .ph-jackpot-spark-lime {
+  width: 7px;
+  height: 11px;
+  background: var(--lime);
+  box-shadow: 0 0 6px rgba(200, 242, 74, 0.6);
+}
 
 html.phone .ph-jackpot-wrap {
   position: absolute;
@@ -82,7 +98,14 @@ html.phone .ph-jackpot-card {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  background: linear-gradient(165deg, #0f2418 0%, var(--ink) 42%, #07120c 100%);
+  background:
+    radial-gradient(
+      ellipse 85% 44% at 50% 25%,
+      rgba(255, 210, 63, 0.15) 0%,
+      rgba(255, 210, 63, 0.04) 50%,
+      transparent 76%
+    ),
+    linear-gradient(165deg, #102619 0%, var(--ink) 45%, #07120c 100%);
   color: var(--on-forest);
   border: 3px solid var(--ph-gold);
   border-radius: 22px;
@@ -93,7 +116,6 @@ html.phone .ph-jackpot-card {
   animation: ph-jackpot-drop 460ms 40ms cubic-bezier(0.22, 1.38, 0.36, 1) both;
 }
 
-/* Pinned header: title + JACKPOT label, XP pill, Aa romaji chip. */
 html.phone .ph-jackpot-head {
   position: relative;
   flex-shrink: 0;
@@ -102,7 +124,12 @@ html.phone .ph-jackpot-head {
   align-items: center;
   gap: 8px;
   padding: 13px 16px 11px;
-  border-bottom: 1px solid rgba(157, 191, 168, 0.14);
+  background: linear-gradient(
+    180deg,
+    rgba(255, 210, 63, 0.09) 0%,
+    rgba(255, 210, 63, 0.02) 100%
+  );
+  border-bottom: 1px solid rgba(255, 210, 63, 0.22);
 }
 
 html.phone .ph-jackpot-head::after {
@@ -117,7 +144,12 @@ html.phone .ph-jackpot-head::after {
   z-index: 1;
 }
 
-html.phone .ph-jackpot-title-wrap { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+html.phone .ph-jackpot-title-wrap {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+}
 
 /* Inline wrapper: keeps ruby and okurigana together, never split by a flex gap. */
 html.phone .ph-jackpot-jp {
@@ -132,22 +164,50 @@ html.phone .ph-jackpot-jp {
   white-space: nowrap;
 }
 
-html.phone .ph-jackpot-jp ruby { font: inherit; color: inherit; ruby-position: over; ruby-align: center; }
+html.phone .ph-jackpot-jp ruby {
+  font: inherit;
+  color: inherit;
+  ruby-position: over;
+  ruby-align: center;
+}
 
-html.phone .ph-jackpot-jp rt { font-family: var(--jp); font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: 0; color: rgba(255, 210, 63, 0.88); text-align: center; }
+html.phone .ph-jackpot-jp rt {
+  font-family: var(--jp);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: rgba(255, 210, 63, 0.88);
+  text-align: center;
+}
 
-html.phone .ph-jackpot-sub { font-family: var(--mono); font-size: 10.5px; font-weight: 800; line-height: 1; letter-spacing: 0.12em; color: var(--sage); white-space: nowrap; }
+html.phone .ph-jackpot-sub {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.12em;
+  color: var(--sage);
+  white-space: nowrap;
+}
 
-html.phone .ph-jackpot-head-actions { margin-left: auto; display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+html.phone .ph-jackpot-head-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
 
 html.phone .ph-jackpot-xp {
-  padding: 4px 9px;
+  padding: 5px 10px;
   border-radius: 999px;
-  background: rgba(200, 242, 74, 0.14);
+  background: rgba(200, 242, 74, 0.2);
   border: 1.5px solid var(--lime);
+  box-shadow: 0 0 12px rgba(200, 242, 74, 0.18);
   color: var(--lime);
   font-family: var(--mono);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   letter-spacing: 0.04em;
@@ -174,150 +234,287 @@ html.phone .ph-jackpot-peek {
   justify-content: center;
 }
 
-/* Expand the visual 34px chip to a 44px tap target without bloating the header. */
-html.phone .ph-jackpot-peek::after { content: ""; position: absolute; inset: -5px; }
+html.phone .ph-jackpot-peek::after {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
 
-html.phone .ph-jackpot-peek[aria-pressed="true"] { background: var(--lime); border-color: var(--lime); color: var(--ink); }
+html.phone .ph-jackpot-peek[aria-pressed="true"] {
+  background: rgba(127, 217, 162, 0.2);
+  border-color: var(--mint);
+  color: var(--mint);
+}
 
-/* Scrollable content: header and footer never move; long hooks scroll here. */
 html.phone .ph-jackpot-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
-  padding: 16px 16px 28px;
+  padding: 16px 16px 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   scrollbar-width: thin;
   scrollbar-color: var(--forest-3) transparent;
 }
 
-html.phone .ph-jackpot-hero { display: flex; align-items: center; gap: 14px; }
-
-html.phone .ph-jackpot-kanji {
-  flex: 0 0 88px;
-  width: 88px;
-  height: 88px;
-  border-radius: 16px;
-  background: linear-gradient(180deg, var(--forest-2), var(--forest));
-  border: 2px solid var(--forest-3);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 210, 63, 0.22),
-    0 4px 12px rgba(0, 0, 0, 0.35);
-  display: grid;
-  place-items: center;
-  font-family: var(--jp);
-  font-size: 62px;
-  font-weight: 900;
-  line-height: 1;
-  color: #fff;
-}
-
-html.phone .ph-jackpot-identity { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; padding-top: 0; }
-
-html.phone .ph-jackpot-word {
-  display: inline-flex;
-  align-items: baseline;
-  gap: 6px;
-  align-self: flex-start;
-  max-width: 100%;
-  padding: 5px 9px 4px;
-  border-radius: 7px;
-  background: var(--forest);
-  border: 1px solid var(--forest-3);
-}
-
-html.phone .ph-jackpot-word-label { font-family: var(--mono); font-size: 9.5px; font-weight: 800; line-height: 1; letter-spacing: 0.1em; color: var(--sage); }
-
-html.phone .ph-jackpot-word-jp { display: inline-block; font-family: var(--jp); font-size: 13px; font-weight: 700; line-height: 1.1; color: var(--on-forest); }
-
-html.phone .ph-jackpot-word-jp ruby { ruby-position: over; ruby-align: center; }
-
-html.phone .ph-jackpot-word-jp rt { font-family: var(--jp); font-size: 9px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--lime); text-align: center; }
-
-html.phone .ph-jackpot-meanings { display: flex; flex-direction: column; gap: 3px; }
-
-html.phone .ph-jackpot-meaning-primary { font-family: var(--disp); font-size: 22px; font-weight: 800; line-height: 1.18; letter-spacing: -0.02em; color: #fff; }
-
-html.phone .ph-jackpot-meaning-rest { font-family: var(--body); font-size: 13px; font-weight: 600; line-height: 1.45; color: var(--sage); overflow-wrap: anywhere; }
-
-html.phone .ph-jackpot-readings { background: var(--forest); border: 1.5px solid var(--forest-3); border-radius: 14px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
-
-html.phone .ph-jackpot-reading-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); align-items: baseline; gap: 8px; }
-
-html.phone .ph-jackpot-reading-row + .ph-jackpot-reading-row { border-top: 1px solid rgba(157, 191, 168, 0.14); padding-top: 8px; }
-
-html.phone .ph-jackpot-label { font-family: var(--mono); font-size: 10px; font-weight: 800; line-height: 1; letter-spacing: 0.1em; color: var(--sage); }
-
-html.phone .ph-jackpot-reading-list { display: flex; flex-wrap: wrap; gap: 6px; }
-
-html.phone .ph-jackpot-reading {
-  display: inline-flex;
+html.phone .ph-jackpot-hero {
+  display: flex;
   flex-direction: column;
-  gap: 2px;
-  padding: 5px 9px;
-  border-radius: 8px;
-  background: rgba(4, 21, 12, 0.48);
-  border: 1px solid rgba(157, 191, 168, 0.16);
+  align-items: center;
+  gap: 4px;
+  padding: 6px 4px 2px;
+  min-width: 0;
+  text-align: center;
 }
 
-html.phone .ph-jackpot-kana { font-family: var(--jp); font-size: 15px; font-weight: 700; line-height: 1.2; color: #fff; }
-
-html.phone .ph-jackpot-romaji { font-family: var(--mono); font-size: 11px; font-weight: 600; line-height: 1.15; color: var(--mint); }
-
-html.phone .ph-jackpot-parts { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; }
-
-html.phone .ph-jackpot-parts > .ph-jackpot-label { margin-right: 3px; }
-
-html.phone .ph-jackpot-part {
-  min-width: 44px;
-  min-height: 48px;
-  height: auto;
-  padding: 6px 10px 7px;
-  border-radius: 10px;
-  background: var(--forest);
-  border: 1.5px solid var(--forest-3);
-  align-self: stretch;
-  display: inline-flex;
-  align-items: flex-end;
-  justify-content: center;
+/* The word is the hero: every kanji carries ruby, and long words scale down
+   or wrap inside the card instead of overflowing horizontally. */
+html.phone .ph-jackpot-word {
+  min-width: 0;
+  max-width: 100%;
   font-family: var(--jp);
-  font-size: 21px;
+  font-size: clamp(42px, 13.5vw, 66px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 0.01em;
+  color: #fff;
+  text-shadow:
+    0 0 24px rgba(255, 210, 63, 0.2),
+    0 2px 0 rgba(0, 0, 0, 0.65);
+  overflow-wrap: break-word;
+  word-break: auto-phrase;
+}
+
+html.phone .ph-jackpot-word[data-ruby="true"] {
+  padding-top: 0.14em;
+}
+
+html.phone .ph-jackpot-word[data-len="med"] {
+  font-size: clamp(34px, 10.5vw, 52px);
+}
+
+html.phone .ph-jackpot-word[data-len="long"] {
+  font-size: clamp(26px, 8vw, 40px);
+  line-height: 1.45;
+}
+
+html.phone .ph-jackpot-word ruby {
+  font: inherit;
+  color: inherit;
+  ruby-position: over;
+  ruby-align: center;
+}
+
+html.phone .ph-jackpot-word rt {
+  font-family: var(--jp);
+  font-size: 0.24em;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--ph-gold);
+  text-align: center;
+}
+
+html.phone .ph-jackpot-word-romaji {
+  margin-top: 2px;
+  max-width: 100%;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.25;
+  letter-spacing: 0.05em;
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
+
+html.phone .ph-jackpot-gloss-primary {
+  margin-top: 6px;
+  max-width: 100%;
+  font-family: var(--disp);
+  font-size: 22px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: #fff;
+  overflow-wrap: break-word;
+}
+
+html.phone .ph-jackpot-gloss-rest {
+  max-width: 100%;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--sage);
+  overflow-wrap: anywhere;
+}
+
+html.phone .ph-jackpot-lyric {
+  position: relative;
+  min-width: 0;
+  background: rgba(11, 46, 28, 0.88);
+  border: 1.5px solid var(--forest-3);
+  border-radius: 14px;
+  padding: 12px 14px 13px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+html.phone .ph-jackpot-lyric::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 10px;
+  bottom: 10px;
+  width: 3px;
+  border-radius: 0 2px 2px 0;
+  background: rgba(255, 210, 63, 0.78);
+  pointer-events: none;
+}
+
+html.phone .ph-jackpot-lyric-head {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+  padding-bottom: 6px;
+  border-bottom: 1px solid rgba(157, 191, 168, 0.14);
+}
+
+html.phone .ph-jackpot-eyebrow {
+  font-family: var(--mono);
+  font-size: 9.5px;
   font-weight: 800;
   line-height: 1;
-  color: #fff;
+  letter-spacing: 0.1em;
+  color: var(--sage);
 }
 
-html.phone .ph-jackpot-part ruby { ruby-position: over; ruby-align: center; }
+/* Inline wrapper keeps a song title's ruby together; never a flex gap around it. */
+html.phone .ph-jackpot-song {
+  display: inline-block;
+  min-width: 0;
+  font-family: var(--jp);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--on-forest);
+  overflow-wrap: anywhere;
+}
 
-html.phone .ph-jackpot-part rt { font-family: var(--jp); font-size: 8.5px; font-weight: 700; line-height: 1.05; letter-spacing: 0; color: var(--lime); text-align: center; }
+html.phone .ph-jackpot-song ruby {
+  font: inherit;
+  color: inherit;
+  ruby-position: over;
+  ruby-align: center;
+}
 
-html.phone .ph-jackpot-plus { font-family: var(--mono); font-size: 12px; font-weight: 700; line-height: 1; color: var(--sage); }
+html.phone .ph-jackpot-song rt {
+  font-family: var(--jp);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--lime);
+  text-align: center;
+}
 
-html.phone .ph-jackpot-hooks { display: flex; flex-direction: column; gap: 10px; }
+html.phone .ph-jackpot-line {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--jp);
+  font-size: 19.5px;
+  font-weight: 700;
+  line-height: 2.08;
+  color: #fff;
+  word-break: auto-phrase;
+  line-break: strict;
+  overflow-wrap: break-word;
+  text-wrap: pretty;
+}
 
-html.phone .ph-jackpot-hook { background: rgba(18, 60, 38, 0.52); border: 1px solid rgba(157, 191, 168, 0.14); border-radius: 6px 12px 12px 6px; padding: 11px 13px 12px; }
+html.phone .ph-jackpot-line:last-child {
+  margin-bottom: -6px;
+}
 
-html.phone .ph-jackpot-hook-meaning { border-left: 3px solid var(--ph-gold); }
+html.phone .ph-jackpot-line ruby {
+  ruby-position: over;
+  ruby-align: center;
+}
 
-html.phone .ph-jackpot-hook-reading { border-left: 3px solid var(--lime); }
+html.phone .ph-jackpot-line rt {
+  font-family: var(--jp);
+  font-size: 9.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--lime);
+  text-align: center;
+}
 
-html.phone .ph-jackpot-eyebrow { display: block; font-family: var(--mono); font-size: 9.5px; font-weight: 800; line-height: 1; letter-spacing: 0.1em; margin-bottom: 7px; }
+html.phone .ph-jackpot-hit {
+  background: linear-gradient(
+    to top,
+    rgba(255, 210, 63, 0.24) 0%,
+    rgba(255, 210, 63, 0.08) 72%,
+    transparent 100%
+  );
+  color: var(--ph-gold);
+  box-shadow: inset 0 -2px 0 rgba(255, 210, 63, 0.85);
+  border-radius: 4px 4px 1px 1px;
+  padding: 0 3px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
 
-html.phone .ph-jackpot-hook-meaning .ph-jackpot-eyebrow { color: var(--ph-gold); }
+html.phone .ph-jackpot-hit rt {
+  color: rgba(255, 210, 63, 0.92);
+}
 
-html.phone .ph-jackpot-hook-reading .ph-jackpot-eyebrow { color: var(--lime); }
+html.phone .ph-jackpot-line-romaji {
+  margin: -2px 0 0;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--mint);
+  overflow-wrap: anywhere;
+}
 
-html.phone .ph-jackpot-hook p { margin: 0; font-family: var(--body); font-size: 13.5px; font-weight: 500; line-height: 2.05; color: var(--on-forest); overflow-wrap: anywhere; }
+html.phone .ph-jackpot-translation {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--body);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: rgba(232, 243, 230, 0.8);
+  overflow-wrap: anywhere;
+}
 
-html.phone .ph-jackpot-hook p ruby { ruby-position: over; ruby-align: center; }
+html.phone .ph-jackpot-translation rt {
+  font-family: var(--jp);
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--lime);
+  text-align: center;
+}
 
-html.phone .ph-jackpot-hook p rt { font-family: var(--jp); font-size: 8.5px; font-weight: 700; line-height: 1; letter-spacing: 0; color: var(--lime); text-align: center; }
-
-/* Pinned footer with a soft fade where the body scrolls under it. */
-html.phone .ph-jackpot-foot { flex-shrink: 0; position: relative; padding: 12px 16px 15px; border-top: 1px solid rgba(157, 191, 168, 0.14); background: #07120c; }
+html.phone .ph-jackpot-foot {
+  flex-shrink: 0;
+  position: relative;
+  padding: 10px 16px 14px;
+  border-top: 1px solid rgba(255, 210, 63, 0.12);
+  background: #07120c;
+}
 
 html.phone .ph-jackpot-foot::before {
   content: "";
@@ -325,7 +522,7 @@ html.phone .ph-jackpot-foot::before {
   left: 0;
   right: 0;
   bottom: 100%;
-  height: 28px;
+  height: 14px;
   background: linear-gradient(to bottom, transparent, rgba(7, 18, 12, 0.96));
   pointer-events: none;
 }
@@ -343,20 +540,33 @@ html.phone .ph-jackpot-keep {
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.01em;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.55);
+  box-shadow:
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.48),
+    0 3px 0 rgba(0, 0, 0, 0.55);
   animation: none;
 }
 
-html.phone .ph-jackpot-keep:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55); }
+html.phone .ph-jackpot-keep:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+}
 
-html.phone .ph-jackpot-keep:focus { outline: none; }
+html.phone .ph-jackpot-keep:focus {
+  outline: none;
+}
 
-html.phone .ph-jackpot-keep:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+html.phone .ph-jackpot-keep:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
 
-/* Pause the fever marquee behind the card so the blurred layer stays calm. */
-html.phone .review-page.ph-jackpot-open .ph-fever-track { animation-play-state: paused; }
+html.phone .review-page.ph-jackpot-open .ph-fever-track {
+  animation-play-state: paused;
+}
 
-html.phone .review-page:focus { outline: none; }
+html.phone .review-page:focus {
+  outline: none;
+}
 
 @keyframes ph-jackpot-fade {
   from { opacity: 0; }
@@ -390,15 +600,56 @@ html.phone .review-page:focus { outline: none; }
       0 18px 40px rgba(4, 21, 12, 0.55),
       6px 6px 0 #000;
   }
-  50% { opacity: 1; box-shadow: 0 0 0 10px rgba(255, 210, 63, 0.42), 0 0 32px rgba(255, 210, 63, 0.34), 0 18px 40px rgba(4, 21, 12, 0.55), 6px 6px 0 #000; }
-  100% { transform: translate3d(0, 0, 0) scale(1); opacity: 1; box-shadow: 0 0 0 5px rgba(255, 210, 63, 0.22), 0 18px 40px rgba(4, 21, 12, 0.55), 6px 6px 0 #000; }
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 0 10px rgba(255, 210, 63, 0.42),
+      0 0 32px rgba(255, 210, 63, 0.34),
+      0 18px 40px rgba(4, 21, 12, 0.55),
+      6px 6px 0 #000;
+  }
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 1;
+    box-shadow:
+      0 0 0 5px rgba(255, 210, 63, 0.22),
+      0 18px 40px rgba(4, 21, 12, 0.55),
+      6px 6px 0 #000;
+  }
+}
+
+@media (max-width: 360px) {
+  html.phone .ph-jackpot-head {
+    padding: 12px 12px 10px;
+    gap: 6px;
+  }
+
+  html.phone .ph-jackpot-sub {
+    letter-spacing: 0.08em;
+  }
+
+  html.phone .ph-jackpot-head-actions {
+    gap: 6px;
+  }
+
+  html.phone .ph-jackpot-xp {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   html.phone .ph-jackpot-fx,
-  html.phone .ph-jackpot-flash { display: none; }
+  html.phone .ph-jackpot-flash {
+    display: none;
+  }
 
-  html.phone .ph-jackpot-scrim { animation: ph-jackpot-fade 160ms linear both; }
+  html.phone .ph-jackpot-scrim {
+    animation: ph-jackpot-fade 160ms linear both;
+  }
 
-  html.phone .ph-jackpot-card { animation: ph-jackpot-fade 180ms ease-out both; transform: none; }
+  html.phone .ph-jackpot-card {
+    animation: ph-jackpot-fade 180ms ease-out both;
+    transform: none;
+  }
 }

@@ -12,12 +12,11 @@ import {
 import { snapshotDatabase, swapDatabase, validateDatabase } from "../backup";
 import { DATA_DIR, USER_DB, remoteDbConfig } from "../paths";
 import { dict } from "../dict";
-import { shippedMnemonics } from "../mnemonics";
 import * as providers from "../lyrics/providers";
 import { hasJapanese, NotFound, type FetchedLyrics, type LyricHit } from "../lyrics/rank";
 import * as youtube from "../lyrics/youtube";
 import { parseLrc, parsePlain } from "../lyrics/lrc";
-import { buildLesson } from "../lesson/build";
+import { buildLesson, lineFurigana } from "../lesson/build";
 import { seedKatakanaDeck, katakanaDeckSize } from "../lesson/kana-deck";
 import { kanaChoices } from "../lesson/kana-choices";
 import { annotate, annotateWithReading } from "../lesson/titles";
@@ -37,7 +36,7 @@ import {
 import * as jobs from "../llm/jobs";
 import { LlmUnavailable, status as llmStatus } from "../llm/provider";
 import { annotateText, KNOWN_SCOPE } from "../nlp/annotate";
-import { tokenizeLine } from "../nlp/tokenize";
+import { lineRomaji, tokenizeLine } from "../nlp/tokenize";
 import { ENROLL_THRESHOLD } from "../nlp/priority";
 import { exportSongToAnki } from "../anki/export";
 import type { AnalyzedToken } from "../nlp/tokenize";
@@ -48,7 +47,9 @@ import type {
   ClozeChoice,
   FuriganaSegment,
   GrammarNote,
-  JackpotKanji,
+  JackpotLine,
+  JackpotLinePart,
+  JackpotWord,
   LineAnalysis,
   LyricSource,
   Song,
@@ -862,57 +863,230 @@ api.get("/review/queue", (c) => {
   });
 });
 
-const JACKPOT_KANJI_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々]/u;
+const KANJI_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々]/u;
+
+interface JackpotWordRow {
+  id: number;
+  lemma: string;
+  reading: string;
+  romaji: string;
+  furigana: string;
+  glosses: string;
+}
+
+interface JackpotLinkRow {
+  word_id: number;
+  song_id: number;
+  line_id: number;
+  seen_as: string | null;
+}
+
+interface JackpotLineRow {
+  id: number;
+  song_id: number;
+  text: string;
+  tokens: string;
+  translation: string | null;
+  title: string | null;
+  title_furigana: string | null;
+}
+
+function wordFurigana(row: JackpotWordRow): FuriganaSegment[] {
+  const parsed = parseCached<FuriganaSegment[]>(row.furigana, []);
+  if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+  return [
+    {
+      text: row.lemma,
+      ruby: KANJI_RE.test(row.lemma) ? row.reading : "",
+    },
+  ];
+}
+
+function wordGlosses(row: JackpotWordRow): string[] {
+  const parsed = parseCached<string[]>(row.glosses, []);
+  return Array.isArray(parsed)
+    ? parsed.filter((gloss) => typeof gloss === "string")
+    : [];
+}
+
+function chooseHighlight(
+  seenAs: string | null,
+  tokens: AnalyzedToken[],
+  word: JackpotWordRow,
+  lineText: string,
+): string {
+  const seen = seenAs?.trim();
+  if (seen && lineText.includes(seen)) return seen;
+  for (const token of tokens) {
+    if (
+      token.surface === word.lemma ||
+      token.baseForm === word.lemma ||
+      token.surface === seen ||
+      token.baseForm === seen
+    ) {
+      return token.surface;
+    }
+  }
+  return seen || word.lemma;
+}
+
+function sliceFurigana(
+  segments: FuriganaSegment[],
+  start: number,
+  end: number,
+): FuriganaSegment[] {
+  const out: FuriganaSegment[] = [];
+  let offset = 0;
+  for (const segment of segments) {
+    const segStart = offset;
+    const segEnd = offset + segment.text.length;
+    offset = segEnd;
+    if (segEnd <= start || segStart >= end) continue;
+    const from = Math.max(0, start - segStart);
+    const to = Math.min(segment.text.length, end - segStart);
+    const text = segment.text.slice(from, to);
+    if (text) out.push({ text, ruby: segment.ruby });
+  }
+  return out;
+}
+
+function splitLineFurigana(
+  segments: FuriganaSegment[],
+  highlight: string,
+): JackpotLinePart[] {
+  if (!highlight) return [{ furigana: segments, highlight: false }];
+  const full = segments.map((segment) => segment.text).join("");
+  const start = full.indexOf(highlight);
+  if (start < 0) return [{ furigana: segments, highlight: false }];
+  const end = start + highlight.length;
+  const parts: JackpotLinePart[] = [];
+  const before = sliceFurigana(segments, 0, start);
+  const hit = sliceFurigana(segments, start, end);
+  const after = sliceFurigana(segments, end, full.length);
+  if (before.length > 0) parts.push({ furigana: before, highlight: false });
+  if (hit.length > 0) parts.push({ furigana: hit, highlight: true });
+  if (after.length > 0) parts.push({ furigana: after, highlight: false });
+  return parts;
+}
 
 /**
- * Reward data for the jackpot card, resolved from caches only.
- *
- * The jackpot card must appear instantly, so nothing here may ask the model
- * for hooks: only characters that already have one — in the user's
- * kanji_mnemonics table or the shipped artifact — are included. Cards without
- * one are simply absent from the map. One pass over the queue's cards, one
- * batched cache read per source.
+ * Word cards for the 大当たり reward, resolved at queue time from the
+ * database only. Three batched reads at most — words, word-song links, and
+ * the chosen lyric lines with their analyses and song titles — so no card
+ * ever triggers a per-card query or a model call.
  */
-function buildJackpots(cards: Card[]): Record<number, JackpotKanji> {
-  const candidates = new Map<number, { word: string; chars: string[] }>();
-  const allChars = new Set<string>();
+function buildJackpots(cards: Card[]): Record<number, JackpotWord> {
+  const db = getDb();
+  const candidates = cards.filter(
+    (card): card is Card & { wordId: number } =>
+      typeof card.wordId === "number",
+  );
+  if (candidates.length === 0) return {};
 
-  for (const card of cards) {
-    const answer = card.back?.answer ?? "";
-    const front = card.front?.jp ?? "";
-    const word = JACKPOT_KANJI_RE.test(answer)
-      ? answer
-      : JACKPOT_KANJI_RE.test(front)
-        ? front
-        : "";
-    if (!word) continue;
-    const chars = [...word].filter((ch) => JACKPOT_KANJI_RE.test(ch));
-    if (chars.length === 0) continue;
-    candidates.set(card.id, { word, chars });
-    for (const ch of chars) allChars.add(ch);
+  const wordIds = [...new Set(candidates.map((card) => card.wordId))];
+  const wordJson = JSON.stringify(wordIds);
+  const words = db
+    .query<JackpotWordRow, [string]>(
+      `SELECT id, lemma, reading, romaji, furigana, glosses
+         FROM words WHERE id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(wordJson);
+  const wordById = new Map(words.map((word) => [word.id, word]));
+
+  const links = db
+    .query<JackpotLinkRow, [string]>(
+      `SELECT word_id, song_id, line_id, seen_as
+         FROM word_songs WHERE word_id IN (SELECT value FROM json_each(?))
+        ORDER BY line_id ASC`,
+    )
+    .all(wordJson);
+  const linksByWord = new Map<number, JackpotLinkRow[]>();
+  const seenByWordLine = new Map<string, string | null>();
+  for (const link of links) {
+    const list = linksByWord.get(link.word_id) ?? [];
+    list.push(link);
+    linksByWord.set(link.word_id, list);
+    seenByWordLine.set(`${link.word_id}:${link.line_id}`, link.seen_as);
   }
 
-  if (allChars.size === 0) return {};
-  const chars = [...allChars];
-  // cachedKanjiMnemonics already checks the shipped artifact and then the
-  // user's own table; neither path calls the model.
-  const hooks = cachedKanjiMnemonics(chars);
-  const shipped = shippedMnemonics(chars);
-  const out: Record<number, JackpotKanji> = {};
+  const picked = new Map<
+    number,
+    { word: JackpotWordRow; lineId: number | null; seenAs: string | null }
+  >();
+  const lineIds = new Set<number>();
+  for (const card of candidates) {
+    const word = wordById.get(card.wordId);
+    if (!word) continue;
+    let lineId: number | null = null;
+    let seenAs: string | null = null;
+    if (typeof card.lineId === "number") {
+      lineId = card.lineId;
+      seenAs = seenByWordLine.get(`${card.wordId}:${lineId}`) ?? null;
+    } else {
+      const wordLinks = linksByWord.get(card.wordId) ?? [];
+      const ownSong =
+        typeof card.songId === "number"
+          ? wordLinks.find((link) => link.song_id === card.songId)
+          : undefined;
+      const link = ownSong ?? wordLinks[0];
+      if (link) {
+        lineId = link.line_id;
+        seenAs = link.seen_as;
+      }
+    }
+    if (lineId !== null) lineIds.add(lineId);
+    picked.set(card.id, { word, lineId, seenAs });
+  }
 
-  for (const [cardId, { word, chars: cardChars }] of candidates) {
-    const char = cardChars.find((ch) => hooks[ch]);
-    if (!char) continue;
-    const hook = hooks[char];
-    const info = dict().kanji(char);
-    out[cardId] = {
-      char,
-      on: info?.on ?? [],
-      kun: info?.kun ?? [],
-      meanings: info?.meanings ?? [],
-      hook: { meaning: hook.meaning, reading: hook.reading },
-      parts: shipped[char]?.components ?? [],
-      word,
+  const lineById = new Map<number, JackpotLineRow>();
+  if (lineIds.size > 0) {
+    const ids = [...lineIds];
+    const rows = db
+      .query<JackpotLineRow, [string]>(
+        `SELECT l.id, l.song_id, l.text, l.tokens, a.translation,
+                s.title AS title, s.title_furigana AS title_furigana
+           FROM lines l
+           LEFT JOIN line_analysis a ON a.line_id = l.id
+           LEFT JOIN songs s ON s.id = l.song_id
+          WHERE l.id IN (SELECT value FROM json_each(?))`,
+      )
+      .all(JSON.stringify(ids));
+    for (const row of rows) lineById.set(row.id, row);
+  }
+
+  const out: Record<number, JackpotWord> = {};
+  for (const card of candidates) {
+    const choice = picked.get(card.id);
+    if (!choice) continue;
+    const { word, lineId, seenAs } = choice;
+    let line: JackpotLine | null = null;
+    if (lineId !== null) {
+      const row = lineById.get(lineId);
+      if (row) {
+        const tokens = parseCached<AnalyzedToken[]>(row.tokens, []);
+        const fromTokens = lineFurigana(tokens);
+        const furigana =
+          fromTokens.length > 0 ? fromTokens : [{ text: row.text, ruby: "" }];
+        const highlight = chooseHighlight(seenAs, tokens, word, row.text);
+        line = {
+          text: row.text,
+          furigana,
+          parts: splitLineFurigana(furigana, highlight),
+          highlight,
+          translation: row.translation?.trim() ? row.translation.trim() : null,
+          romaji: lineRomaji(tokens),
+          songTitle: row.title ?? "",
+          songTitleFurigana: parseSegments(row.title_furigana),
+        };
+      }
+    }
+    out[card.id] = {
+      lemma: word.lemma,
+      reading: word.reading,
+      romaji: word.romaji,
+      furigana: wordFurigana(word),
+      glosses: wordGlosses(word),
+      line,
     };
   }
   return out;
