@@ -18,6 +18,7 @@ import * as youtube from "../lyrics/youtube";
 import { parseLrc, parsePlain } from "../lyrics/lrc";
 import { buildLesson } from "../lesson/build";
 import { seedKatakanaDeck, katakanaDeckSize } from "../lesson/kana-deck";
+import { kanaChoices } from "../lesson/kana-choices";
 import { annotate, annotateWithReading } from "../lesson/titles";
 import * as srs from "../srs/store";
 import {
@@ -851,6 +852,7 @@ api.get("/review/queue", (c) => {
     cards,
     cloze: buildClozeChoices(cards),
     listening: buildListeningChoices(cards),
+    kana: buildKanaChoices(cards),
     previews,
   });
 });
@@ -989,6 +991,24 @@ function buildListeningChoices(
     // The client compares the pick against this, so it has to be the same string
     // the option was built from.
     card.back.lineTranslation = answer;
+  }
+  return out;
+}
+
+/**
+ * Multiple-choice options for kana cards: romaji look-alikes of the character.
+ *
+ * A kana card used to be self-graded; the pick gives it a checked answer. An
+ * older session without options simply gets no entry and falls back to reveal.
+ */
+function buildKanaChoices(
+  cards: { id: number; kind: string; front: { jp?: string } }[],
+): Record<number, string[]> {
+  const out: Record<number, string[]> = {};
+  for (const card of cards) {
+    if (card.kind !== "kana" || !card.front.jp) continue;
+    const choices = kanaChoices(card.front.jp);
+    if (choices.length === 4) out[card.id] = choices;
   }
   return out;
 }

@@ -12,7 +12,7 @@ import type { CardBack, CardFront } from '../../shared/types';
  * default.
  */
 
-const KATAKANA_BASIC = [
+export const KATAKANA_BASIC = [
   'ア', 'イ', 'ウ', 'エ', 'オ',
   'カ', 'キ', 'ク', 'ケ', 'コ',
   'サ', 'シ', 'ス', 'セ', 'ソ',
@@ -25,7 +25,7 @@ const KATAKANA_BASIC = [
   'ワ', 'ヲ', 'ン',
 ];
 
-const KATAKANA_DAKUTEN = [
+export const KATAKANA_DAKUTEN = [
   'ガ', 'ギ', 'グ', 'ゲ', 'ゴ',
   'ザ', 'ジ', 'ズ', 'ゼ', 'ゾ',
   'ダ', 'ヂ', 'ヅ', 'デ', 'ド',
@@ -34,7 +34,7 @@ const KATAKANA_DAKUTEN = [
 ];
 
 /** Digraphs that are the usual sticking point in loanwords. */
-const KATAKANA_COMBOS = [
+export const KATAKANA_COMBOS = [
   'キャ', 'キュ', 'キョ', 'シャ', 'シュ', 'ショ', 'チャ', 'チュ', 'チョ',
   'ニャ', 'ニュ', 'ニョ', 'ヒャ', 'ヒュ', 'ヒョ', 'ミャ', 'ミュ', 'ミョ',
   'リャ', 'リュ', 'リョ', 'ギャ', 'ギュ', 'ギョ', 'ジャ', 'ジュ', 'ジョ',
