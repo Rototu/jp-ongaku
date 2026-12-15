@@ -223,15 +223,17 @@ html.phone .flashcard .ph-choice-result .ph-choice-wrong s {
 html.phone .flashcard .ph-choice-picked {
   align-self: flex-start;
   display: inline-block;
-  padding: 3px 10px;
+  max-width: 100%;
+  padding: 5px 11px;
   border: 1.5px solid var(--leaf);
-  border-radius: 999px;
+  border-radius: 10px;
   background: var(--mint-pale);
   color: var(--leaf-dark);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-family: var(--body);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  letter-spacing: 0;
 }
 
 /* Inline on the phone so the tab never hangs over a scrolling card's top edge. */
@@ -249,17 +251,43 @@ html.phone .flashcard:has(.ph-peek) .flags {
    screen instead of the 40px desktop size. */
 html.phone .flashcard .big-jp.ph-solo {
   font-size: min(120px, 28vw);
-  line-height: 1;
+  line-height: 1.15;
 }
 
 html.phone .flashcard .big-jp.ph-short {
   font-size: min(72px, 18vw);
-  line-height: 1;
+  line-height: 1.5;
+}
+
+html.phone .flashcard > .ph-question .big-jp {
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+html.phone .flashcard > .ph-question .big-jp:not(.ph-solo):not(.ph-short) {
+  line-height: 1.9;
+}
+
+html.phone .flashcard > .ph-question .big-jp ruby {
+  white-space: nowrap;
+}
+
+html.phone .flashcard .big-jp rt {
+  font-size: clamp(14px, 0.45em, 24px);
 }
 
 html.phone .flashcard .big-jp.ph-solo rt,
 html.phone .flashcard .big-jp.ph-short rt {
   line-height: 1;
+}
+
+html.phone .flashcard .answer {
+  font-size: 22px;
+  line-height: 1.22;
+}
+
+html.phone .flashcard .glosses {
+  margin-top: 6px;
 }
 
 html.phone .flashcard .answer-row {
@@ -521,6 +549,23 @@ html.phone .ph-dock .meaning-grid button {
   font-size: 15.5px;
   font-weight: 600;
   line-height: 1.3;
+}
+
+/* Meaning options are sentences and can wrap to two lines: tighter rows keep
+   all four inside the fixed-height dock without clipping the last one. */
+html.phone .ph-dock:has(.meaning-grid) .ph-dock-body {
+  padding: 2px 4px;
+}
+
+html.phone .ph-dock .meaning-grid {
+  gap: 5px;
+}
+
+html.phone .ph-dock .meaning-grid button {
+  min-height: 44px;
+  padding: 5px 12px;
+  font-size: clamp(12.5px, 3vw, 13.5px);
+  line-height: 1.22;
 }
 
 html.phone .ph-dock .choice-grid button:active:not(:disabled),
