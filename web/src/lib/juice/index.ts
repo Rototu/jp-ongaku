@@ -21,3 +21,5 @@ export type { HapticKind, HapticCue } from './haptics';
 export { isMuted, setMuted, useMuted } from './mute';
 export { verdictFor } from './verdict';
 export type { VerdictSource, VerdictOutcome } from './verdict';
+export { shouldRollJackpot, JackpotRolls } from './jackpot';
+export type { JackpotRollConditions, JackpotRollOptions } from './jackpot';

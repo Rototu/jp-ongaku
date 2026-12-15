@@ -15,6 +15,9 @@ export function useBackToClose(
 ): { close: (after?: () => void) => void } {
   const onCloseRef = useRef(onClose);
   const afterRef = useRef<(() => void) | null>(null);
+  // Set from `close` until its popstate lands. Until then our entry still looks
+  // like it is on top, so a second tap would go back twice and leave the page.
+  const closingRef = useRef(false);
 
   useEffect(() => {
     onCloseRef.current = onClose;
@@ -22,10 +25,12 @@ export function useBackToClose(
 
   useEffect(() => {
     if (!open) return;
+    closingRef.current = false;
     history.pushState({ phSheet: true }, '');
     let popped = false;
     const onPop = () => {
       popped = true;
+      closingRef.current = false;
       const after = afterRef.current;
       afterRef.current = null;
       onCloseRef.current();
@@ -41,7 +46,9 @@ export function useBackToClose(
   }, [open]);
 
   const close = useCallback((after?: () => void) => {
+    if (closingRef.current) return;
     if (history.state?.phSheet) {
+      closingRef.current = true;
       afterRef.current = after ?? null;
       history.back();
     } else {

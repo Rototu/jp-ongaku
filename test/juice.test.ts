@@ -1,48 +1,21 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Db } from '../server/sqlite';
 import { _setDbForTests, getDb } from '../server/db';
-import { _setMnemonicSourceForTests } from '../server/mnemonics';
-import { dict } from '../server/dict';
-import * as analyze from '../server/llm/analyze';
 import { api } from '../server/routes/api';
+import type { FuriganaSegment, JackpotWord } from '../shared/types';
 
 /**
- * Server-side XP, levels and jackpot data: every grade writes one xp_events row
- * in the same transaction as its review, and the queue resolves jackpots from
- * caches only — never by calling the model.
+ * Server-side XP, levels and jackpot word data: every grade writes one
+ * xp_events row in the same transaction as its review, and the queue resolves
+ * jackpot words from the database only — never by calling the model.
  */
-
-let dir: string;
-let jsonl: string;
 
 beforeEach(() => {
   _setDbForTests(new Db(':memory:'));
-  dir = mkdtempSync(join(tmpdir(), 'ongaku-juice-'));
-  jsonl = join(dir, 'kanji-mnemonics.jsonl');
-  writeFileSync(
-    jsonl,
-    [
-      {
-        char: '駆',
-        meaning: 'a horse dashing across the districts',
-        reading: 'KU sounds like a coo',
-        readingKey: 'ク',
-        components: ['馬', '区'],
-      },
-    ]
-      .map((r) => JSON.stringify(r))
-      .join('\n'),
-  );
-  _setMnemonicSourceForTests(jsonl, join(dir, 'mnemonics.db'));
 });
 
 afterEach(() => {
-  _setMnemonicSourceForTests();
   _setDbForTests(null);
-  rmSync(dir, { recursive: true, force: true });
 });
 
 function addCard(opts: {
@@ -50,15 +23,21 @@ function addCard(opts: {
   dedupeKey?: string;
   front?: Record<string, unknown>;
   back?: Record<string, unknown>;
+  wordId?: number | null;
+  lineId?: number | null;
+  songId?: number | null;
 } = {}): number {
   const db = getDb();
   const card = db
     .prepare(
-      `INSERT INTO cards (kind, dedupe_key, front, back, created_at)
-       VALUES (?, ?, ?, ?, datetime('now')) RETURNING id`,
+      `INSERT INTO cards (kind, song_id, line_id, word_id, dedupe_key, front, back, created_at)
+       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now')) RETURNING id`,
     )
     .get(
       opts.kind ?? 'vocab',
+      opts.songId ?? null,
+      opts.lineId ?? null,
+      opts.wordId ?? null,
       opts.dedupeKey ?? `k${Math.random()}`,
       JSON.stringify(opts.front ?? { prompt: 'p', jp: '夜に駆ける' }),
       JSON.stringify(opts.back ?? { answer: 'to run at night' }),
@@ -68,6 +47,108 @@ function addCard(opts: {
     new Date(Date.now() - 60_000).toISOString(),
   );
   return card.id;
+}
+
+function addSong(title: string, titleFurigana?: FuriganaSegment[]): number {
+  const row = getDb()
+    .prepare(
+      `INSERT INTO songs (title, artist, source, created_at, title_furigana)
+       VALUES (?, 'test', 'paste', datetime('now'), ?) RETURNING id`,
+    )
+    .get(title, titleFurigana ? JSON.stringify(titleFurigana) : null) as {
+    id: number;
+  };
+  return row.id;
+}
+
+function addWord(opts: {
+  lemma: string;
+  reading?: string;
+  romaji?: string;
+  furigana?: FuriganaSegment[];
+  glosses?: string[];
+}): number {
+  const row = getDb()
+    .prepare(
+      `INSERT INTO words (lemma, reading, romaji, furigana, glosses, created_at)
+       VALUES (?, ?, ?, ?, ?, datetime('now')) RETURNING id`,
+    )
+    .get(
+      opts.lemma,
+      opts.reading ?? opts.lemma,
+      opts.romaji ?? '',
+      JSON.stringify(opts.furigana ?? [{ text: opts.lemma, ruby: '' }]),
+      JSON.stringify(opts.glosses ?? ['meaning']),
+    ) as { id: number };
+  return row.id;
+}
+
+function token(
+  surface: string,
+  rubyText: string,
+  reading = rubyText,
+  romaji = '',
+  baseForm = surface,
+): Record<string, unknown> {
+  return {
+    idx: 0,
+    surface,
+    reading,
+    romaji,
+    baseForm,
+    baseReading: reading,
+    pos: '名詞',
+    posDetail: '',
+    furigana: [{ text: surface, ruby: rubyText }],
+    filler: false,
+    priority: 1,
+    grammar: [],
+    parts: [surface],
+  };
+}
+
+function addLine(opts: {
+  songId: number;
+  idx?: number;
+  text: string;
+  tokens?: Record<string, unknown>[];
+  translation?: string | null;
+  withAnalysis?: boolean;
+}): number {
+  const row = getDb()
+    .prepare(
+      `INSERT INTO lines (song_id, idx, text, tokens)
+       VALUES (?, ?, ?, ?) RETURNING id`,
+    )
+    .get(
+      opts.songId,
+      opts.idx ?? Math.floor(Math.random() * 1_000_000),
+      opts.text,
+      JSON.stringify(opts.tokens ?? []),
+    ) as { id: number };
+  if (opts.withAnalysis || opts.translation !== undefined) {
+    getDb()
+      .prepare(
+        `INSERT INTO line_analysis (line_id, translation, updated_at)
+         VALUES (?, ?, datetime('now'))`,
+      )
+      .run(row.id, opts.translation ?? null);
+  }
+  return row.id;
+}
+
+function addWordSong(
+  wordId: number,
+  songId: number,
+  lineId: number,
+  seenAs: string | null,
+): void {
+  getDb()
+    .prepare(
+      `INSERT INTO word_songs (word_id, song_id, line_id, seen_as)
+       VALUES (?, ?, ?, ?)`,
+    )
+    .run(wordId, songId, lineId, seenAs);
 }
 
 async function grade(body: Record<string, unknown>) {
@@ -212,71 +293,222 @@ describe('XP persistence on grade', () => {
   });
 });
 
-describe('queue jackpots', () => {
-  test('resolves only cached or shipped kanji and never generates hooks', async () => {
-    const db = getDb();
-    // Shipped artifact has 駆, but not 夜 — the first kanji with a hook wins.
-    const shippedCard = addCard({
-      kind: 'vocab',
-      front: { prompt: 'How do you read this word?', jp: '夜に駆ける' },
-      back: { answer: 'to run at night' },
+describe('queue jackpot words', () => {
+  test('every word_id card is eligible — vocab, cloze, recall and kana-only — but kana, listening and grammar are not', async () => {
+    const wordId = addWord({
+      lemma: '沈む',
+      reading: 'しずむ',
+      romaji: 'shizumu',
+      furigana: [
+        { text: '沈', ruby: 'しず' },
+        { text: 'む', ruby: '' },
+      ],
+      glosses: ['to sink', 'be submerged'],
     });
-    // A user-cached hook in kanji_mnemonics, with no shipped components.
-    db.prepare(
-      `INSERT INTO kanji_mnemonics (char, meaning, reading, reading_key, provider, created_at)
-       VALUES ('言', 'lines from a mouth', 'GEN sounds like genie', 'ゲン', 'test', datetime('now'))`,
-    ).run();
-    const cachedCard = addCard({
-      kind: 'recall',
-      front: { prompt: 'Recall the word' },
-      back: { answer: '言う' },
+    const kanaWordId = addWord({
+      lemma: 'きらきら',
+      reading: 'きらきら',
+      romaji: 'kirakira',
+      furigana: [{ text: 'きらきら', ruby: '' }],
+      glosses: ['sparkling'],
     });
-    // No hook anywhere: absent from the map.
-    const plainCard = addCard({
-      kind: 'vocab',
-      front: { prompt: 'p', jp: '未' },
-      back: { answer: 'not yet' },
-    });
+    const vocab = addCard({ kind: 'vocab', wordId });
+    const cloze = addCard({ kind: 'cloze', wordId });
+    const recall = addCard({ kind: 'recall', wordId });
+    const kanaOnlyWord = addCard({ kind: 'vocab', wordId: kanaWordId });
+    const kana = addCard({ kind: 'kana' });
+    const listening = addCard({ kind: 'listening' });
+    const grammar = addCard({ kind: 'grammar' });
+    const wordlessVocab = addCard({ kind: 'vocab' });
 
-    const generate = spyOn(analyze, 'generateKanjiMnemonics');
-    try {
-      const res = await api.request('/review/queue?limit=50');
-      expect(res.status).toBe(200);
-      const body = await res.json();
-      expect(generate).not.toHaveBeenCalled();
+    const res = await api.request('/review/queue?limit=50');
+    expect(res.status).toBe(200);
+    const body = await res.json();
 
-      const kakeru = dict().kanji('駆');
-      expect(body.jackpots[shippedCard]).toEqual({
-        char: '駆',
-        on: kakeru?.on ?? [],
-        kun: kakeru?.kun ?? [],
-        meanings: kakeru?.meanings ?? [],
-        hook: {
-          meaning: 'a horse dashing across the districts',
-          reading: 'KU sounds like a coo',
-        },
-        parts: ['馬', '区'],
-        word: '夜に駆ける',
-      });
-      const iu = dict().kanji('言');
-      expect(body.jackpots[cachedCard]).toEqual({
-        char: '言',
-        on: iu?.on ?? [],
-        kun: iu?.kun ?? [],
-        meanings: iu?.meanings ?? [],
-        hook: {
-          meaning: 'lines from a mouth',
-          reading: 'GEN sounds like genie',
-        },
-        parts: [],
-        word: '言う',
-      });
-      expect(body.jackpots[plainCard]).toBeUndefined();
-      expect(Object.keys(body.jackpots).sort()).toEqual(
-        [String(shippedCard), String(cachedCard)].sort(),
-      );
-    } finally {
-      generate.mockRestore();
+    expect(Object.keys(body.jackpots).map(Number).sort((a, b) => a - b)).toEqual(
+      [vocab, cloze, recall, kanaOnlyWord].sort((a, b) => a - b),
+    );
+    for (const ineligible of [kana, listening, grammar, wordlessVocab]) {
+      expect(body.jackpots[ineligible]).toBeUndefined();
     }
+
+    expect(body.jackpots[vocab]).toEqual({
+      lemma: '沈む',
+      reading: 'しずむ',
+      romaji: 'shizumu',
+      furigana: [
+        { text: '沈', ruby: 'しず' },
+        { text: 'む', ruby: '' },
+      ],
+      glosses: ['to sink', 'be submerged'],
+      line: null,
+    } satisfies JackpotWord);
+    expect(body.jackpots[kanaOnlyWord].lemma).toBe('きらきら');
+    expect(body.jackpots[kanaOnlyWord].romaji).toBe('kirakira');
+    expect(body.jackpots[kanaOnlyWord].furigana).toEqual([
+      { text: 'きらきら', ruby: '' },
+    ]);
+  });
+
+  test('line choice uses the card line, else word_songs preferring the card song, and highlights seen_as', async () => {
+    const songB = addSong('夜に駆ける', [
+      { text: '夜', ruby: 'よる' },
+      { text: 'に', ruby: '' },
+      { text: '駆', ruby: 'か' },
+      { text: 'ける', ruby: '' },
+    ]);
+    const songA = addSong('別の歌');
+    const wordId = addWord({
+      lemma: '沈む',
+      reading: 'しずむ',
+      romaji: 'shizumu',
+      furigana: [
+        { text: '沈', ruby: 'しず' },
+        { text: 'む', ruby: '' },
+      ],
+      glosses: ['to sink'],
+    });
+    const otherLine = addLine({
+      songId: songB,
+      text: '沈む夜',
+      tokens: [
+        token('沈', 'しず', 'しず', 'shizu', '沈む'),
+        token('む', '', 'む', 'mu', '沈む'),
+        token('夜', 'よる', 'よる', 'yoru'),
+      ],
+    });
+    const preferredLine = addLine({
+      songId: songA,
+      text: '沈んじゃった',
+      tokens: [
+        token('沈ん', 'しず', 'しずん', 'shizun', '沈む'),
+        token('じゃった', '', 'じゃった', 'jatta'),
+      ],
+      translation: 'I sank.',
+      withAnalysis: true,
+    });
+    const ownLine = addLine({
+      songId: songB,
+      text: '沈むように',
+      tokens: [
+        token('沈', 'しず', 'しず', 'shizu', '沈む'),
+        token('む', '', 'む', 'mu', '沈む'),
+        token('ように', '', 'ように', 'you ni'),
+      ],
+      translation: 'like sinking',
+      withAnalysis: true,
+    });
+    addWordSong(wordId, songB, otherLine, '沈む');
+    addWordSong(wordId, songA, preferredLine, '沈ん');
+    addWordSong(wordId, songB, ownLine, '沈む');
+
+    const ownCard = addCard({
+      kind: 'cloze',
+      wordId,
+      lineId: ownLine,
+      songId: songB,
+    });
+    const preferredCard = addCard({
+      kind: 'vocab',
+      wordId,
+      songId: songA,
+    });
+    const songC = addSong('Third song');
+    const firstLinkCard = addCard({
+      kind: 'recall',
+      wordId,
+      songId: songC,
+    });
+
+    const res = await api.request('/review/queue?limit=50');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    const own: JackpotWord = body.jackpots[ownCard];
+    expect(own.line?.text).toBe('沈むように');
+    expect(own.line?.translation).toBe('like sinking');
+    expect(own.line?.songTitle).toBe('夜に駆ける');
+    expect(own.line?.songTitleFurigana).toEqual([
+      { text: '夜', ruby: 'よる' },
+      { text: 'に', ruby: '' },
+      { text: '駆', ruby: 'か' },
+      { text: 'ける', ruby: '' },
+    ]);
+    expect(own.line?.romaji).toBe('shizu mu you ni');
+    expect(own.line?.furigana).toEqual([
+      { text: '沈', ruby: 'しず' },
+      { text: 'むように', ruby: '' },
+    ]);
+    expect(own.line?.parts.find((part) => part.highlight)?.furigana.map((s) => s.text).join('')).toBe('沈む');
+
+    const preferred: JackpotWord = body.jackpots[preferredCard];
+    expect(preferred.line?.text).toBe('沈んじゃった');
+    // word_songs.seen_as is the form the line actually wears — highlight it.
+    expect(preferred.line?.highlight).toBe('沈ん');
+    expect(preferred.line?.translation).toBe('I sank.');
+    const hit = preferred.line?.parts.find((part) => part.highlight);
+    expect(hit?.furigana.map((s) => s.text).join('')).toBe('沈ん');
+
+    const first: JackpotWord = body.jackpots[firstLinkCard];
+    expect(first.line?.text).toBe('沈む夜');
+  });
+
+  test('missing translation becomes null and a word without a line resolves with line null', async () => {
+    const songId = addSong('Unanalysed');
+    const translatedWord = addWord({
+      lemma: '進む',
+      reading: 'すすむ',
+      romaji: 'susumu',
+      glosses: ['to advance'],
+    });
+    const blankTranslationWord = addWord({
+      lemma: '住む',
+      reading: 'すむ',
+      romaji: 'sumu',
+      glosses: ['to live'],
+    });
+    const noLineWord = addWord({
+      lemma: '包む',
+      reading: 'つつむ',
+      romaji: 'tsutsumu',
+      glosses: ['to wrap'],
+    });
+    const unanalysedLine = addLine({
+      songId,
+      text: '進む道',
+      tokens: [token('進', 'すす', 'すす', 'susu', '進む')],
+    });
+    const blankTranslationLine = addLine({
+      songId,
+      text: '住む街',
+      tokens: [token('住', 'す', 'す', 'su', '住む')],
+      translation: '   ',
+      withAnalysis: true,
+    });
+    addWordSong(translatedWord, songId, unanalysedLine, '進む');
+    addWordSong(blankTranslationWord, songId, blankTranslationLine, '住む');
+
+    const noTranslationCard = addCard({ kind: 'vocab', wordId: translatedWord });
+    const blankTranslationCard = addCard({
+      kind: 'cloze',
+      wordId: blankTranslationWord,
+    });
+    const noLineCard = addCard({ kind: 'recall', wordId: noLineWord });
+
+    const res = await api.request('/review/queue?limit=50');
+    expect(res.status).toBe(200);
+    const body = await res.json();
+
+    const noAnalysis: JackpotWord = body.jackpots[noTranslationCard];
+    expect(noAnalysis.line?.text).toBe('進む道');
+    expect(noAnalysis.line?.translation).toBeNull();
+
+    const blank: JackpotWord = body.jackpots[blankTranslationCard];
+    expect(blank.line?.text).toBe('住む街');
+    expect(blank.line?.translation).toBeNull();
+
+    const noLine: JackpotWord = body.jackpots[noLineCard];
+    expect(noLine.lemma).toBe('包む');
+    expect(noLine.line).toBeNull();
   });
 });
