@@ -1,5 +1,7 @@
 // Shared between server and web. Keep it free of runtime imports.
 
+import type { XpSummary } from './xp';
+
 export type CardKind =
   | 'vocab'
   | 'recall'
@@ -243,6 +245,8 @@ export interface ReviewQueue {
   /** Kana: romaji look-alikes on offer, the right one among them. */
   kana?: Record<number, string[]>;
   previews: Record<number, GradePreview>;
+  /** Jackpot reward data for cards whose kanji has a cached or shipped hook. */
+  jackpots: Record<number, JackpotKanji>;
 }
 
 export interface ReviewGrade {
@@ -275,6 +279,23 @@ export interface Stats {
   weeklyReviews: number[];
   /** Seconds of song playback logged this week, one entry per day, oldest first. */
   dailyListenSec: number[];
+  /** Cumulative XP and where it places the learner on the level curve. */
+  xp: XpSummary;
+}
+
+/**
+ * A reward card for one kanji on a card: its readings and meanings, plus the
+ * memory hook and the parts it was built from. Resolved at queue time from
+ * caches only, so a jackpot never waits on the model.
+ */
+export interface JackpotKanji {
+  char: string;
+  on: string[];
+  kun: string[];
+  meanings: string[];
+  hook: { meaning: string; reading: string };
+  parts: string[];
+  word: string;
 }
 
 /**

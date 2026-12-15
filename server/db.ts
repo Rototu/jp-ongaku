@@ -7,7 +7,7 @@ import { REPLICA_DB, USER_DB, ensureDirs, remoteDbConfig } from "./paths";
  * back up by hand.
  */
 
-const SCHEMA_VERSION = 8;
+const SCHEMA_VERSION = 9;
 
 export { SCHEMA_VERSION };
 
@@ -74,6 +74,8 @@ function migrate(d: Db) {
   // covers — a new table needs no step of its own.
   addSeenAsColumn(d); // v7
   addSourceIdColumn(d); // v8
+  // v9 adds the xp_events table, which createBaseSchema above already
+  // covers — a new table needs no step of its own.
 
   d.prepare("INSERT OR REPLACE INTO schema_meta (k, v) VALUES (?, ?)").run(
     "version",
@@ -369,6 +371,23 @@ function createBaseSchema(d: Db) {
       UNIQUE (term, reading, question)
     );
 
+    -- Every point of XP earned, tied to the review that earned it. One row per
+    -- grade, written in the same transaction as the review so the two cannot
+    -- disagree. Kept as an event log rather than a running total so the curve
+    -- can change later without rewriting history.
+    CREATE TABLE IF NOT EXISTS xp_events (
+      id        INTEGER PRIMARY KEY,
+      review_id INTEGER REFERENCES reviews(id),
+      ts        TEXT NOT NULL,
+      xp        INTEGER NOT NULL,
+      mode      TEXT NOT NULL,
+      correct   INTEGER NOT NULL,
+      peeked    INTEGER NOT NULL,
+      combo     INTEGER NOT NULL,
+      fever     INTEGER NOT NULL,
+      jackpot   INTEGER NOT NULL
+    );
+
     CREATE INDEX IF NOT EXISTS idx_lines_song ON lines(song_id, idx);
     CREATE INDEX IF NOT EXISTS idx_cards_song ON cards(song_id);
     CREATE INDEX IF NOT EXISTS idx_cards_word ON cards(word_id);
@@ -377,6 +396,7 @@ function createBaseSchema(d: Db) {
     CREATE INDEX IF NOT EXISTS idx_reviews_ts ON reviews(ts);
     CREATE INDEX IF NOT EXISTS idx_word_songs_song ON word_songs(song_id);
     CREATE INDEX IF NOT EXISTS idx_word_questions_term ON word_questions(term, reading, created_at);
+    CREATE INDEX IF NOT EXISTS idx_xp_events_ts ON xp_events(ts);
   `);
 }
 

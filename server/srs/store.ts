@@ -15,6 +15,7 @@ import type {
   Stats,
   TroubleCluster,
 } from '../../shared/types';
+import { levelFor, xpFor, type XpFacts, type XpGradeResult } from '../../shared/xp';
 
 /** A cached JSON column this server wrote itself; a bad row degrades, not 500s. */
 function parseCached<T>(text: string, fallback: T): T {
@@ -244,9 +245,16 @@ export interface GradeResult {
   dueAt: string;
   leech: boolean;
   becameLeech: boolean;
+  xp: XpGradeResult;
 }
 
-export function grade(cardId: number, quality: number, ms = 0, given?: string): GradeResult {
+export function grade(
+  cardId: number,
+  quality: number,
+  ms = 0,
+  given?: string,
+  juice?: XpFacts,
+): GradeResult {
   const db = getDb();
   const row = db
     .query<CardRow, [number]>(`${SELECT_CARD} WHERE c.id = ?`)
@@ -263,8 +271,19 @@ export function grade(cardId: number, quality: number, ms = 0, given?: string): 
     },
     quality,
   );
+  // Desktop and old clients send no juice facts. They still earn flat XP so a
+  // card graded anywhere counts, and the guardrail holds: self-grades never
+  // build combo or drops.
+  const facts: XpFacts = juice ?? {
+    mode: 'self',
+    correct: quality >= 3,
+    peeked: false,
+    combo: 0,
+    fever: false,
+    jackpot: false,
+  };
 
-  db.transaction(() => {
+  const xp = db.transaction(() => {
     db.prepare(
       `UPDATE srs SET ease = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?,
        last_quality = ?, leech = ? WHERE card_id = ?`,
@@ -278,13 +297,32 @@ export function grade(cardId: number, quality: number, ms = 0, given?: string): 
       next.leech ? 1 : 0,
       cardId,
     );
-    db.prepare('INSERT INTO reviews (card_id, ts, quality, ms, given) VALUES (?, ?, ?, ?, ?)').run(
-      cardId,
-      nowIso(),
-      quality,
-      Math.round(ms),
-      given ?? null,
+    const ts = nowIso();
+    const review = db
+      .prepare(
+        'INSERT INTO reviews (card_id, ts, quality, ms, given) VALUES (?, ?, ?, ?, ?) RETURNING id',
+      )
+      .get(cardId, ts, quality, Math.round(ms), given ?? null) as { id: number };
+    const gained = xpFor(facts);
+    db.prepare(
+      `INSERT INTO xp_events
+         (review_id, ts, xp, mode, correct, peeked, combo, fever, jackpot)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    ).run(
+      review.id,
+      ts,
+      gained,
+      facts.mode,
+      facts.correct ? 1 : 0,
+      facts.peeked ? 1 : 0,
+      facts.combo,
+      facts.fever ? 1 : 0,
+      facts.jackpot ? 1 : 0,
     );
+    const total =
+      db.query<{ n: number }, []>('SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events').get()?.n ??
+      0;
+    return { gained, total, ...levelFor(total) };
   })();
 
   // A vocabulary card that has just held long enough earns its recall card.
@@ -297,6 +335,7 @@ export function grade(cardId: number, quality: number, ms = 0, given?: string): 
     dueAt: next.dueAt.toISOString(),
     leech: next.leech,
     becameLeech: next.leech && !wasLeech,
+    xp,
   };
 }
 
@@ -351,6 +390,9 @@ export function stats(): Stats {
        WHERE c.word_id IS NOT NULL AND (r.reps > 0 OR r.suspended = 1)`,
     )?.n ?? 0;
 
+  const totalXp =
+    one<{ n: number }>('SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events')?.n ?? 0;
+
   return {
     totalCards: total,
     dueNow: due,
@@ -368,6 +410,7 @@ export function stats(): Stats {
     dailyReviews: reviewsPerDay(7),
     weeklyReviews: reviewsPerWeek(52),
     dailyListenSec: listeningPerDay(7),
+    xp: { total: totalXp, ...levelFor(totalXp) },
   };
 }
 
