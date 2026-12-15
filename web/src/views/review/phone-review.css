@@ -84,16 +84,15 @@ html.phone .review-head .progress-bar {
   border-radius: 0;
 }
 
-/* Body: the card sizes to its content with free space outside it; the dock
-   stays pinned in the thumb zone and scrolls internally when it gets tall. */
+/* Body: the question card fills the space between the header and the dock;
+   the dock stays pinned in the thumb zone and scrolls internally when tall.
+   The card itself scrolls if an answer is longer than the room it has. */
 html.phone .review-body {
   flex: 1;
   min-height: 0;
   padding: 10px 12px 0;
   gap: 10px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
+  overflow: hidden;
 }
 
 html.phone .review-body > .card {
@@ -101,15 +100,29 @@ html.phone .review-body > .card {
 }
 
 html.phone .flashcard {
-  flex: 0 0 auto;
-  min-height: 200px;
-  overflow: visible;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   padding: 16px 14px;
   border-radius: 18px;
   gap: 12px;
 }
 
-/* Inline on the phone: the card scrolls, so a tab hanging over its top edge gets clipped. */
+/* Centre the question body in the card's height; kind flags stay at the top.
+   Auto margins collapse to zero when the content is taller than the card,
+   so overflow scrolls normally instead of being clipped above the top. */
+html.phone .flashcard > .prompt {
+  margin-top: auto;
+}
+
+html.phone .flashcard > :last-child {
+  margin-bottom: auto;
+}
+
+/* Inline on the phone so the tab never hangs over a scrolling card's top edge. */
 html.phone .flashcard .flags {
   position: static;
   align-self: flex-start;
@@ -171,7 +184,7 @@ html.phone .ph-dock {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  margin: auto -12px 0;
+  margin: 0 -12px 0;
   padding: 10px 12px calc(12px + env(safe-area-inset-bottom));
   background: var(--paper);
   border-top: 1.5px solid var(--line);
