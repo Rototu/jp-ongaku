@@ -101,9 +101,16 @@ export function AnswerZone({
           pick={pick}
         />
       )}
+      {/* Once picked, only the pick and the answer stay: the phone dock has no
+          room for four rows plus the grades, and the card's look-alike note
+          is what the miss is about. */}
       {phone && card.kind === "kana" && kanaOptions.length > 0 && (
         <MeaningChoices
-          heardChoices={kanaOptions}
+          heardChoices={
+            chosen === null
+              ? kanaOptions
+              : kanaOptions.filter((o) => o === chosen || o === correctChoice)
+          }
           chosen={chosen}
           answer={correctChoice}
           pick={pick}
