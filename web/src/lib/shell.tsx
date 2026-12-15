@@ -7,6 +7,7 @@ import {
   type ReactNode,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { usePhone } from './usePhone';
 
 /**
  * The plumbing between a view and the app shell around it.
@@ -62,6 +63,11 @@ export function ShellProvider({
  */
 export function useRail(node: ReactNode): ReactNode {
   const shell = useContext(ShellContext);
+  const phone = usePhone();
+  // On the phone there is no sidebar to hold the rail: the view mounts it
+  // inline after its content instead, so it appears in the same commit as the
+  // view's data and never resizes a dedicated slot underneath the page.
+  if (phone) return node;
   if (!shell?.railSlot) return null;
   return createPortal(node, shell.railSlot);
 }

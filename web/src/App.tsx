@@ -351,7 +351,6 @@ export function App() {
 
           {view.name === 'settings' && <Settings />}
         </ShellProvider>
-        {phone && <div className="ph-rail" ref={setRailSlot} />}
       </main>
 
       {showTabs && (

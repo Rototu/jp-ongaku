@@ -7,6 +7,7 @@
 }
 
 html.phone {
+  --ph-tabs-h: calc(56px + env(safe-area-inset-bottom));
   overscroll-behavior-y: contain;
 }
 
@@ -28,7 +29,7 @@ html.phone .main {
 }
 
 html.phone .app.ph-has-tabs .main {
-  padding-bottom: calc(64px + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--ph-tabs-h) + 8px);
 }
 
 html.phone .ph-top {
@@ -81,7 +82,7 @@ html.phone .ph-tabs {
   bottom: 0;
   width: 100%;
   z-index: 40;
-  height: calc(56px + env(safe-area-inset-bottom));
+  height: var(--ph-tabs-h);
   padding-bottom: env(safe-area-inset-bottom);
   border-top: 1px solid var(--line);
   background: var(--paper);
@@ -110,10 +111,26 @@ html.phone .ph-tabs button[aria-current="page"] {
   font-weight: 800;
 }
 
-html.phone .ph-rail {
-  display: block;
+html.phone .main > .rail-card {
   margin-top: 16px;
-  min-width: 0;
+}
+
+/* Today */
+
+html.phone .setlist .go {
+  width: 100%;
+}
+
+html.phone .length-picker .cap {
+  flex-basis: 100%;
+}
+
+html.phone .length-picker .chip {
+  padding: 6px 10px;
+}
+
+html.phone .stat-tiles {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 html.phone .cmdk-back {
