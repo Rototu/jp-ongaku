@@ -20,6 +20,7 @@ import { parseLrc, parsePlain } from "../lyrics/lrc";
 import { buildLesson } from "../lesson/build";
 import { seedKatakanaDeck, katakanaDeckSize } from "../lesson/kana-deck";
 import { kanaChoices } from "../lesson/kana-choices";
+import { buildVocabChoices, tooAlike } from "../srs/vocab-choices";
 import { annotate, annotateWithReading } from "../lesson/titles";
 import * as srs from "../srs/store";
 import {
@@ -857,6 +858,7 @@ api.get("/review/queue", (c) => {
     cloze: buildClozeChoices(cards),
     listening: buildListeningChoices(cards),
     kana: buildKanaChoices(cards),
+    vocab: buildVocabChoices(cards),
     previews,
     jackpots: buildJackpots(cards),
   });
@@ -880,11 +882,9 @@ function buildJackpots(cards: Card[]): Record<number, JackpotKanji> {
   for (const card of cards) {
     const answer = card.back?.answer ?? "";
     const front = card.front?.jp ?? "";
-    const word = JACKPOT_KANJI_RE.test(answer)
-      ? answer
-      : JACKPOT_KANJI_RE.test(front)
-        ? front
-        : "";
+    let word = "";
+    if (JACKPOT_KANJI_RE.test(answer)) word = answer;
+    else if (JACKPOT_KANJI_RE.test(front)) word = front;
     if (!word) continue;
     const chars = [...word].filter((ch) => JACKPOT_KANJI_RE.test(ch));
     if (chars.length === 0) continue;
@@ -1072,30 +1072,6 @@ function buildKanaChoices(
     if (choices.length === 4) out[card.id] = choices;
   }
   return out;
-}
-
-/**
- * Whether two translations are close enough that offering both is unfair.
- *
- * Songs repeat themselves, and a chorus line translated twice comes back as "I
- * can't see it" and "I cannot see it" — two options that are both right, on a
- * card that only accepts one.
- */
-function tooAlike(a: string, b: string): boolean {
-  const words = (s: string) =>
-    new Set(
-      s
-        .toLowerCase()
-        .replace(/[^\p{L}\p{N}\s]/gu, " ")
-        .split(/\s+/)
-        .filter(Boolean),
-    );
-  const x = words(a);
-  const y = words(b);
-  if (x.size === 0 || y.size === 0) return true;
-  let shared = 0;
-  for (const word of x) if (y.has(word)) shared++;
-  return shared / Math.min(x.size, y.size) > 0.6;
 }
 
 api.post("/review/grade", async (c) => {

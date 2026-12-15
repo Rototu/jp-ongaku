@@ -7,7 +7,6 @@ import { RubyText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
 import { Ring, masteryOf } from "../components/bits";
 import type {
-  Card,
   CardKind,
   CardReasonKind,
   ReviewQueue,
@@ -22,6 +21,7 @@ import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
+import { CardQuestion, promptForCard } from "./review/question";
 import type { XpFacts } from "../../../shared/xp";
 import {
   haptic,
@@ -68,20 +68,6 @@ function comboTier(combo: number): number {
   if (combo === 4) return 3;
   if (combo === 3) return 2;
   return 1;
-}
-
-/**
- * The question a typed card asks, matching the reading it grades.
- *
- * Old vocabulary cards were stored asking what the word means even though a
- * typed card checks its reading; newer ones already ask about the reading. A
- * cloze with a reading is typed too, so its question asks for that reading
- * rather than the word itself. Recall asks for the word and keeps its prompt.
- */
-function typedQuestion(card: Card): string {
-  if (card.kind === "vocab") return "How do you read this word?";
-  if (card.kind === "cloze") return "How do you read the missing word?";
-  return card.front.prompt;
 }
 
 export function Review({
@@ -355,22 +341,31 @@ export function Review({
   );
 
   /**
+   * A vocab card's four English meanings, and the right one (back.answer).
+   *
+   * The word is shown with furigana and the user picks what it means. Older
+   * sessions with no options fall through to the plain reveal, never to a
+   * reading question.
+   */
+  const vocabOptions = useMemo(
+    () =>
+      card?.kind === "vocab" && session
+        ? (session.vocab?.[card.id] ?? [])
+        : [],
+    [card, session],
+  );
+
+  /**
    * Cards whose answer is a reading, typed rather than picked.
    *
-   * Vocab and cloze both ask for the reading of a word — typing it is active
-   * recall where multiple choice was recognition. A recall card asks for the
-   * word itself from its meaning, and the reading is how it gets typed. A card
-   * without a reading on its back (an older cloze, say) falls back to the old
-   * behaviour untouched.
+   * Cloze asks for the missing word and recall asks for the word itself; both
+   * type the reading. A card without a reading on its back (an older cloze, say)
+   * falls back to the old behaviour untouched.
    */
   const typedReading = card?.back.reading ?? null;
   const isRecall = card?.kind === "recall";
   const isTypedCard =
-    (card?.kind === "vocab" || card?.kind === "cloze" || isRecall) &&
-    typedReading !== null;
-  // A typed card must not show the answer on its front: furigana and romaji
-  // above the headword *are* the answer.
-  const hidesReading = isTypedCard && card?.kind === "vocab";
+    (card?.kind === "cloze" || isRecall) && typedReading !== null;
 
   /**
    * A multiple-choice card the user got wrong, which grades itself.
@@ -384,7 +379,8 @@ export function Review({
   const isMultipleChoice =
     (card?.kind === "cloze" && choices.length > 0 && !isTypedCard) ||
     (card?.kind === "listening" && heardChoices.length > 0) ||
-    (card?.kind === "kana" && kanaOptions.length > 0);
+    (card?.kind === "kana" && kanaOptions.length > 0) ||
+    (card?.kind === "vocab" && vocabOptions.length > 0);
   let correctChoice = card?.back.answer ?? "";
   if (card?.kind === "listening") correctChoice = heardAnswer;
   else if (card?.kind === "kana")
@@ -521,6 +517,7 @@ export function Review({
         let options = choices.map((c) => c.text);
         if (card.kind === "listening") options = heardChoices;
         else if (card.kind === "kana") options = kanaOptions;
+        else if (card.kind === "vocab") options = vocabOptions;
         const idx = ["1", "2", "3", "4"].indexOf(e.key);
         if (idx >= 0 && options[idx] !== undefined) {
           e.preventDefault();
@@ -575,6 +572,7 @@ export function Review({
     choices,
     heardChoices,
     kanaOptions,
+    vocabOptions,
     pick,
     given,
   ]);
@@ -639,13 +637,7 @@ export function Review({
   const step = (1 / session.cards.length) * 100;
   const comboBroken = comboBrokenFrom !== null && juice.combo < 2;
   const shownCombo = comboBroken ? comboBrokenFrom : juice.combo;
-  const prompt = isTypedCard ? typedQuestion(card) : card.front.prompt;
-  const jpLength = card.front.jp ? Array.from(card.front.jp).length : 0;
-  let jpPhoneClass = "";
-  if (phone) {
-    if (jpLength <= 2) jpPhoneClass = " ph-solo";
-    else if (jpLength <= 4) jpPhoneClass = " ph-short";
-  }
+  const prompt = promptForCard(card, isTypedCard);
   const cardMastery = masteryOf(card.srs);
   // "What's going wrong?" follows a miss. A pick or typed answer the app just
   // marked right is not one, however often the card failed before.
@@ -653,7 +645,7 @@ export function Review({
     (isMultipleChoice && chosen !== null && !missed) || !!typedCheck?.correct;
   const askReason = revealed && card.srs.lapses >= 2 && !answeredRight;
   const hasRomaji =
-    (!!card.front.romaji && card.kind !== "kana" && !hidesReading) ||
+    (!!card.front.romaji && card.kind !== "kana") ||
     (card.kind === "cloze" &&
       choices.length > 0 &&
       !isTypedCard &&
@@ -688,37 +680,14 @@ export function Review({
       choices={choices}
       heardChoices={heardChoices}
       kanaOptions={kanaOptions}
+      vocabOptions={vocabOptions}
       chosen={chosen}
       correctChoice={correctChoice}
       pick={pick}
     />
   );
 
-  const questionBody = (
-    <>
-      <div className="prompt">{prompt}</div>
-
-      {card.front.meaning && (
-        <div className="big-meaning">{card.front.meaning}</div>
-      )}
-
-      {card.front.jp && (
-        <div
-          className={`big-jp${card.front.jp.length > 8 ? " line" : ""}${jpPhoneClass}`}
-        >
-          {card.front.furigana && !hidesReading ? (
-            <Furigana segments={card.front.furigana} />
-          ) : (
-            card.front.jp
-          )}
-        </div>
-      )}
-
-      {card.front.romaji && card.kind !== "kana" && !hidesReading && (
-        <div className="romaji">{card.front.romaji}</div>
-      )}
-    </>
-  );
+  const questionBody = <CardQuestion card={card} prompt={prompt} phone={phone} />;
 
   const answerRow = (
     <div className="answer-row">
@@ -1003,6 +972,15 @@ export function Review({
           {!phone && card.kind === "kana" && kanaOptions.length > 0 && (
             <MeaningChoices
               heardChoices={kanaOptions}
+              chosen={chosen}
+              answer={correctChoice}
+              pick={pick}
+            />
+          )}
+
+          {!phone && card.kind === "vocab" && vocabOptions.length > 0 && (
+            <MeaningChoices
+              heardChoices={vocabOptions}
               chosen={chosen}
               answer={correctChoice}
               pick={pick}
