@@ -105,12 +105,15 @@ export class JuiceSound {
     }
   }
 
-  private tone(
-    frequency: number,
-    delay = 0,
-    duration = 0.35,
-    type: string = 'triangle',
-    volume = 0.22,
+  /**
+   * Builds one oscillator into a gain envelope and schedules it. `shape` sets
+   * the pitch and gain curves; the nodes disconnect themselves when done.
+   */
+  private voice(
+    type: string,
+    stopAt: (start: number) => number,
+    shape: (osc: JuiceOscillator, gain: JuiceGainNode, start: number) => void,
+    delay: number,
   ): void {
     try {
       if (this.muted()) return;
@@ -119,128 +122,84 @@ export class JuiceSound {
       const oscillator = audio.createOscillator();
       const gain = audio.createGain();
       oscillator.type = type;
-      oscillator.frequency.value = frequency;
       const start = audio.currentTime + delay;
-      gain.gain.setValueAtTime(0, start);
-      gain.gain.linearRampToValueAtTime(volume, start + 0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+      shape(oscillator, gain, start);
       oscillator.connect(gain).connect(audio.destination);
       oscillator.onended = () => {
-        try {
-          oscillator.disconnect();
-        } catch {
-          // Already disconnected.
-        }
-        try {
-          gain.disconnect();
-        } catch {
-          // Already disconnected.
-        }
+        oscillator.disconnect();
+        gain.disconnect();
       };
       oscillator.start(start);
-      oscillator.stop(start + duration + 0.02);
+      oscillator.stop(stopAt(start));
     } catch {
-      // Never let audio failures escape into a click handler.
+      // Audio is decoration: a failure here must never reach a click handler.
     }
+  }
+
+  private tone(frequency: number, delay = 0, duration = 0.35, type = 'triangle', volume = 0.22): void {
+    this.voice(
+      type,
+      (start) => start + duration + 0.02,
+      (osc, gain, start) => {
+        osc.frequency.value = frequency;
+        gain.gain.setValueAtTime(0, start);
+        gain.gain.linearRampToValueAtTime(volume, start + 0.006);
+        gain.gain.exponentialRampToValueAtTime(0.0008, start + duration);
+      },
+      delay,
+    );
   }
 
   private taiko(delay = 0): void {
-    try {
-      if (this.muted()) return;
-      const audio = this.context();
-      if (!audio) return;
-      const oscillator = audio.createOscillator();
-      const gain = audio.createGain();
-      oscillator.type = 'sine';
-      const start = audio.currentTime + delay;
-      oscillator.frequency.setValueAtTime(150, start);
-      oscillator.frequency.exponentialRampToValueAtTime(45, start + 0.3);
-      gain.gain.setValueAtTime(0.7, start);
-      gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
-      oscillator.connect(gain).connect(audio.destination);
-      oscillator.onended = () => {
-        try {
-          oscillator.disconnect();
-        } catch {
-          // Already disconnected.
-        }
-        try {
-          gain.disconnect();
-        } catch {
-          // Already disconnected.
-        }
-      };
-      oscillator.start(start);
-      oscillator.stop(start + 0.5);
-    } catch {
-      // Never let audio failures escape into a click handler.
-    }
+    this.voice(
+      'sine',
+      (start) => start + 0.5,
+      (osc, gain, start) => {
+        osc.frequency.setValueAtTime(150, start);
+        osc.frequency.exponentialRampToValueAtTime(45, start + 0.3);
+        gain.gain.setValueAtTime(0.7, start);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.45);
+      },
+      delay,
+    );
   }
 
   /**
-   * Play the next yo note. The prototype calls this after the combo has been
-   * incremented, so the first correct answer sounds `YO[1]`.
+   * Plays the yo note for this combo. The prototype calls it after the combo
+   * has been incremented, so the first correct answer sounds `YO[1]`.
    */
   correct(combo: number, fever: boolean): void {
-    try {
-      const index = Math.max(0, Math.min(combo, YO.length - 1));
-      const note = YO[index];
-      this.tone(note, 0, 0.4);
-      this.tone(note * 2, 0.06, 0.25, 'sine', 0.08);
-      if (fever) this.tone(note * 1.5, 0.1, 0.3, 'square', 0.04);
-    } catch {
-      // No-op on failure.
-    }
+    const note = YO[Math.max(0, Math.min(combo, YO.length - 1))];
+    this.tone(note, 0, 0.4);
+    this.tone(note * 2, 0.06, 0.25, 'sine', 0.08);
+    if (fever) this.tone(note * 1.5, 0.1, 0.3, 'square', 0.04);
   }
 
   miss(): void {
-    try {
-      this.tone(196, 0, 0.25, 'sine', 0.25);
-      this.tone(146.8, 0.08, 0.35, 'sine', 0.2);
-    } catch {
-      // No-op on failure.
-    }
+    this.tone(196, 0, 0.25, 'sine', 0.25);
+    this.tone(146.8, 0.08, 0.35, 'sine', 0.2);
   }
 
   jackpot(): void {
-    try {
-      for (let k = 0; k < 8; k++) {
-        this.tone(YO[k % YO.length] * (k > 4 ? 2 : 1), k * 0.06, 0.3, 'square', 0.06);
-      }
-      this.taiko(0.5);
-    } catch {
-      // No-op on failure.
+    for (let k = 0; k < 8; k++) {
+      this.tone(YO[k] * (k > 4 ? 2 : 1), k * 0.06, 0.3, 'square', 0.06);
     }
+    this.taiko(0.5);
   }
 
   fever(): void {
-    try {
-      this.taiko(0);
-      this.taiko(0.18);
-      this.taiko(0.36);
-      const notes = [4, 5, 6, 7, 8];
-      notes.forEach((noteIndex, j) => {
-        this.tone(YO[noteIndex], 0.5 + j * 0.07, 0.4, 'sawtooth', 0.05);
-      });
-    } catch {
-      // No-op on failure.
-    }
+    this.taiko(0);
+    this.taiko(0.18);
+    this.taiko(0.36);
+    [4, 5, 6, 7, 8].forEach((n, j) => this.tone(YO[n], 0.5 + j * 0.07, 0.4, 'sawtooth', 0.05));
   }
 
   tick(): void {
-    try {
-      this.tone(1400, 0, 0.03, 'square', 0.03);
-    } catch {
-      // No-op on failure.
-    }
+    this.tone(1400, 0, 0.03, 'square', 0.03);
   }
 
   peek(on: boolean): void {
-    try {
-      this.tone(on ? 880 : 660, 0, 0.06, 'sine', 0.06);
-    } catch {
-      // No-op on failure.
-    }
+    this.tone(on ? 880 : 660, 0, 0.06, 'sine', 0.06);
   }
 }
 
