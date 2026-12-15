@@ -74,11 +74,22 @@ html.phone .stage .top .ph-stage-close {
 
 /* Lyrics: the current line scales to the width, next line stays dimmed. */
 
+/* The line block and the literal/grammar notes form one group. Auto margins
+   split the leftover space evenly above and below them, and collapse to zero
+   when the group is taller than the stack so nothing clips above the header. */
 html.phone .stage .stack-lines {
-  justify-content: center;
+  justify-content: flex-start;
   gap: 12px;
-  padding: 4px 16px 10px;
+  padding: 0 16px;
   text-align: center;
+}
+
+html.phone .stage .stack-lines > .now {
+  margin-top: auto;
+}
+
+html.phone .stage .stack-lines > :last-child {
+  margin-bottom: auto;
 }
 
 html.phone .stage .now {
@@ -319,9 +330,9 @@ html.phone .stage .ph-stage-loop-ico {
 }
 
 html.phone .stage .ph-stage-loop-n {
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
-  line-height: 1;
+  line-height: 1.1;
 }
 
 html.phone .stage .ph-stage-tb.ph-stage-loop.on {
