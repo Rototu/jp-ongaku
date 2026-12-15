@@ -1,6 +1,7 @@
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCommands, useRail } from '../lib/shell';
+import { usePhone } from '../lib/usePhone';
 import { Furigana } from '../components/Furigana';
 import { RubyText } from '../components/RubyText';
 import { estimateMinutes, knowledgeClass } from '../components/bits';
@@ -25,27 +26,37 @@ export function Dashboard({
   const map = useAsync(() => api.songMap(), []);
   const trouble = useAsync(() => api.trouble(), []);
   const health = useAsync(() => api.health(), []);
+  const phone = usePhone();
 
   const s = stats.data;
   const weeks = s?.weeklyReviews ?? [];
   const touched = weeks.filter((n) => n > 0).length;
 
+  const settled =
+    (stats.data !== null || stats.error !== null) &&
+    (map.data !== null || map.error !== null) &&
+    (trouble.data !== null || trouble.error !== null) &&
+    (health.data !== null || health.error !== null);
+  const ready = !phone || settled;
+
   const rail = useRail(
-    <div className="rail-card">
-      <div className="cap">This year</div>
-      <div className="year-grid">
-        {weeks.map((n, i) => (
-          <span
-            key={i}
-            className={n === 0 ? '' : n < 20 ? 'w1' : n < 60 ? 'w2' : 'w3'}
-            title={`${n} review${n === 1 ? '' : 's'}`}
-          />
-        ))}
+    ready ? (
+      <div className="rail-card">
+        <div className="cap">This year</div>
+        <div className="year-grid">
+          {weeks.map((n, i) => (
+            <span
+              key={i}
+              className={n === 0 ? '' : n < 20 ? 'w1' : n < 60 ? 'w2' : 'w3'}
+              title={`${n} review${n === 1 ? '' : 's'}`}
+            />
+          ))}
+        </div>
+        <div className="cap">
+          {touched} of {weeks.length} weeks touched
+        </div>
       </div>
-      <div className="cap">
-        {touched} of {weeks.length} weeks touched
-      </div>
-    </div>,
+    ) : null,
   );
 
   useCommands([
@@ -57,9 +68,10 @@ export function Dashboard({
     },
   ]);
 
+  if (!ready) return null;
+
   return (
     <>
-      {rail}
       <div className="page-head">
         <div>
           <h1>
@@ -193,6 +205,7 @@ export function Dashboard({
           ))}
         </div>
       </div>
+      {rail}
     </>
   );
 }

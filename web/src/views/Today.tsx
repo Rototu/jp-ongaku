@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { api, type LibrarySong } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
+import { usePhone } from "../lib/usePhone";
 import { useCommands, useRail } from "../lib/shell";
 import { StreakCard } from "../components/StreakCard";
 import {
@@ -60,6 +61,7 @@ export function Today({
   onNewSong: () => void;
   onSearch: () => void;
 }) {
+  const phone = usePhone();
   const stats = useAsync(() => api.stats(), []);
   const songs = useAsync(() => api.songs(), []);
   const map = useAsync(() => api.songMap(), []);
@@ -130,7 +132,20 @@ export function Today({
 
   const start = (title: string) => onReview({ title, limit: cardBudget });
 
-  const rail = useRail(<StreakCard stats={s} />);
+  const settled =
+    (stats.data !== null || stats.error !== null) &&
+    (songs.data !== null || songs.error !== null) &&
+    (map.data !== null || map.error !== null) &&
+    (trouble.data !== null || trouble.error !== null) &&
+    (health.data !== null || health.error !== null) &&
+    (!focus || focusDetail.data !== null || focusDetail.error !== null);
+  const [readyOnce, setReadyOnce] = useState(!phone);
+  useEffect(() => {
+    if (settled) setReadyOnce(true);
+  }, [settled]);
+  const ready = !phone || readyOnce;
+
+  const rail = useRail(ready ? <StreakCard stats={s} /> : null);
 
   useCommands([
     {
@@ -159,9 +174,10 @@ export function Today({
     },
   ]);
 
+  if (!ready) return null;
+
   return (
     <>
-      {rail}
       <div className="page-head">
         <div>
           <h1>{greeting()}</h1>
@@ -394,6 +410,7 @@ export function Today({
           )}
         </div>
       </div>
+      {rail}
     </>
   );
 }

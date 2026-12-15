@@ -6,6 +6,7 @@ import {
   type YoutubeMeta,
 } from '../../lib/api';
 import { Art } from '../../components/bits';
+import { usePhone } from '../../lib/usePhone';
 import { TitleText } from '../../components/Furigana';
 
 /** True for text the import field should treat as a video rather than a title. */
@@ -26,6 +27,7 @@ export function isYoutubeLink(text: string): boolean {
  * edit — and the video attaches itself to whatever they pick.
  */
 export function ImportCard({ onImported }: { onImported: (r: ImportResult) => void }) {
+  const phone = usePhone();
   const [query, setQuery] = useState('');
   const [hits, setHits] = useState<SearchHit[] | null>(null);
   const [busy, setBusy] = useState(false);
@@ -116,8 +118,12 @@ export function ImportCard({ onImported }: { onImported: (r: ImportResult) => vo
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="紅蓮華 / Gurenge — or paste a youtube link"
-            autoFocus
+            placeholder={
+              phone
+                ? 'Song or YouTube link'
+                : '紅蓮華 / Gurenge — or paste a youtube link'
+            }
+            autoFocus={!phone}
           />
           {hits && (
             <span className="cap" style={{ whiteSpace: 'nowrap' }}>

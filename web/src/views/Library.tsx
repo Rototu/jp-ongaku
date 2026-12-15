@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCommands, useRail } from '../lib/shell';
+import { usePhone } from '../lib/usePhone';
 import type { SongMapRow } from '../../../shared/types';
 import { SongCard } from './library/SongCard';
 import { ImportCard } from './library/ImportCard';
@@ -38,6 +39,7 @@ export function Library({
 }) {
   const songs = useAsync(() => api.songs(), []);
   const map = useAsync(() => api.songMap(), []);
+  const phone = usePhone();
   const [sort, setSort] = useState<Sort>('favourites');
 
   const cells = useMemo(() => {
@@ -74,23 +76,30 @@ export function Library({
     };
   }, [songs.data]);
 
+  const settled =
+    (songs.data !== null || songs.error !== null) &&
+    (map.data !== null || map.error !== null);
+  const ready = !phone || settled;
+
   const rail = useRail(
-    <div className="rail-card">
-      <div className="cap">Sort library by</div>
-      <div className="chips">
-        {SORTS.map((option) => (
-          <button
-            key={option.key}
-            className={`chip mono${option.key === 'favourites' ? ' star' : option.key === 'due' ? ' lime' : ''}${
-              sort === option.key ? ' on' : ''
-            }`}
-            onClick={() => setSort(option.key)}
-          >
-            {option.label}
-          </button>
-        ))}
+    ready ? (
+      <div className="rail-card">
+        <div className="cap">Sort library by</div>
+        <div className="chips">
+          {SORTS.map((option) => (
+            <button
+              key={option.key}
+              className={`chip mono${option.key === 'favourites' ? ' star' : option.key === 'due' ? ' lime' : ''}${
+                sort === option.key ? ' on' : ''
+              }`}
+              onClick={() => setSort(option.key)}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
       </div>
-    </div>,
+    ) : null,
   );
 
   useCommands(
@@ -102,9 +111,10 @@ export function Library({
     })),
   );
 
+  if (!ready) return null;
+
   return (
     <>
-      {rail}
       <ImportCard
         onImported={(res) => {
           songs.reload();
@@ -147,6 +157,7 @@ export function Library({
           />
         ))}
       </div>
+      {rail}
     </>
   );
 }
