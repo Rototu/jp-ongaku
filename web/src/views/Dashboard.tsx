@@ -8,13 +8,6 @@ import { estimateMinutes, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
 
-/**
- * Progress — four numbers that matter, then the song map.
- *
- * The map is the point: one cell per line across the whole library, shaded by
- * how well its cards are known. Nine stat tiles used to say less than this does,
- * and clicking a cell plays the line it stands for.
- */
 function weekClass(n: number): string {
   if (n === 0) return '';
   if (n < 20) return 'w1';
@@ -22,6 +15,13 @@ function weekClass(n: number): string {
   return 'w3';
 }
 
+/**
+ * Progress — four numbers that matter, then the song map.
+ *
+ * The map is the point: one cell per line across the whole library, shaded by
+ * how well its cards are known. Nine stat tiles used to say less than this does,
+ * and each song's row opens that song.
+ */
 export function Dashboard({
   onReview,
   onOpenSong,
