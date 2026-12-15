@@ -30,16 +30,20 @@ export function verdictFor(
   source: VerdictSource,
   peekedEver: boolean,
   juice: JuiceState,
+  jackpotWon = false,
 ): VerdictOutcome {
   const mode: AnswerMode = source.kind === 'self' ? 'self' : 'checked';
   const correct =
     source.kind === 'self' ? source.quality >= 3 : source.correct;
+  // Pure guardrail: a jackpot only ever counts for an app-checked, correct,
+  // unpeeked answer, whatever the caller rolled.
+  const jackpot = jackpotWon && mode === 'checked' && correct && !peekedEver;
   const base: JuiceEvent = {
     type: 'answer',
     mode,
     correct,
     peeked: peekedEver,
-    jackpot: false,
+    jackpot,
     xp: 0,
   };
   const preview = reduceJuice(juice, base);
@@ -49,7 +53,7 @@ export function verdictFor(
     peeked: peekedEver,
     combo: preview.state.combo,
     fever: preview.state.fever,
-    jackpot: false,
+    jackpot,
   };
   const event: JuiceEvent = { ...base, xp: xpFor(facts) };
   const result = reduceJuice(juice, event);

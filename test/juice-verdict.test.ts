@@ -9,6 +9,7 @@ import {
   SELF_XP,
   WRONG_XP,
   FEVER_MULTIPLIER,
+  JACKPOT_BONUS_XP,
 } from '../shared/xp';
 
 function state(combo: number, fever = false): JuiceState {
@@ -122,5 +123,48 @@ describe('juice verdict', () => {
     const out = verdictFor({ kind: 'pick', correct: true }, false, initialJuice());
     expect(out.facts.combo).toBe(1);
     expect(out.result.state).toEqual({ combo: 1, best: 1, fever: false, xp: 12 });
+  });
+
+  test('jackpot pays +50 only for a checked, correct, unpeeked answer', () => {
+    const pick = verdictFor({ kind: 'pick', correct: true }, false, state(2), true);
+    expect(pick.facts.jackpot).toBe(true);
+    expect(pick.event.jackpot).toBe(true);
+    expect(pick.event.xp).toBe(
+      CORRECT_XP + COMBO_BONUS_XP * 3 + JACKPOT_BONUS_XP,
+    );
+    expect(pick.event.xp).toBe(xpFor(pick.facts));
+
+    const typed = verdictFor({ kind: 'typed', correct: true }, false, state(0), true);
+    expect(typed.facts.jackpot).toBe(true);
+    expect(typed.event.xp).toBe(
+      CORRECT_XP + COMBO_BONUS_XP + JACKPOT_BONUS_XP,
+    );
+
+    const wanted = verdictFor({ kind: 'pick', correct: true }, false, state(4), false);
+    expect(wanted.facts.jackpot).toBe(false);
+    expect(wanted.event.xp).toBe(
+      (CORRECT_XP + COMBO_BONUS_XP * 5) * FEVER_MULTIPLIER,
+    );
+  });
+
+  test('jackpot is forced false for wrong, peeked and self answers', () => {
+    const wrong = verdictFor({ kind: 'pick', correct: false }, false, state(2), true);
+    expect(wrong.facts.jackpot).toBe(false);
+    expect(wrong.event.jackpot).toBe(false);
+    expect(wrong.event.xp).toBe(WRONG_XP);
+
+    const wrongTyped = verdictFor({ kind: 'typed', correct: false }, false, state(2), true);
+    expect(wrongTyped.facts.jackpot).toBe(false);
+    expect(wrongTyped.event.xp).toBe(WRONG_XP);
+
+    const peeked = verdictFor({ kind: 'pick', correct: true }, true, state(2), true);
+    expect(peeked.facts.jackpot).toBe(false);
+    expect(peeked.event.jackpot).toBe(false);
+    expect(peeked.event.xp).toBe(PEEKED_XP);
+
+    const self = verdictFor({ kind: 'self', quality: 5 }, false, state(2), true);
+    expect(self.facts.jackpot).toBe(false);
+    expect(self.event.jackpot).toBe(false);
+    expect(self.event.xp).toBe(SELF_XP);
   });
 });
