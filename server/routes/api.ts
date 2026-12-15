@@ -12,6 +12,7 @@ import {
 import { snapshotDatabase, swapDatabase, validateDatabase } from "../backup";
 import { DATA_DIR, USER_DB, remoteDbConfig } from "../paths";
 import { dict } from "../dict";
+import { shippedMnemonics } from "../mnemonics";
 import * as providers from "../lyrics/providers";
 import { hasJapanese, NotFound, type FetchedLyrics, type LyricHit } from "../lyrics/rank";
 import * as youtube from "../lyrics/youtube";
@@ -42,10 +43,12 @@ import { exportSongToAnki } from "../anki/export";
 import type { AnalyzedToken } from "../nlp/tokenize";
 import type {
   AiChunk,
+  Card,
   CardKind,
   ClozeChoice,
   FuriganaSegment,
   GrammarNote,
+  JackpotKanji,
   LineAnalysis,
   LyricSource,
   Song,
@@ -53,6 +56,7 @@ import type {
   SongLine,
   VerseProgress,
 } from "../../shared/types";
+import type { XpFacts } from "../../shared/xp";
 
 export const api = new Hono();
 
@@ -854,8 +858,65 @@ api.get("/review/queue", (c) => {
     listening: buildListeningChoices(cards),
     kana: buildKanaChoices(cards),
     previews,
+    jackpots: buildJackpots(cards),
   });
 });
+
+const JACKPOT_KANJI_RE = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff々]/u;
+
+/**
+ * Reward data for the jackpot card, resolved from caches only.
+ *
+ * The jackpot card must appear instantly, so nothing here may ask the model
+ * for hooks: only characters that already have one — in the user's
+ * kanji_mnemonics table or the shipped artifact — are included. Cards without
+ * one are simply absent from the map. One pass over the queue's cards, one
+ * batched cache read per source.
+ */
+function buildJackpots(cards: Card[]): Record<number, JackpotKanji> {
+  const candidates = new Map<number, { word: string; chars: string[] }>();
+  const allChars = new Set<string>();
+
+  for (const card of cards) {
+    const answer = card.back?.answer ?? "";
+    const front = card.front?.jp ?? "";
+    const word = JACKPOT_KANJI_RE.test(answer)
+      ? answer
+      : JACKPOT_KANJI_RE.test(front)
+        ? front
+        : "";
+    if (!word) continue;
+    const chars = [...word].filter((ch) => JACKPOT_KANJI_RE.test(ch));
+    if (chars.length === 0) continue;
+    candidates.set(card.id, { word, chars });
+    for (const ch of chars) allChars.add(ch);
+  }
+
+  if (allChars.size === 0) return {};
+  const chars = [...allChars];
+  // cachedKanjiMnemonics already checks the shipped artifact and then the
+  // user's own table; neither path calls the model.
+  const hooks = cachedKanjiMnemonics(chars);
+  const shipped = shippedMnemonics(chars);
+  const out: Record<number, JackpotKanji> = {};
+
+  for (const [cardId, { word, chars: cardChars }] of candidates) {
+    const char = cardChars.find((ch) => hooks[ch]);
+    if (!char) continue;
+    const hook = hooks[char];
+    const info = dict().kanji(char);
+    out[cardId] = {
+      char,
+      on: info?.on ?? [],
+      kun: info?.kun ?? [],
+      meanings: info?.meanings ?? [],
+      hook: { meaning: hook.meaning, reading: hook.reading },
+      parts: shipped[char]?.components ?? [],
+      word,
+    };
+  }
+  return out;
+}
 
 /**
  * Multiple-choice options for cloze cards.
@@ -1043,6 +1104,7 @@ api.post("/review/grade", async (c) => {
     quality: number;
     ms?: number;
     given?: string;
+    juice?: XpFacts;
   }>();
   if (typeof body.cardId !== "number" || typeof body.quality !== "number") {
     return c.json({ error: "cardId and quality are required" }, 400);
@@ -1053,6 +1115,7 @@ api.post("/review/grade", async (c) => {
       body.quality,
       body.ms ?? 0,
       body.given,
+      body.juice,
     );
     return c.json(result);
   } catch (err) {

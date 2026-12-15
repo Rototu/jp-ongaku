@@ -17,6 +17,7 @@ import type {
   WordExample,
   WordQuestion,
 } from '../../../shared/types';
+import type { XpFacts, XpGradeResult } from '../../../shared/xp';
 
 export interface ApiError extends Error {
   status: number;
@@ -287,11 +288,24 @@ export const api = {
     return request<ReviewQueue>(`/review/queue?${p}`);
   },
 
-  grade: (cardId: number, quality: number, ms: number, given?: string) =>
-    request<{ card: Card; intervalDays: number; dueAt: string; leech: boolean; becameLeech: boolean }>(
-      '/review/grade',
-      { method: 'POST', body: JSON.stringify({ cardId, quality, ms, given }) },
-    ),
+  grade: (
+    cardId: number,
+    quality: number,
+    ms: number,
+    given?: string,
+    juice?: XpFacts,
+  ) =>
+    request<{
+      card: Card;
+      intervalDays: number;
+      dueAt: string;
+      leech: boolean;
+      becameLeech: boolean;
+      xp: XpGradeResult;
+    }>('/review/grade', {
+      method: 'POST',
+      body: JSON.stringify({ cardId, quality, ms, given, juice }),
+    }),
 
   stats: () => request<Stats>('/stats'),
 
