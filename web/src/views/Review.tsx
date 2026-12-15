@@ -455,6 +455,12 @@ export function Review({
   const done = (pos / session.cards.length) * 100;
   const step = (1 / session.cards.length) * 100;
   const prompt = isTypedCard ? typedQuestion(card) : card.front.prompt;
+  const jpLength = card.front.jp ? Array.from(card.front.jp).length : 0;
+  let jpPhoneClass = "";
+  if (phone) {
+    if (jpLength <= 2) jpPhoneClass = " ph-solo";
+    else if (jpLength <= 4) jpPhoneClass = " ph-short";
+  }
   const cardMastery = masteryOf(card.srs);
   const askReason = revealed && card.srs.lapses >= 2;
   const hasRomaji =
@@ -605,7 +611,9 @@ export function Review({
           )}
 
           {card.front.jp && (
-            <div className={`big-jp${card.front.jp.length > 8 ? " line" : ""}`}>
+            <div
+              className={`big-jp${card.front.jp.length > 8 ? " line" : ""}${jpPhoneClass}`}
+            >
               {card.front.furigana && !hidesReading ? (
                 <Furigana segments={card.front.furigana} />
               ) : (

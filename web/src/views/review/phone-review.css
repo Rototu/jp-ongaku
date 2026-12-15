@@ -128,6 +128,23 @@ html.phone .flashcard .flags {
   align-self: flex-start;
 }
 
+/* A one or two character prompt is the whole point of the card; give it the
+   screen instead of the 40px desktop size. */
+html.phone .flashcard .big-jp.ph-solo {
+  font-size: min(120px, 28vw);
+  line-height: 1;
+}
+
+html.phone .flashcard .big-jp.ph-short {
+  font-size: min(72px, 18vw);
+  line-height: 1;
+}
+
+html.phone .flashcard .big-jp.ph-solo rt,
+html.phone .flashcard .big-jp.ph-short rt {
+  line-height: 1;
+}
+
 html.phone .flashcard .answer-row > .who {
   min-width: 0;
 }

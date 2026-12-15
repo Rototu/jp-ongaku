@@ -8,12 +8,19 @@ import { estimateMinutes, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
 
+function weekClass(n: number): string {
+  if (n === 0) return '';
+  if (n < 20) return 'w1';
+  if (n < 60) return 'w2';
+  return 'w3';
+}
+
 /**
  * Progress — four numbers that matter, then the song map.
  *
  * The map is the point: one cell per line across the whole library, shaded by
  * how well its cards are known. Nine stat tiles used to say less than this does,
- * and clicking a cell plays the line it stands for.
+ * and each song's row opens that song.
  */
 export function Dashboard({
   onReview,
@@ -47,7 +54,7 @@ export function Dashboard({
           {weeks.map((n, i) => (
             <span
               key={i}
-              className={n === 0 ? '' : n < 20 ? 'w1' : n < 60 ? 'w2' : 'w3'}
+              className={weekClass(n)}
               title={`${n} review${n === 1 ? '' : 's'}`}
             />
           ))}
@@ -83,7 +90,7 @@ export function Dashboard({
           </p>
         </div>
         {s && s.dueNow > 0 && (
-          <button className="primary" onClick={() => onReview({})}>
+          <button type="button" className="primary" onClick={() => onReview({})}>
             Review {s.dueNow} due ▸
           </button>
         )}
@@ -142,7 +149,8 @@ export function Dashboard({
         <div className="legend">
           <h2>Song map</h2>
           <span style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-            One cell per line, across your whole library. Click a cell to open it in the song.
+            One cell per line, across your whole library.{" "}
+            {phone ? 'Tap a song to open it.' : 'Click a song to open it.'}
           </span>
           <span className="spacer" />
           <span className="cap">new</span>
@@ -198,7 +206,11 @@ export function Dashboard({
                   <span className="jps">{line.songTitle}</span> · failed {line.lapses}×
                 </div>
               </div>
-              <button className={i === 0 ? 'dark' : ''} onClick={() => onOpenSong(line.songId)}>
+              <button
+                type="button"
+                className={i === 0 ? 'dark' : ''}
+                onClick={() => onOpenSong(line.songId)}
+              >
                 ▶ Play it
               </button>
             </div>
@@ -218,22 +230,27 @@ function SongMapRowView({
   onOpenSong: (songId: number) => void;
 }) {
   return (
-    <div className="row-song">
-      <div className="who">
-        <div className="t">
+    <button
+      type="button"
+      className="row-song"
+      aria-label={`Open ${row.title}`}
+      onClick={() => onOpenSong(row.songId)}
+    >
+      <span className="who">
+        <span className="t">
           {row.titleFurigana && row.titleFurigana.length > 0 ? (
             <Furigana segments={row.titleFurigana} />
           ) : (
             row.title
           )}
-        </div>
-        <div className="mono faint" style={{ fontSize: 10.5 }}>
+        </span>
+        <span className="mono faint" style={{ display: 'block', fontSize: 10.5 }}>
           {row.artist} · {row.lineCount} lines
-        </div>
-      </div>
-      <div className="cells">
+        </span>
+      </span>
+      <span className="cells">
         {row.cells.map((cell) => (
-          <button
+          <span
             key={cell.lineId}
             className={knowledgeClass(cell.mastery, cell.trouble)}
             title={
@@ -241,17 +258,19 @@ function SongMapRowView({
                 ? 'not studied yet'
                 : `mastery ${cell.mastery}${cell.trouble ? ' · keeps failing' : ''}`
             }
-            onClick={() => onOpenSong(row.songId)}
           />
         ))}
-      </div>
+      </span>
       <span
         className="pct"
         style={{ color: row.percent >= 50 ? 'var(--leaf-dark)' : 'var(--faint)' }}
       >
         {row.percent}%
       </span>
-    </div>
+      <span className="chev" aria-hidden="true">
+        ›
+      </span>
+    </button>
   );
 }
 
@@ -285,7 +304,7 @@ function ClusterRow({
           </div>
         )}
       </div>
-      <button className={lead ? 'coral' : ''} onClick={onDrill}>
+      <button type="button" className={lead ? 'coral' : ''} onClick={onDrill}>
         Drill {cluster.cardIds.length} ▸
       </button>
     </div>

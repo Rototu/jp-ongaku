@@ -3864,6 +3864,29 @@ rt {
  display: flex;
  align-items: center;
  gap: 14px;
+ width: 100%;
+ padding: 0 6px;
+ margin: 0 -6px;
+ border: none;
+ border-radius: 8px;
+ background: transparent;
+ color: inherit;
+ font: inherit;
+ font-weight: inherit;
+ text-align: left;
+ cursor: pointer;
+ transition: background 0.12s ease;
+}
+
+@media (hover: hover) {
+ .songmap .row-song:hover {
+  background: var(--lime-pale);
+ }
+}
+
+.songmap .row-song:focus-visible {
+ outline: 2px solid var(--ink);
+ outline-offset: 2px;
 }
 
 .songmap .row-song .who {
@@ -3872,6 +3895,7 @@ rt {
 }
 
 .songmap .row-song .who .t {
+ display: block;
  font-family: var(--jp);
  font-size: 17px;
  font-weight: 700;
@@ -3886,18 +3910,13 @@ rt {
  min-width: 0;
 }
 
-.songmap .cells button {
+.songmap .cells span {
  flex: 1;
  height: 13px;
  border: none;
  border-radius: 0;
  padding: 0;
  min-width: 2px;
-}
-
-.songmap .cells button:hover:not(:disabled) {
- outline: 2px solid var(--ink);
- outline-offset: -2px;
 }
 
 .songmap .pct {
@@ -3907,6 +3926,21 @@ rt {
  width: 38px;
  text-align: right;
  color: var(--leaf-dark);
+}
+
+.songmap .row-song .chev {
+ flex-shrink: 0;
+ margin-left: -4px;
+ font-family: var(--disp);
+ font-size: 24px;
+ font-weight: 700;
+ line-height: 1;
+ color: var(--muted);
+}
+
+.songmap .row-song:hover .chev,
+.songmap .row-song:active .chev {
+ color: var(--ink);
 }
 
 .year-grid {
