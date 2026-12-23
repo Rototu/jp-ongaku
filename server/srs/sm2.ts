@@ -4,9 +4,9 @@ import type { SrsState } from '../../shared/types';
  * SM-2 spaced repetition, as used by SuperMemo and Anki's classic scheduler.
  *
  * Quality scale (what the UI maps its buttons onto):
- *   0 blackout · 1 wrong · 2 wrong but familiar · 3 correct with effort ·
- *   4 correct · 5 instant
- * Anything below 3 is a lapse: the interval resets and the card comes back
+ *   0 blackout (Again) · 1 wrong · 2 wrong but familiar ·
+ *   3 correct with effort (Hard) · 4 correct (Good) · 5 instant (Easy)
+ * Anything below 3 is a miss: the interval resets and the card comes back
  * today.
  */
 
@@ -15,17 +15,30 @@ export const LEECH_THRESHOLD = 3;
 
 const MIN_EASE = 1.3;
 const MAX_EASE = 3.0;
-/** First two successful intervals, in days. */
-const FIRST_INTERVAL = 1;
-const SECOND_INTERVAL = 6;
+
+/**
+ * Days until the next review after the first and the second success, and what
+ * later intervals are multiplied by on top of the ease. `max` keeps an easy card
+ * from vanishing for years. Every grade has its own step, so no two buttons ever
+ * do the same thing.
+ */
+const STEPS = {
+  hard: { first: 1, second: 5, factor: 0.8, max: 545 },
+  good: { first: 2, second: 6, factor: 1, max: 640 },
+  easy: { first: 4, second: 8, factor: 1.3, max: 730 },
+} as const;
 /** How soon a lapsed card returns, in days (10 minutes). */
 const RELEARN_INTERVAL = 10 / (60 * 24);
+/** Misses closer together than this, in days, belong to one sitting. */
+const SITTING = 6 / 24;
 
 export interface ScheduleInput {
   ease: number;
   intervalDays: number;
   reps: number;
   lapses: number;
+  /** When the card was due. After a miss, that is minutes after the miss. */
+  dueAt?: Date;
 }
 
 export interface ScheduleResult {
@@ -56,8 +69,20 @@ export function schedule(
 ): ScheduleResult {
   const q = Math.max(0, Math.min(5, Math.round(quality)));
 
-  // SM-2's ease adjustment. Applied on every answer, including lapses.
-  let ease = state.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
+  // A missed card is asked again within minutes. Missing it once more is the same
+  // forgetting, so it is not counted twice: three misses in one sitting would
+  // otherwise make any new card a leech. On another day it counts.
+  const missedAgain =
+    q < 3 &&
+    state.reps === 0 &&
+    state.lapses > 0 &&
+    state.dueAt !== undefined &&
+    now.getTime() - state.dueAt.getTime() < SITTING * 86_400_000;
+
+  // SM-2's ease adjustment, on every other answer.
+  let ease = missedAgain
+    ? state.ease
+    : state.ease + (0.1 - (5 - q) * (0.08 + (5 - q) * 0.02));
   ease = Math.min(MAX_EASE, Math.max(MIN_EASE, ease));
 
   let reps = state.reps;
@@ -65,20 +90,16 @@ export function schedule(
   let intervalDays: number;
 
   if (q < 3) {
-    lapses += 1;
+    if (!missedAgain) lapses += 1;
     reps = 0;
     intervalDays = RELEARN_INTERVAL;
   } else {
     reps += 1;
-    if (reps === 1) intervalDays = FIRST_INTERVAL;
-    else if (reps === 2) intervalDays = SECOND_INTERVAL;
-    else intervalDays = state.intervalDays * ease;
-
-    // A merely-correct answer shouldn't stretch as far as an instant one.
-    if (q === 3) intervalDays *= 0.8;
-    intervalDays = Math.max(FIRST_INTERVAL, intervalDays);
-    // Cap so an easy card doesn't vanish for years.
-    intervalDays = Math.min(intervalDays, 365 * 2);
+    const step = q === 3 ? STEPS.hard : q === 4 ? STEPS.good : STEPS.easy;
+    if (reps === 1) intervalDays = step.first;
+    else if (reps === 2) intervalDays = step.second;
+    else intervalDays = state.intervalDays * ease * step.factor;
+    intervalDays = Math.min(step.max, Math.max(1, intervalDays));
   }
 
   const dueAt = new Date(now.getTime() + intervalDays * 86_400_000);

@@ -29,7 +29,7 @@ function GradeSet({
         label="Hard"
         days={preview?.hard}
         n={2}
-        onClick={() => void grade(2, given)}
+        onClick={() => void grade(3, given)}
       />
       <GradeButton
         tone="good"

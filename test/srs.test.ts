@@ -1,20 +1,55 @@
 import { describe, expect, test } from 'bun:test';
+import { interval } from '../web/src/components/bits';
 import { schedule, freshState, LEECH_THRESHOLD } from '../server/srs/sm2';
 
 const base = { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0 };
 const NOW = new Date('2026-01-01T12:00:00Z');
 
 describe('sm2 scheduling', () => {
-  test('a new card answered well comes back tomorrow', () => {
-    const r = schedule(base, 5, NOW);
+  test('a new card comes back in 1, 2 or 4 days, by how well it was known', () => {
+    expect([3, 4, 5].map((q) => schedule(base, q, NOW).intervalDays)).toEqual([1, 2, 4]);
+    const r = schedule(base, 4, NOW);
     expect(r.reps).toBe(1);
-    expect(r.intervalDays).toBe(1);
-    expect(r.dueAt.getTime()).toBe(NOW.getTime() + 86_400_000);
+    expect(r.dueAt.getTime()).toBe(NOW.getTime() + 2 * 86_400_000);
   });
 
-  test('second success jumps to six days', () => {
-    const r = schedule({ ...base, reps: 1, intervalDays: 1 }, 5, NOW);
-    expect(r.intervalDays).toBe(6);
+  test('the second success stretches to about a week', () => {
+    const once = { ...base, reps: 1, intervalDays: 2 };
+    expect([3, 4, 5].map((q) => schedule(once, q, NOW).intervalDays)).toEqual([5, 6, 8]);
+  });
+
+  test('Hard, Good and Easy never show the same time', () => {
+    const shown = (state: typeof base) => [3, 4, 5].map((q) => interval(schedule(state, q, NOW).intervalDays));
+    for (let ease = 1.3; ease <= 3; ease += 0.1) {
+      expect(new Set(shown({ ...base, ease })).size).toBe(3);
+      expect(new Set(shown({ ...base, ease, reps: 1, intervalDays: 2 })).size).toBe(3);
+      for (let days = 5; days <= 730; days++) {
+        const labels = shown({ ease, intervalDays: days, reps: 3, lapses: 0 });
+        if (new Set(labels).size !== 3) throw new Error(`ease ${ease}, ${days} days: ${labels.join(', ')}`);
+      }
+    }
+  });
+
+  test('missing a card again while relearning it is one lapse, not several', () => {
+    let state = schedule({ ...base, reps: 3, intervalDays: 15 }, 0, NOW);
+    const { ease } = state;
+    for (let i = 0; i < 4; i++) state = schedule(state, 0, NOW);
+    expect(state.lapses).toBe(1);
+    expect(state.ease).toBe(ease);
+    expect(state.leech).toBe(false);
+
+    state = schedule(schedule(state, 4, NOW), 0, NOW);
+    expect(state.lapses).toBe(2);
+  });
+
+  test('a card missed day after day still becomes a leech', () => {
+    let state = schedule(base, 0, NOW);
+    for (let day = 1; day < LEECH_THRESHOLD; day++) {
+      expect(state.leech).toBe(false);
+      state = schedule(state, 0, new Date(NOW.getTime() + day * 86_400_000));
+    }
+    expect(state.lapses).toBe(LEECH_THRESHOLD);
+    expect(state.leech).toBe(true);
   });
 
   test('later successes multiply by ease', () => {

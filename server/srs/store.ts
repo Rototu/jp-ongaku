@@ -270,6 +270,7 @@ export function grade(
       intervalDays: row.interval_days,
       reps: row.reps,
       lapses: row.lapses,
+      dueAt: new Date(row.due_at),
     },
     quality,
   );
@@ -876,7 +877,7 @@ export function previewIntervals(cardId: number): Record<'again' | 'hard' | 'goo
 
   return {
     again: schedule(state, 0).intervalDays,
-    hard: schedule(state, 2).intervalDays,
+    hard: schedule(state, 3).intervalDays,
     good: schedule(state, 4).intervalDays,
     easy: schedule(state, 5).intervalDays,
   };
