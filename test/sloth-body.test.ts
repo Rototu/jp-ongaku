@@ -8,6 +8,10 @@ import { inverse, len, mix, sub, TAU, turn, type Vec3 } from '../web/src/lib/slo
 
 const build = (spec: PoseSpec): Skeleton => buildBody(new Parts(), pose(spec).values, LOOKS[1]);
 
+/** The lowest point of every limb end. The outline may touch the floor, but cloth must not sink into it. */
+const undersides = ({ data, count }: Parts) =>
+  Array.from({ length: count }, (_, i) => data[i * 25 + 14] - data[i * 25 + 16]).filter((_, i) => data[i * 25 + 16] < 1);
+
 /** Below 1 the point is inside the head. */
 function headDistance({ head, headTurn }: Skeleton, point: Vec3): number {
   const [x, y, z] = turn(inverse(headTurn), sub(point, head));
@@ -42,6 +46,28 @@ describe('the sloth body', () => {
     expect(Math.min(...gaps)).toBeGreaterThan(0.3);
   });
 
+  test('hands keep clear of the headphones', () => {
+    for (const x of [0.9, 1.1, 1.3, 1.5]) {
+      const body = build({ handR: [x, 1.4, 0], handL: [-x, 1.4, 0] });
+      const { head, headTurn, arms } = body;
+      const [hx, hy, hz] = turn(inverse(headTurn), sub(arms[1].hand, head));
+      expect(Math.hypot((hx - 1.17) / 0.21, hy / 0.36, hz / 0.34)).toBeGreaterThan(1);
+    }
+  });
+
+  test('a step back in time starts the arms and cloth afresh, instead of breaking them', () => {
+    const parts = new Parts();
+    const springs = new BodySprings();
+    for (const t of [1, 1.016, 1.0155, 1.032, 0, 0]) {
+      springs.advance(t);
+      buildBody(parts, pose({ handL: [-1.4, 1.2, 0.3] }).values, LOOKS[4], springs);
+      expect(parts.data.subarray(0, parts.count * 25).every(Number.isFinite)).toBe(true);
+    }
+    const fresh = build({ handL: [-1.4, 1.2, 0.3] });
+    const after = buildBody(parts, pose({ handL: [-1.4, 1.2, 0.3] }).values, LOOKS[1], springs);
+    expect(len(sub(after.arms[0].hand, fresh.arms[0].hand))).toBeLessThan(0.01);
+  });
+
   test('a mirrored pose is the same body seen in a mirror', () => {
     const original = pose({ handL: [-1.4, 1.2, 0.3], handR: [0.6, -0.4, 0.8], headRoll: 0.2, hipX: 0.1, footL: [-0.6, 0.1] });
     const a = buildBody(new Parts(), original.values, LOOKS[1]);
@@ -52,6 +78,15 @@ describe('the sloth body', () => {
     expect(len(sub(b.ankles[1], flipped(a.ankles[0])))).toBeLessThan(1e-5);
   });
 
+  test('light sticks are drawn only when held', () => {
+    const bare = new Parts();
+    const armed = new Parts();
+    const { values } = pose({});
+    buildBody(bare, values, LOOKS[1]);
+    buildBody(armed, values, { ...LOOKS[1], sticks: LOOKS[1].trim });
+    expect(armed.count).toBeGreaterThan(bare.count);
+  });
+
   test('only God Mode wears the cape, and it never sinks through the floor', () => {
     const parts = new Parts();
     const values = pose({}).values;
@@ -60,9 +95,9 @@ describe('the sloth body', () => {
     const springs = new BodySprings();
     const raised: PoseSpec = { handL: [-1.4, 1, 0.3], handR: [1.4, 1, 0.3], crouch: -0.2 };
     for (let frame = 0; frame < 120; frame++) {
-      springs.advance(frame / 60, frame ? 1 / 60 : 0);
-      buildBody(parts, pose({ ...raised, yaw: frame / 10 }).values, LOOKS[4], springs);
-      for (let i = 0; i < parts.count; i++) expect(parts.data[i * 25 + 14]).toBeGreaterThan(0);
+      springs.advance(frame / 60);
+      buildBody(parts, pose({ ...raised, yaw: frame / 10, jump: Math.abs(Math.sin(frame / 9)) }).values, LOOKS[4], springs);
+      for (const low of undersides(parts)) expect(low).toBeGreaterThan(-0.2);
     }
     expect(parts.count).toBeGreaterThan(plain);
   });

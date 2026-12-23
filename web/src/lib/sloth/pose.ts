@@ -2,8 +2,8 @@ import type { Vec3 } from './vec';
 
 /** Everything that moves. Hands are relative to the chest, L is the viewer's left. */
 export const CHANNELS = [
-  'x', 'crouch', 'jump', 'yaw',
-  'hipX', 'hipRoll', 'hipYaw',
+  'crouch', 'jump', 'yaw',
+  'hipX', 'hipRoll',
   'chestRoll', 'chestYaw', 'chestPitch',
   'headYaw', 'headPitch', 'headRoll',
   'handLX', 'handLY', 'handLZ', 'handRX', 'handRY', 'handRZ',
@@ -92,7 +92,7 @@ const SWAPPED: readonly (readonly [Channel, Channel, 1 | -1])[] = [
   ['curlL', 'curlR', 1],
 ];
 const NEGATED: readonly Channel[] = [
-  'x', 'hipX', 'hipRoll', 'hipYaw', 'chestRoll', 'chestYaw', 'headYaw', 'headRoll', 'yaw',
+  'hipX', 'hipRoll', 'chestRoll', 'chestYaw', 'headYaw', 'headRoll', 'yaw',
 ];
 
 export function mirror(from: Pose): Pose {

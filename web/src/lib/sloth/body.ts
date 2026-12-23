@@ -32,14 +32,17 @@ export interface Outfit extends Look {
 export class BodySprings {
   t = 0;
   dt = 0;
+  private started = false;
   readonly arms: ArmMemory = { joints: null, dt: 0 };
   readonly tuft = new Pendulum(260, 11, 0.42);
   readonly cape = new CapeSprings();
 
-  advance(t: number, dt: number): void {
+  /** Call once per frame. If time runs backwards, everything restarts at rest. */
+  advance(t: number): void {
+    const dt = this.started ? t - this.t : 0;
+    this.started = true;
     this.t = t;
-    this.dt = dt;
-    this.arms.dt = dt;
+    this.dt = this.arms.dt = dt < 0 ? Number.POSITIVE_INFINITY : dt;
   }
 }
 
@@ -59,9 +62,9 @@ export function buildBody(parts: Parts, values: ArrayLike<number>, outfit: Outfi
   const point = (x: Channel): Vec3 => [values[CH[x]], values[CH[x] + 1], values[CH[x] + 2]];
 
   const facing = rotation(get('yaw'), 0, 0);
-  const root: Vec3 = [get('x'), get('jump'), 0];
+  const root: Vec3 = [0, get('jump'), 0];
   const hip = place(root, facing, [get('hipX'), 0.66 + get('crouch') * 0.8, 0]);
-  const hipTurn = compose(facing, rotation(get('hipYaw'), 0, get('hipRoll')));
+  const hipTurn = compose(facing, rotation(0, 0, get('hipRoll')));
   const chestTurn = compose(facing, rotation(get('chestYaw'), get('chestPitch'), get('chestRoll')));
   const headTurn = compose(facing, rotation(get('headYaw'), get('headPitch'), get('headRoll')));
   const chest = place(place(hip, hipTurn, [0, 0.2, 0]), chestTurn, [0, 0.36, 0]);
@@ -116,7 +119,7 @@ export function buildBody(parts: Parts, values: ArrayLike<number>, outfit: Outfi
         chest,
         chestTurn,
         hands: [arms[0].hand, arms[1].hand],
-        centreX: hip[0] * 0.6 + root[0] * 0.4,
+        centreX: hip[0] * 0.6,
         yaw: get('yaw'),
         jump: get('jump'),
       },

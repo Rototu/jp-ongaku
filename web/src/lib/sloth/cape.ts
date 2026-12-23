@@ -33,7 +33,7 @@ interface Wearer {
   chest: Vec3;
   chestTurn: Mat3;
   hands: Pair<Vec3>;
-  /** Where the cape is centred, between the feet and the hips. */
+  /** Where the cape is centred: it follows the hips, but not all the way. */
   centreX: number;
   yaw: number;
   jump: number;
