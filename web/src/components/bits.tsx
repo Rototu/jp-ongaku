@@ -197,7 +197,7 @@ export function interval(days: number): string {
     const mins = Math.max(1, Math.round(days * 24 * 60));
     return mins >= 60 ? `${Math.round(mins / 60)} h` : `${mins} min`;
   }
-  if (days < 100) return `${Math.round(days)} day${Math.round(days) === 1 ? '' : 's'}`;
+  if (days < 120) return `${Math.round(days)} day${Math.round(days) === 1 ? '' : 's'}`;
   if (days < 365) return `${Math.round(days / 30)} mo`;
   return `${(days / 365).toFixed(1)} yr`;
 }
