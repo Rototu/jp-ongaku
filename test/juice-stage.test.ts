@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { STAGE_INFO, isMilestone, stageFor, stageInfo } from '../web/src/lib/juice/stage';
+import { STAGE_INFO, isMilestone, stageFor } from '../web/src/lib/juice/stage';
 
 describe('juice stages', () => {
   test('stageFor maps combo boundaries to 0-4', () => {
@@ -28,15 +28,15 @@ describe('juice stages', () => {
 
   test('stage metadata carries the stage names and kanji furigana', () => {
     expect(STAGE_INFO).toHaveLength(5);
-    expect(stageInfo(0).jp).toBe('');
-    expect(stageInfo(1)).toMatchObject({ jp: '確変', en: 'Fever' });
-    expect(stageInfo(1).segments.map((s) => s.text).join('')).toBe('確変');
-    expect(stageInfo(1).segments.map((s) => s.rt).join('')).toBe('かくへん');
-    expect(stageInfo(2)).toMatchObject({ jp: '激熱' });
-    expect(stageInfo(2).segments.map((s) => s.rt).join('')).toBe('げきあつ');
-    expect(stageInfo(3)).toMatchObject({ jp: '超激熱' });
-    expect(stageInfo(3).segments.map((s) => s.rt).join('')).toBe('ちょうげきあつ');
-    expect(stageInfo(4)).toMatchObject({ jp: '神' });
-    expect(stageInfo(4).segments.map((s) => s.rt).join('')).toBe('かみ');
+    expect(STAGE_INFO[0].jp).toBe('');
+    expect(STAGE_INFO[1]).toMatchObject({ jp: '確変', en: 'Fever' });
+    expect(STAGE_INFO[1].segments.map((s) => s.text).join('')).toBe('確変');
+    expect(STAGE_INFO[1].segments.map((s) => s.rt).join('')).toBe('かくへん');
+    expect(STAGE_INFO[2]).toMatchObject({ jp: '激熱' });
+    expect(STAGE_INFO[2].segments.map((s) => s.rt).join('')).toBe('げきあつ');
+    expect(STAGE_INFO[3]).toMatchObject({ jp: '超激熱' });
+    expect(STAGE_INFO[3].segments.map((s) => s.rt).join('')).toBe('ちょうげきあつ');
+    expect(STAGE_INFO[4]).toMatchObject({ jp: '神' });
+    expect(STAGE_INFO[4].segments.map((s) => s.rt).join('')).toBe('かみ');
   });
 });

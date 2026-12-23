@@ -71,7 +71,3 @@ export function stageFor(combo: number): JuiceStage {
 export function isMilestone(combo: number): boolean {
   return combo === 5 || combo === 10 || combo === 15 || (combo >= 20 && combo % 10 === 0);
 }
-
-export function stageInfo(stage: JuiceStage): StageInfo {
-  return STAGE_INFO[stage];
-}

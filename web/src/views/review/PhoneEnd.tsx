@@ -27,6 +27,9 @@ const CROWD: Readonly<Record<JuiceStage, { rows: number; size: number; height: n
   4: { rows: 4, size: 31, height: 168 },
 };
 
+/** Gold rings on the record, one for every five cards past God Mode, until the label is reached. */
+const MOST_RINGS = 10;
+
 const number = (value: number) => value.toLocaleString("en-US");
 
 interface PhoneEndProps {
@@ -90,18 +93,25 @@ export function PhoneEnd({
     else haptic("correct", undefined, { combo: Math.max(1, bestCombo), milestone: stage > 0 });
   }, [isRecord, levelUp, stage, bestCombo]);
 
+  // The second half of a double tap on the last grade must not leave before the show starts.
+  const arrived = useRef(Date.now());
+  const settled = (go: () => void) => () => {
+    if (Date.now() - arrived.current >= 500) go();
+  };
+
   const crowd = CROWD[stage];
   return (
     <div
       className={`ph-review ph-end${playing ? " ph-playing" : ""}${dropped ? " ph-dropped" : ""}`}
       data-stage={stage}
       style={stageTheme(stage)}
+      tabIndex={-1}
     >
       <div className="ph-venue">
         <Venue stage={stage} />
         <div className="ph-act">
           <div className="ph-disc">
-            {stage === 4 && Array.from({ length: Math.floor(bestCombo / 5) - 3 }, (_, i) => <i key={i} style={{ inset: 8 + i * 12 }} />)}
+            {stage === 4 && Array.from({ length: Math.min(MOST_RINGS, Math.floor(bestCombo / 5) - 3) }, (_, i) => <i key={i} style={{ inset: 8 + i * 12 }} />)}
           </div>
         </div>
         <Beams className="ph-beams" stage={stage} />
@@ -129,7 +139,7 @@ export function PhoneEnd({
         <button type="button" className="ph-play" onClick={toggle}>
           <span className="ph-round">{playing ? <StopIcon /> : <PlayIcon />}</span>
           <b>{playing ? "Stop" : "Play cut"}</b>
-          <span className="ph-wave" aria-hidden="true">
+          <span className="ph-wave" aria-hidden="true" style={{ gap: Math.min(3, 90 / notes.length) }}>
             {notes.map((note, i) => (
               <i
                 key={i}
@@ -178,15 +188,15 @@ export function PhoneEnd({
             </>
           )}
         </p>
-        <button type="button" className="ph-again" onClick={onAgain}>
+        <button type="button" className="ph-again" onClick={settled(onAgain)}>
           Another round <ArrowIcon />
         </button>
         <div className="ph-links">
-          <button type="button" onClick={onDone}>
+          <button type="button" onClick={settled(onDone)}>
             That’s enough
           </button>
           {onStage && (
-            <button type="button" className="ph-sing" onClick={onStage}>
+            <button type="button" className="ph-sing" onClick={settled(onStage)}>
               <MicIcon /> Take the stage
             </button>
           )}

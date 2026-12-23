@@ -8,12 +8,11 @@
  */
 export { initialJuice, reduceJuice } from './combo';
 export type { JuiceState, JuiceEvent, JuiceResult } from './combo';
-export { stageFor, isMilestone, stageInfo, STAGE_INFO } from './stage';
+export { stageFor, isMilestone, STAGE_INFO } from './stage';
 export type { JuiceStage, StageInfo, StageFuriganaSegment } from './stage';
 export { sessionLevelProgress } from './levelProgress';
 export type { SessionLevelProgress, SessionXpEnd } from './levelProgress';
 export { dareFor, recordFor } from './endScreen';
-export type { EndDare } from './endScreen';
 export { BeatClock, TEMPO, beatClock, now } from './beat';
 export { noteTime, planCut } from './cut';
 export type { Cut } from './cut';

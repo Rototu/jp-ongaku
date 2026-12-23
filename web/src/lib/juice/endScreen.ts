@@ -14,7 +14,7 @@ export function recordFor(
 }
 
 /** What the next round is for: the next stage up, or past God Mode, the record itself. */
-export type EndDare = { combo: number; stage: JuiceStage } | { combo: number; stage: null };
+type EndDare = { combo: number; stage: JuiceStage } | { combo: number; stage: null };
 
 export function dareFor(bestCombo: number, previousRecord: number): EndDare {
   const best = nonNegativeInt(bestCombo);
