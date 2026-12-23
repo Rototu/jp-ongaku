@@ -1,7 +1,7 @@
 import { BodySprings, type Outfit } from './body';
 import { LOOKS, paint, type Stage } from './looks';
 import { CH, CHANNELS, type Channel, type Eye, type Mouth } from './pose';
-import { DANCE, DJ, LIGHT_STICKS, reactionFor, type Reaction, type ReactionName, type Routine } from './routines';
+import { DANCE, DJ, LIGHT_STICKS, PORTRAIT, reactionFor, type Reaction, type ReactionName, type Routine } from './routines';
 import { TAU } from './vec';
 
 /** Beats each part runs ahead of the music: hips lead, claws trail. */
@@ -57,8 +57,10 @@ export function sampleRoutine(routine: Routine, beat: number, out: Float32Array)
   return { eye, mouth };
 }
 
-export type Role = 'dance' | 'dj' | 'lightsticks';
-const ROUTINES: Record<Role, readonly Routine[]> = { dance: DANCE, dj: DJ, lightsticks: LIGHT_STICKS };
+export type Role = 'dance' | 'dj' | 'lightsticks' | 'portrait';
+const ROUTINES: Record<Role, readonly Routine[]> = {
+  dance: DANCE, dj: DJ, lightsticks: LIGHT_STICKS, portrait: PORTRAIT,
+};
 
 export interface SlothFrame extends Expression {
   values: Float32Array;

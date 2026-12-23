@@ -888,7 +888,7 @@ export function Review({
             onGrade={(quality) => void grade(quality, given)}
           />
         </div>
-        {jackpot && <JackpotCard data={jackpot} onDismiss={dismissJackpot} />}
+        {jackpot && <JackpotCard data={jackpot} stage={displayStage} onDismiss={dismissJackpot} />}
       </>
     );
   }

@@ -7,7 +7,7 @@ import { Parts } from '../web/src/lib/sloth/parts';
 import { inverse, len, mix, sub, turn, type Vec3 } from '../web/src/lib/sloth/vec';
 
 const STAGES: Stage[] = [0, 1, 2, 3, 4];
-const ROLES: Role[] = ['dance', 'dj', 'lightsticks'];
+const ROLES: Role[] = ['dance', 'dj', 'lightsticks', 'portrait'];
 const FPS = 60;
 
 /** Plays one full loop of a routine and hands over every frame's joints. */
