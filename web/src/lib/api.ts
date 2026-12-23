@@ -91,6 +91,8 @@ export interface Health {
   llm: LlmStatus;
   katakanaDeck: number;
   enrollThreshold: number;
+  /** How long the hosted database has been missing changes, 0 for not at all. Null when there is none. */
+  onlineCopy: { behindMinutes: number } | null;
 }
 
 export interface SearchHit {

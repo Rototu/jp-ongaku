@@ -85,8 +85,20 @@ api.get("/health", (c) => {
     llm: llmStatus(),
     katakanaDeck: katakanaDeckSize(),
     enrollThreshold: ENROLL_THRESHOLD,
+    onlineCopy: onlineCopy(),
   });
 });
+
+/** Shorter gaps are only a moment without a network, and mend themselves. */
+const BEHIND_AFTER_MINUTES = 10;
+
+/** How long the hosted database has been missing changes, 0 for not at all. Null when there is none. */
+function onlineCopy(): { behindMinutes: number } | null {
+  const { remote, behindSince } = getDb();
+  if (!remote) return null;
+  const minutes = behindSince ? Math.floor((Date.now() - behindSince.getTime()) / 60_000) : 0;
+  return { behindMinutes: minutes >= BEHIND_AFTER_MINUTES ? minutes : 0 };
+}
 
 // --- lyrics search & import -------------------------------------------------
 

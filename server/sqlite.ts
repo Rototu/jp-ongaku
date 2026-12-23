@@ -1,3 +1,4 @@
+import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
 import Libsql from "libsql";
 
 /**
@@ -123,6 +124,30 @@ const PUSH_DELAY_MS = 2_000;
 /** After a failed push — no network, say — when to try again. */
 const RETRY_DELAY_MS = 30_000;
 
+/**
+ * Whether a replica's sent-changes counter matches its write-ahead log.
+ *
+ * `sync()` returning proves nothing. If another program folds the log into the
+ * database file, the counter stays where it was, and every later sync sends
+ * nothing and still reports success. Each page written adds one frame to the
+ * log, so after a sync that worked the two numbers are equal.
+ */
+export function replicaCaughtUp(path: string): boolean {
+  const sent = existsSync(`${path}-info`)
+    ? (JSON.parse(readFileSync(`${path}-info`, "utf8")) as { durable_frame_num: number })
+        .durable_frame_num
+    : 0;
+  const log = `${path}-wal`;
+  if (!existsSync(log) || statSync(log).size === 0) return sent === 0;
+  // A 32-byte header with the page size at byte 8, then per page a 24-byte header and the page.
+  const header = Buffer.alloc(32);
+  const file = openSync(log, "r");
+  readSync(file, header, 0, 32, 0);
+  closeSync(file);
+  const pageSize = header.readUInt32BE(8);
+  return (statSync(log).size - 32) / (pageSize + 24) === sent;
+}
+
 export interface OpenOptions {
   /** Turso database URL. With it, the local file is an embedded replica. */
   syncUrl?: string;
@@ -136,8 +161,10 @@ export class Db {
   private pushTimer: ReturnType<typeof setTimeout> | null = null;
   /** Whether this is a replica of a hosted database rather than a local file. */
   readonly remote: boolean;
+  /** Since when the hosted database has been missing changes made here. Null when it has them all. */
+  behindSince: Date | null = null;
 
-  constructor(path: string, opts: OpenOptions = {}) {
+  constructor(private readonly path: string, opts: OpenOptions = {}) {
     this.remote = !!opts.syncUrl;
     // The runtime takes `authToken`; the bundled typings predate it.
     this.conn = opts.syncUrl
@@ -194,8 +221,16 @@ export class Db {
   trySync(): boolean {
     try {
       this.sync();
+      if (!this.remote || replicaCaughtUp(this.path)) {
+        this.behindSince = null;
+      } else {
+        // Not retried: the same sync again would skip the same changes.
+        this.behindSince ??= new Date();
+        console.error("[db] sync reported success, but the online database is missing changes");
+      }
       return true;
     } catch (err) {
+      this.behindSince ??= new Date();
       console.error(`[db] sync with the online database failed: ${String(err)}`);
       return false;
     }
