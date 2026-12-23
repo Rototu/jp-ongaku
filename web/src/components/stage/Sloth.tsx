@@ -27,16 +27,17 @@ export function Sloth({ stage, role, camera, cue = null, singing = false, classN
 
   const paint: Paint = (canvas, { t, clock, still }) => {
     const beat = clock.beat(t);
-    const changed = actor.current?.stage !== stage || playedCue.current !== cue;
-    if (!actor.current || actor.current.stage !== stage || (still && changed)) {
+    const newCue = playedCue.current !== cue;
+    if (!actor.current || actor.current.stage !== stage || (still && newCue)) {
       const next = new SlothActor(stage, role, STAGE_PALETTE[stage].lights[0]);
       actor.current = actor.current && !still ? next.continueFrom(actor.current) : next;
+      if (still && cue) actor.current.react(cue.name, beat);
     }
-    if (changed) {
+    if (newCue && !still) {
       if (cue) actor.current.react(cue.name, beat);
       else actor.current.calm();
-      playedCue.current = cue;
     }
+    playedCue.current = cue;
     drawSloth(canvas, actor.current.frame(t, beat, singing && !still), {
       x: camera.x,
       y: camera.y,
