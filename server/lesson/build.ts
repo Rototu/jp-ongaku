@@ -445,7 +445,7 @@ function materialize(
           'vocab',
           `vocab:${row.id}`,
           {
-            prompt: 'How do you read this word?',
+            prompt: 'What does this word mean?',
             jp: entry.headword,
             furigana: lemmaFurigana,
             romaji: lemmaRomaji,
@@ -519,7 +519,10 @@ function materialize(
           // otherwise the reading above the gap gives the answer away.
           furigana: lineFurigana(tokens, token.idx),
           romaji: tokens
-            .map((t, i) => (i === token.idx ? '___' : t.filler ? t.surface : t.romaji))
+            .map((t, i) => {
+              if (i === token.idx) return '___';
+              return t.filler ? t.surface : t.romaji;
+            })
             .join(' ')
             .replace(/\s{2,}/g, ' ')
             .trim(),

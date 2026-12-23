@@ -3144,10 +3144,10 @@ rt {
 
 .review-body {
  flex: 1;
- padding: 26px;
+ padding: 18px 26px 22px;
  display: flex;
  flex-direction: column;
- gap: 16px;
+ gap: 12px;
  max-width: 980px;
  width: 100%;
  margin: 0 auto;
@@ -3157,11 +3157,11 @@ rt {
  background: var(--white);
  border: 2px solid var(--ink);
  border-radius: 24px;
- padding: 28px 30px;
+ padding: 20px 26px;
  box-shadow: 7px 7px 0 rgba(11, 23, 16, 0.16);
  display: flex;
  flex-direction: column;
- gap: 16px;
+ gap: 10px;
  position: relative;
 }
 
@@ -3206,14 +3206,14 @@ rt {
  text-transform: uppercase;
  color: var(--faint);
  text-align: center;
- margin-top: 6px;
+ margin-top: 0;
 }
 
 .flashcard .big-jp {
  font-family: var(--jp);
  font-size: 40px;
  font-weight: 700;
- line-height: 1.85;
+ line-height: 1.7;
  text-align: center;
 }
 
@@ -3296,6 +3296,7 @@ rt {
  font-weight: 800;
  color: var(--leaf-dark);
  letter-spacing: -0.02em;
+ line-height: 1.25;
 }
 
 .flashcard .answer.jp-line {
@@ -3402,7 +3403,7 @@ rt {
 .meaning-grid {
  display: flex;
  flex-direction: column;
- gap: 9px;
+ gap: 7px;
  width: 100%;
  max-width: 560px;
  margin: 0 auto;
@@ -3412,13 +3413,13 @@ rt {
  background: var(--white);
  border: 2px solid var(--line);
  border-radius: 14px;
- padding: 13px 15px;
+ padding: 8px 13px;
  display: flex;
  align-items: center;
  gap: 10px;
  text-align: left;
- font-size: 15.5px;
- line-height: 1.45;
+ font-size: 15px;
+ line-height: 1.35;
 }
 
 .meaning-grid button:hover:not(:disabled) {
@@ -3428,6 +3429,7 @@ rt {
 
 .meaning-grid button .mark {
  margin-left: auto;
+ flex-shrink: 0;
  font-weight: 800;
 }
 
@@ -3533,7 +3535,7 @@ rt {
  background: var(--white);
  border: 2px solid var(--line);
  border-radius: var(--radius);
- padding: 14px 8px;
+ padding: 12px 8px;
  display: flex;
  flex-direction: column;
  align-items: center;

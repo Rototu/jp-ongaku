@@ -756,7 +756,8 @@ export function mistakePatterns(): MistakePattern[] {
       `SELECT rv.given, json_extract(c.back, '$.answer') AS answer, COUNT(*) AS n, MAX(rv.ts) AS last
        FROM reviews rv
        JOIN cards c ON c.id = rv.card_id
-       WHERE rv.quality < 3 AND rv.given IS NOT NULL AND rv.given != ''
+       WHERE c.kind = 'cloze'
+         AND rv.quality < 3 AND rv.given IS NOT NULL AND rv.given != ''
          AND rv.given != json_extract(c.back, '$.answer')
        GROUP BY rv.given, answer
        HAVING n >= 2
@@ -823,7 +824,7 @@ export function enrollWord(wordId: number): Card | null {
 
   const glosses = parseCached<string[]>(word.glosses, []);
   const front: CardFront = {
-    prompt: 'How do you read this word?',
+    prompt: 'What does this word mean?',
     jp: word.lemma,
     furigana: parseCached<FuriganaSegment[]>(word.furigana, []),
     romaji: word.romaji,
@@ -1089,12 +1090,18 @@ export function troubleClusters(limit = 6): TroubleCluster[] {
     const wrong = confusions.find((c) => c.card_id === row.id)?.given;
 
     const partner = wrong
-      ? rows.find((o) => o.id !== row.id && !used.has(o.id) && answerOf.get(o.id) === wrong)
+      ? rows.find(
+          (o) =>
+            o.id !== row.id &&
+            !used.has(o.id) &&
+            o.kind === row.kind &&
+            answerOf.get(o.id) === wrong,
+        )
       : undefined;
 
     const items = [shownOf.get(row.id) ?? answer];
     if (partner) items.push(shownOf.get(partner.id) ?? '');
-    else if (wrong) items.push(wrong);
+    else if (wrong && row.kind !== 'vocab') items.push(wrong);
     const shownItems = items.filter(Boolean).slice(0, 2);
 
     const cardIds = [row.id, ...(partner ? [partner.id] : [])];

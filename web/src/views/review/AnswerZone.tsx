@@ -308,6 +308,7 @@ export function AnswerZone({
   choices,
   heardChoices,
   kanaOptions,
+  vocabOptions,
   chosen,
   correctChoice,
   pick,
@@ -338,12 +339,52 @@ export function AnswerZone({
   choices: ClozeChoice[];
   heardChoices: string[];
   kanaOptions: string[];
+  vocabOptions: string[];
   chosen: string | null;
   correctChoice: string;
   pick: (option: string) => void;
 }) {
   const phone = usePhone();
   const gradeClass = gradeClassOf(armed, busy);
+  const typedInput = (
+    <TypedAnswer
+      autoFocus
+      onSubmit={submitTyped}
+      disabled={false}
+      placeholder={
+        isRecall ? "say it — romaji ok" : "type the reading — romaji ok"
+      }
+    />
+  );
+  const revealButton = (
+    <div className="row ph-show-row" style={{ justifyContent: "center" }}>
+      <button
+        type="button"
+        className="primary ph-show"
+        style={{ minWidth: 220 }}
+        onClick={() => setRevealed(true)}
+      >
+        Show answer <span className="kbd">space</span>
+      </button>
+    </div>
+  );
+  let phoneAction: React.ReactNode = revealButton;
+  if (isTypedCard) phoneAction = typedInput;
+  let desktopAction: React.ReactNode;
+  // A multiple-choice card has no reveal button: the options are how it is
+  // answered, and a peek followed by a self-awarded "Easy" is exactly the
+  // grade the options exist to replace.
+  if (isMultipleChoice) {
+    desktopAction = (
+      <p className="muted" style={{ textAlign: "center" }}>
+        Pick one — <span className="kbd">1</span>-<span className="kbd">4</span>.
+      </p>
+    );
+  } else if (isTypedCard) {
+    desktopAction = typedInput;
+  } else {
+    desktopAction = revealButton;
+  }
 
   if (phone) {
     if (revealed) {
@@ -362,21 +403,27 @@ export function AnswerZone({
           </>
         );
       } else if (isTypedCard && typedCheck) {
-        verdict = typedCheck.correct ? (
-          <>
-            <b className="good">✓ Right reading</b> — how well did you know
-            it?
-          </>
-        ) : isRecall ? (
-          <>
-            <b className="miss">✗ Different word</b> — grade how well you
-            knew it.
-          </>
-        ) : (
-          <>
-            <b className="miss">✗ Not quite</b> — grade how well you knew it.
-          </>
-        );
+        if (typedCheck.correct) {
+          verdict = (
+            <>
+              <b className="good">✓ Right reading</b> — how well did you know
+              it?
+            </>
+          );
+        } else if (isRecall) {
+          verdict = (
+            <>
+              <b className="miss">✗ Different word</b> — grade how well you
+              knew it.
+            </>
+          );
+        } else {
+          verdict = (
+            <>
+              <b className="miss">✗ Not quite</b> — grade how well you knew it.
+            </>
+          );
+        }
       }
       return (
         <div className="ph-dock-body">
@@ -431,30 +478,15 @@ export function AnswerZone({
             pick={pick}
           />
         )}
-        {!isMultipleChoice &&
-          (isTypedCard ? (
-            <TypedAnswer
-              autoFocus
-              onSubmit={submitTyped}
-              disabled={false}
-              placeholder={
-                isRecall
-                  ? "say it — romaji ok"
-                  : "type the reading — romaji ok"
-              }
-            />
-          ) : (
-            <div className="row ph-show-row" style={{ justifyContent: "center" }}>
-              <button
-                type="button"
-                className="primary ph-show"
-                style={{ minWidth: 220 }}
-                onClick={() => setRevealed(true)}
-              >
-                Show answer <span className="kbd">space</span>
-              </button>
-            </div>
-          ))}
+        {card.kind === "vocab" && vocabOptions.length > 0 && (
+          <MeaningChoices
+            heardChoices={vocabOptions}
+            chosen={chosen}
+            answer={correctChoice}
+            pick={pick}
+          />
+        )}
+        {!isMultipleChoice && phoneAction}
       </div>
     );
   }
@@ -511,36 +543,8 @@ export function AnswerZone({
             retire={retire}
           />
         </>
-      ) : // A multiple-choice card has no reveal button: the options are how it
-      // is answered, and a peek followed by a self-awarded "Easy" is exactly
-      // the grade the options exist to replace.
-      isMultipleChoice ? (
-        <p className="muted" style={{ textAlign: "center" }}>
-          Pick one — <span className="kbd">1</span>-
-          <span className="kbd">4</span>.
-        </p>
-      ) : isTypedCard ? (
-        <TypedAnswer
-          autoFocus
-          onSubmit={submitTyped}
-          disabled={false}
-          placeholder={
-            isRecall
-              ? "say it — romaji ok"
-              : "type the reading — romaji ok"
-          }
-        />
       ) : (
-        <div className="row ph-show-row" style={{ justifyContent: "center" }}>
-          <button
-            type="button"
-            className="primary ph-show"
-            style={{ minWidth: 220 }}
-            onClick={() => setRevealed(true)}
-          >
-            Show answer <span className="kbd">space</span>
-          </button>
-        </div>
+        desktopAction
       )}
     </>
   );

@@ -41,7 +41,15 @@ const KANA_REASONS: { key: CardReasonKind; label: string }[] = [
   { key: 'reading', label: 'Can’t recall the sound' },
 ];
 
+/** Vocabulary asks for the meaning; its reading is shown, not tested. */
+const VOCAB_REASONS: { key: CardReasonKind; label: string }[] = [
+  { key: 'meaning', label: 'Meaning won’t stick' },
+  { key: 'looks-like-another', label: 'Mix it up with a similar word' },
+];
+
 /** The "what's going wrong?" presets that make sense for this kind of card. */
 export function reasonsFor(kind: CardKind): { key: CardReasonKind; label: string }[] {
-  return kind === 'kana' ? KANA_REASONS : REASONS;
+  if (kind === 'kana') return KANA_REASONS;
+  if (kind === 'vocab') return VOCAB_REASONS;
+  return REASONS;
 }

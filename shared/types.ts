@@ -248,6 +248,8 @@ export interface ReviewQueue {
   listening: Record<number, string[]>;
   /** Kana: romaji look-alikes on offer, the right one among them. */
   kana?: Record<number, string[]>;
+  /** Vocab: English meanings on offer, the right one (back.answer) among them. */
+  vocab?: Record<number, string[]>;
   previews: Record<number, GradePreview>;
   /** Word-card reward data for cards that have a word_id. */
   jackpots: Record<number, JackpotWord>;
