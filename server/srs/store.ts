@@ -258,36 +258,59 @@ export interface GradeResult {
   xp: XpGradeResult;
 }
 
+export class CardNotFoundError extends Error {
+  constructor(cardId: number) {
+    super(`card ${cardId} not found`);
+  }
+}
+
+/** How an answer reached the server, when it may be late or a repeat of one already counted. */
+export interface Delivery {
+  /** The client's id for this answer. The same id is only ever counted once. */
+  id?: string;
+  /** When the card was answered. Schedules and streaks run from here. */
+  at?: Date;
+}
+
 export function grade(
   cardId: number,
   quality: number,
   ms = 0,
   given?: string,
   juice?: XpFacts,
+  { id: clientId, at = new Date() }: Delivery = {},
 ): GradeResult {
   const db = getDb();
-  const row = db
-    .query<CardRow, [number]>(`${SELECT_CARD} WHERE c.id = ?`)
-    .get(cardId);
-  if (!row) throw new Error(`card ${cardId} not found`);
+  const read = () =>
+    db.query<CardRow, [number]>(`${SELECT_CARD} WHERE c.id = ?`).get(cardId);
 
-  const wasLeech = row.leech === 1;
-  const next = schedule(
-    {
-      ease: row.ease,
-      intervalDays: row.interval_days,
-      reps: row.reps,
-      lapses: row.lapses,
-      dueAt: new Date(row.due_at),
-    },
-    quality,
-  );
-  // Desktop and old clients send no juice facts. They still earn flat XP so a
-  // card graded anywhere counts, and the guardrail holds: self-grades never
-  // build combo or drops.
-  const facts = juice ?? selfFacts(quality);
+  const { wasLeech, gained } = db.transaction(() => {
+    const row = read();
+    if (!row) throw new CardNotFoundError(cardId);
+    const wasLeech = row.leech === 1;
 
-  const xp = db.transaction(() => {
+    const counted =
+      clientId === undefined
+        ? null
+        : db
+            .query<{ xp: number }, [string]>(
+              `SELECT x.xp FROM reviews v JOIN xp_events x ON x.review_id = v.id
+               WHERE v.client_id = ?`,
+            )
+            .get(clientId);
+    if (counted) return { wasLeech, gained: counted.xp };
+
+    const next = schedule(
+      {
+        ease: row.ease,
+        intervalDays: row.interval_days,
+        reps: row.reps,
+        lapses: row.lapses,
+        dueAt: new Date(row.due_at),
+      },
+      quality,
+      at,
+    );
     db.prepare(
       `UPDATE srs SET ease = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?,
        last_quality = ?, leech = ? WHERE card_id = ?`,
@@ -301,12 +324,18 @@ export function grade(
       next.leech ? 1 : 0,
       cardId,
     );
-    const ts = nowIso();
+
+    // Desktop and old clients send no juice facts. They still earn flat XP so a
+    // card graded anywhere counts, and the guardrail holds: self-grades never
+    // build combo or drops.
+    const facts = juice ?? selfFacts(quality);
+    const ts = at.toISOString();
     const review = db
       .prepare(
-        'INSERT INTO reviews (card_id, ts, quality, ms, given) VALUES (?, ?, ?, ?, ?) RETURNING id',
+        `INSERT INTO reviews (card_id, ts, quality, ms, given, client_id)
+         VALUES (?, ?, ?, ?, ?, ?) RETURNING id`,
       )
-      .get(cardId, ts, quality, Math.round(ms), given ?? null) as { id: number };
+      .get(cardId, ts, quality, Math.round(ms), given ?? null, clientId ?? null) as { id: number };
     const gained = xpFor(facts);
     db.prepare(
       `INSERT INTO xp_events
@@ -323,23 +352,24 @@ export function grade(
       facts.fever ? 1 : 0,
       facts.jackpot ? 1 : 0,
     );
-    const total =
-      db.query<{ n: number }, []>('SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events').get()?.n ??
-      0;
-    return { gained, total, ...levelFor(total) };
+    return { wasLeech, gained };
   })();
+
+  const total =
+    db.query<{ n: number }, []>('SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events').get()?.n ?? 0;
+  const row = read()!;
 
   // A vocabulary card that has just held long enough earns its recall card.
   if (row.kind === 'vocab' && row.word_id !== null) unlockRecallCards(row.word_id);
 
-  const updated = db.query<CardRow, [number]>(`${SELECT_CARD} WHERE c.id = ?`).get(cardId)!;
+  const card = hydrate(row);
   return {
-    card: hydrate(updated),
-    intervalDays: next.intervalDays,
-    dueAt: next.dueAt.toISOString(),
-    leech: next.leech,
-    becameLeech: next.leech && !wasLeech,
-    xp,
+    card,
+    intervalDays: card.srs.intervalDays,
+    dueAt: card.srs.dueAt,
+    leech: card.srs.leech,
+    becameLeech: card.srs.leech && !wasLeech,
+    xp: { gained, total, ...levelFor(total) },
   };
 }
 

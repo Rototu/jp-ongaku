@@ -1230,10 +1230,15 @@ api.post("/review/grade", async (c) => {
     ms?: number;
     given?: string;
     juice?: XpFacts;
+    /** The client's id for this answer, so a resend is not counted twice. */
+    id?: string;
+    /** How long ago the card was answered. An age, because the phone's clock may be off. */
+    agoMs?: number;
   }>();
   if (typeof body.cardId !== "number" || typeof body.quality !== "number") {
     return c.json({ error: "cardId and quality are required" }, 400);
   }
+  const agoMs = Number.isFinite(body.agoMs) ? Math.max(0, body.agoMs!) : 0;
   try {
     const result = srs.grade(
       body.cardId,
@@ -1241,12 +1246,15 @@ api.post("/review/grade", async (c) => {
       body.ms ?? 0,
       body.given,
       body.juice,
+      { id: typeof body.id === "string" ? body.id : undefined, at: new Date(Date.now() - agoMs) },
     );
     return c.json({ ...result, preview: srs.previewIntervals(body.cardId) });
   } catch (err) {
+    // A 4xx tells the client to give up on this answer, so anything that could
+    // work later has to be a 5xx.
     return c.json(
       { error: err instanceof Error ? err.message : "grade failed" },
-      400,
+      err instanceof srs.CardNotFoundError ? 404 : 500,
     );
   }
 });

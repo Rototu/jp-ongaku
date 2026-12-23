@@ -7,7 +7,7 @@ import { REPLICA_DB, USER_DB, ensureDirs, remoteDbConfig } from "./paths";
  * back up by hand.
  */
 
-const SCHEMA_VERSION = 9;
+const SCHEMA_VERSION = 10;
 
 export { SCHEMA_VERSION };
 
@@ -76,6 +76,7 @@ function migrate(d: Db) {
   addSourceIdColumn(d); // v8
   // v9 adds the xp_events table, which createBaseSchema above already
   // covers — a new table needs no step of its own.
+  addReviewClientIdColumn(d); // v10
 
   // Fill-in-the-blank cards are gone: they tested the lyric, not the language.
   // Without a schedule they are never served or counted. The card rows stay,
@@ -113,6 +114,9 @@ const MIGRATION_COLUMNS: Record<string, Record<string, string>> = {
   },
   word_songs: {
     seen_as: "ALTER TABLE word_songs ADD COLUMN seen_as TEXT",
+  },
+  reviews: {
+    client_id: "ALTER TABLE reviews ADD COLUMN client_id TEXT",
   },
 };
 
@@ -189,6 +193,16 @@ function addSourceIdColumn(d: Db) {
   d.exec(
     "UPDATE songs SET source_id = lrclib_id WHERE source_id IS NULL AND lrclib_id IS NOT NULL",
   );
+}
+
+/**
+ * v10: the id the client gave an answer. A phone that lost its connection cannot
+ * tell whether an answer arrived, so it sends it again, and this keeps the second
+ * copy from counting. Reviews from before have none.
+ */
+function addReviewClientIdColumn(d: Db) {
+  addColumn(d, "reviews", "client_id");
+  d.exec("CREATE UNIQUE INDEX IF NOT EXISTS idx_reviews_client ON reviews(client_id)");
 }
 
 function createBaseSchema(d: Db) {
