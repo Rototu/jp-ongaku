@@ -754,7 +754,8 @@ export function mistakePatterns(): MistakePattern[] {
       `SELECT rv.given, json_extract(c.back, '$.answer') AS answer, COUNT(*) AS n, MAX(rv.ts) AS last
        FROM reviews rv
        JOIN cards c ON c.id = rv.card_id
-       WHERE rv.quality < 3 AND rv.given IS NOT NULL AND rv.given != ''
+       WHERE c.kind = 'cloze'
+         AND rv.quality < 3 AND rv.given IS NOT NULL AND rv.given != ''
          AND rv.given != json_extract(c.back, '$.answer')
        GROUP BY rv.given, answer
        HAVING n >= 2
@@ -821,7 +822,7 @@ export function enrollWord(wordId: number): Card | null {
 
   const glosses = parseCached<string[]>(word.glosses, []);
   const front: CardFront = {
-    prompt: 'How do you read this word?',
+    prompt: 'What does this word mean?',
     jp: word.lemma,
     furigana: parseCached<FuriganaSegment[]>(word.furigana, []),
     romaji: word.romaji,
@@ -1087,13 +1088,21 @@ export function troubleClusters(limit = 6): TroubleCluster[] {
     const wrong = confusions.find((c) => c.card_id === row.id)?.given;
 
     const partner = wrong
-      ? rows.find((o) => o.id !== row.id && !used.has(o.id) && answerOf.get(o.id) === wrong)
+      ? rows.find(
+          (o) =>
+            o.id !== row.id &&
+            !used.has(o.id) &&
+            o.kind === row.kind &&
+            answerOf.get(o.id) === wrong,
+        )
       : undefined;
 
-    const items = [
-      shownOf.get(row.id) ?? answer,
-      ...(partner ? [shownOf.get(partner.id) ?? ''] : wrong ? [wrong] : []),
-    ]
+    const wrongShown = partner
+      ? (shownOf.get(partner.id) ?? '')
+      : row.kind === 'vocab'
+        ? ''
+        : (wrong ?? '');
+    const items = [shownOf.get(row.id) ?? answer, wrongShown]
       .filter(Boolean)
       .slice(0, 2);
 
@@ -1106,12 +1115,10 @@ export function troubleClusters(limit = 6): TroubleCluster[] {
     clusters.push({
       key: cardIds.join('-'),
       items,
-      label:
-        items.length > 1
-          ? row.kind === 'kana'
-            ? 'The mirrored pair'
-            : 'These two swap places'
-          : 'Keeps slipping',
+      label: (() => {
+        if (items.length <= 1) return 'Keeps slipping';
+        return row.kind === 'kana' ? 'The mirrored pair' : 'These two swap places';
+      })(),
       detail:
         items.length > 1
           ? `Failed ${lapses}× between them — you have answered one with the other.`
