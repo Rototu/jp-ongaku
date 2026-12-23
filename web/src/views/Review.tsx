@@ -287,8 +287,9 @@ export function Review({
       const reward = card && session ? session.jackpots?.[card.id] : undefined;
       // Roll once per card at the verdict; verdictFor still enforces the
       // checked + correct + unpeeked guardrail on its own.
+      // A repeat never rolls: the card had its chance the first time.
       const won =
-        cardId === undefined
+        cardId === undefined || (session && isRepeat(session.cards, pos))
           ? false
           : jackpotRolls.current.roll(
               cardId,
@@ -356,7 +357,7 @@ export function Review({
       }
       return outcome;
     },
-    [card, session],
+    [card, session, pos],
   );
 
   // Listening cards play their clip as soon as they appear, but never under a
@@ -1069,7 +1070,7 @@ export function Review({
           <div className="flags">
             <span>{kindLabel(card.kind).toUpperCase()}</span>
             {card.srs.leech && <span className="bad">TROUBLE CARD</span>}
-            {card.srs.reps === 0 && <span className="new">FIRST TIME</span>}
+            {card.srs.reps === 0 && card.srs.lapses === 0 && <span className="new">FIRST TIME</span>}
           </div>
 
           <CardQuestion card={card} prompt={prompt} />

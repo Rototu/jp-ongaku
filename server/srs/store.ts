@@ -278,6 +278,7 @@ export function grade(
       intervalDays: row.interval_days,
       reps: row.reps,
       lapses: row.lapses,
+      dueAt: new Date(row.due_at),
     },
     quality,
   );
