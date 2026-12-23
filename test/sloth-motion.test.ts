@@ -22,6 +22,12 @@ function perform(role: Role, stage: Stage, look: (body: Skeleton, beat: number) 
   }
 }
 
+/** Below 1 the point is inside a headphone cup. */
+function cupDistance({ head, headTurn }: Skeleton, point: Vec3): number {
+  const [x, y, z] = turn(inverse(headTurn), sub(point, head));
+  return Math.hypot((Math.abs(x) - 1.17) / 0.21, (y + 0.06) / 0.36, z / 0.34);
+}
+
 /** How deep a ball sits inside the head, in sloth units. */
 function depthInHead({ head, headTurn }: Skeleton, point: Vec3, radius: number): number {
   const local = turn(inverse(headTurn), sub(point, head));
@@ -31,12 +37,13 @@ function depthInHead({ head, headTurn }: Skeleton, point: Vec3, radius: number):
 
 describe('the sloth in motion', () => {
   for (const role of ROLES) {
-    test(`${role}: no arm goes through the head at any stage`, () => {
+    test(`${role}: no arm goes through the head or headphones at any stage`, () => {
       for (const stage of STAGES) {
         let worst = 0;
         perform(role, stage, (body) => {
           for (const { elbow, hand } of body.arms) {
             for (const u of [0.1, 0.4, 0.7, 1]) worst = Math.max(worst, depthInHead(body, mix(elbow, hand, u), 0.14));
+            for (const u of [0.5, 0.75, 1]) expect(cupDistance(body, mix(elbow, hand, u))).toBeGreaterThan(1);
           }
         });
         expect(worst).toBeLessThan(0.05);
@@ -87,13 +94,104 @@ describe('the sloth in motion', () => {
     expect(gap(poses[0], poses[1])).toBeLessThan(0.01);
   });
 
-  test('a new outfit starts from the pose the old one was in', () => {
-    const before = new SlothActor(1, 'dj');
+  test('it dances: every routine moves on every beat, and light sticks slam on it', () => {
+    for (const role of ROLES) {
+      for (const stage of STAGES) {
+        const actor = new SlothActor(stage, role);
+        const at = (beat: number) => [...actor.frame(beat * TEMPO[stage], beat).values];
+        let before = at(0);
+        for (let beat = 1; beat < 16; beat++) {
+          for (let part = 0.9; part > 0; part -= 0.1) at(beat - part);
+          const now = at(beat);
+          expect(Math.max(...now.map((v, i) => Math.abs(v - before[i])))).toBeGreaterThan(0.05);
+          before = now;
+        }
+      }
+    }
+    const forward = new Set<boolean>();
+    perform('lightsticks', 2, ({ arms, chest }, beat) => {
+      if (beat > 1 && Math.abs(beat % 1) < 0.02) forward.add(Math.max(arms[0].hand[2], arms[1].hand[2]) - chest[2] > 0.6);
+    });
+    expect([...forward]).toEqual([true]);
+  });
+
+  test('a hit throws the hands up, a miss drops them, and foil lets go by itself', () => {
+    const handHeight = (name: 'hit' | 'miss' | 'foil' | null, beats: number) => {
+      const actor = new SlothActor(2, 'dj');
+      const parts = new Parts();
+      actor.frame(0, 0);
+      if (name) actor.react(name, 0);
+      let body: Skeleton | null = null;
+      for (let beat = 0.05; beat <= beats; beat += 0.05) {
+        const frame = actor.frame(beat * TEMPO[2], beat);
+        body = buildBody(parts, frame.values, frame.outfit, frame.springs);
+      }
+      return body ? body.arms[0].hand[1] - body.hip[1] : 0;
+    };
+    expect(handHeight('hit', 1)).toBeGreaterThan(handHeight(null, 1) + 0.3);
+    expect(handHeight('foil', 2)).toBeGreaterThan(handHeight(null, 2) + 0.2);
+    expect(handHeight('foil', 8)).toBeCloseTo(handHeight(null, 8), 2);
+    expect(handHeight('miss', 2)).toBeLessThan(handHeight(null, 2) + 0.05);
+  });
+
+  test('the beat can jump either way without a snap, and a held miss survives it', () => {
+    for (const to of [40.4, 0.2]) {
+      const actor = new SlothActor(4, 'dance');
+      let t = 0;
+      let last: number[] = [];
+      for (let i = 0; i < 120; i++) last = [...actor.frame((t += 1 / FPS), 10 + i / FPS / TEMPO[4]).values];
+      const next = [...actor.frame((t += 1 / FPS), to).values];
+      // A whole turn is the same pose.
+      next.forEach((v, i) => expect(Math.abs(Math.sin((v - last[i]) / 2))).toBeLessThan(0.15));
+    }
+    const missed = new SlothActor(1, 'dj');
+    missed.frame(0, 20);
+    missed.react('miss', 20);
+    for (let i = 1; i < 60; i++) missed.frame(i / FPS, 20 + i / FPS / TEMPO[1]);
+    const down = [...missed.frame(1, 22.4).values];
+    let later: number[] = [];
+    for (let i = 1; i < 90; i++) later = [...missed.frame(1 + i / FPS, i / FPS / TEMPO[1]).values];
+    later.forEach((v, i) => expect(Math.abs(v - down[i])).toBeLessThan(0.1));
+  });
+
+  test('at five frames a second it still dances', () => {
+    const actor = new SlothActor(1, 'dance');
+    const poses = Array.from({ length: 30 }, (_, i) => [...actor.frame(i / 5, i / 5 / TEMPO[1]).values]);
+    const travelled = poses.slice(10).map((p, i) => Math.max(...p.map((v, c) => Math.abs(v - poses[i + 9][c]))));
+    expect(Math.min(...travelled)).toBeGreaterThan(0.02);
+  });
+
+  test('a new outfit takes over the pose and the reaction of the old one', () => {
+    const before = new SlothActor(1, 'dance');
     before.frame(5, 3.4);
-    const shown = [...before.frame(5.01, 3.42).values];
-    const after = new SlothActor(2, 'dj').continueFrom(before);
-    const values = [...after.frame(5.01, 3.42).values];
-    values.forEach((value, i) => expect(value).toBeCloseTo(shown[i], 4));
+    before.react('miss', 3.4);
+    for (let i = 1; i < 60; i++) before.frame(5 + i / FPS, 3.4 + i / FPS);
+    const shown = [...before.frame(6, 4.4).values];
+    const after = new SlothActor(2, 'dance').continueFrom(before);
+    for (let i = 0; i < 60; i++) {
+      const values = [...after.frame(6 + i / FPS, 4.4 + i / FPS).values];
+      values.forEach((value, c) => expect(Math.abs(value - shown[c])).toBeLessThan(0.1));
+    }
+  });
+
+  test("the hem of God Mode's cape stays off the floor through every jump", () => {
+    const HEM_RADIUS = 0.25;
+    const actor = new SlothActor(4, 'dance');
+    const parts = new Parts();
+    for (let i = 0; i < 16 * TEMPO[4] * FPS; i++) {
+      const beat = i / FPS / TEMPO[4];
+      const { values, outfit, springs } = actor.frame(i / FPS, beat);
+      buildBody(parts, values, outfit, springs);
+      for (let p = 0; p < parts.count; p++) {
+        if (parts.data[p * 25 + 16] === HEM_RADIUS) expect(parts.data[p * 25 + 14]).toBeGreaterThan(0.1);
+      }
+    }
+  });
+
+  test('it blinks', () => {
+    const actor = new SlothActor(1, 'dj');
+    const eyes = Array.from({ length: 240 }, (_, i) => actor.frame(i / FPS, 1).eye);
+    expect(new Set(eyes)).toEqual(new Set(['open', 'sleep']));
   });
 
   test('singing opens and shuts the mouth, but not after a miss', () => {

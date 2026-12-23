@@ -6,13 +6,13 @@ import { TAU } from './vec';
 
 /** Beats each part runs ahead of the music: hips lead, claws trail. */
 const LEADS: Partial<Record<Channel, number>> = {
-  x: 0.27, crouch: 0.27, hipX: 0.27, hipRoll: 0.27, hipYaw: 0.27,
+  crouch: 0.27, hipX: 0.27, hipRoll: 0.27,
   chestRoll: 0.13, chestYaw: 0.13, chestPitch: 0.13, shoulders: 0.13,
   curlL: -0.1, curlR: -0.1, elbowL: -0.1, elbowR: -0.1,
   yaw: -0.12, jump: 0.06,
 };
 const LEAD = CHANNELS.map((name) => LEADS[name] ?? 0);
-/** The part of each beat spent travelling. The rest is held. */
+/** The part of each beat spent holding still. The rest is travel. */
 const HOLD = 0.34;
 const FEET = [CH.footLX, CH.footRX] as const;
 const PLAIN = new Set<number>([CH.yaw, CH.footLX, CH.footLY, CH.footRX, CH.footRY]);
@@ -35,8 +35,7 @@ export function sampleRoutine(routine: Routine, beat: number, out: Float32Array)
     const i = Math.floor(at);
     const u = at - i;
     const from = routine[wrap(i, n)].values[c];
-    let to = routine[wrap(i + 1, n)].values[c];
-    if (c === CH.yaw && wrap(i + 1, n) === 0) to -= wholeTurns(to - from);
+    const to = routine[wrap(i + 1, n)].values[c];
     if (PLAIN.has(c)) {
       out[c] = from + (to - from) * travel(u);
       continue;
@@ -80,8 +79,8 @@ export class SlothActor {
   private glideFrom = Number.NEGATIVE_INFINITY;
   private glideNext = false;
   private started = false;
-  private lastTime: number | null = null;
   private lastBeat = 0;
+  private leaping = false;
   private reaction: (Reaction & { from: number }) | null = null;
 
   constructor(stage: Stage, role: Role, stickColor = '#e2ff5c') {
@@ -90,10 +89,11 @@ export class SlothActor {
     this.outfit = role === 'lightsticks' ? { ...LOOKS[stage], sticks: paint(stickColor) } : LOOKS[stage];
   }
 
-  /** Start from where another sloth is standing, for a change of outfit mid-song. */
+  /** Take over from another sloth mid-move, reaction included, for a change of outfit. */
   continueFrom(other: SlothActor): this {
     this.shown.set(other.shown);
     this.started = this.glideNext = other.started;
+    this.reaction = other.reaction && { ...reactionFor(other.reaction.name, this.stage), from: other.reaction.from };
     return this;
   }
 
@@ -107,24 +107,30 @@ export class SlothActor {
     this.reaction = null;
   }
 
-  /** The pose at time `t` in seconds. Call it once per frame, with time moving forward. */
+  /**
+   * The pose at time `t` in seconds. Call it once per frame and draw the result
+   * once: drawing steps the cloth, and the next call reuses the same arrays.
+   */
   frame(t: number, beat: number, singing = false): SlothFrame {
     const { reaction } = this;
-    if (reaction && (beat >= reaction.from + reaction.beats || beat < reaction.from - 0.5)) this.calm();
+    if (reaction && beat < reaction.from - 0.5) reaction.from = beat;
+    if (reaction && beat >= reaction.from + reaction.beats) this.calm();
 
     const routine = ROUTINES[this.role][this.stage];
     const expression = sampleRoutine(routine, this.role === 'lightsticks' ? beat * 2 : beat, this.target);
     if (this.reaction) Object.assign(expression, this.holdReaction(this.reaction, t, beat));
-    else if (Math.abs(beat - this.lastBeat) > 0.3) this.glideNext = true;
+    // The music jumped, so glide there. On a slow phone every frame is a leap, and only the first one counts.
+    const leaping = Math.abs(beat - this.lastBeat) > 0.3;
+    if (leaping && !this.leaping && !this.reaction) this.glideNext = true;
+    this.leaping = leaping;
+    this.lastBeat = beat;
     this.glide(t);
 
     const blink = (t * 0.31 + this.stage * 0.17) % 1 < 0.035;
     if (blink && (expression.eye === 'open' || expression.eye === 'half')) expression.eye = 'sleep';
     if (singing) expression.mouth = this.reaction?.name === 'miss' ? 0 : lyric(beat);
 
-    this.springs.advance(t, this.lastTime === null ? 0 : t - this.lastTime);
-    this.lastTime = t;
-    this.lastBeat = beat;
+    this.springs.advance(t);
     return { ...expression, values: this.shown, outfit: this.outfit, springs: this.springs };
   }
 
@@ -137,7 +143,6 @@ export class SlothActor {
     target[CH.headRoll] += breath * 2;
     target[CH.crouch] += missed ? breath : Math.abs(Math.sin(Math.PI * beat)) * 0.05 * eased;
     target[CH.hipX] += breath;
-    if (missed) target[CH.yaw] = 0;
     return { eye: this.stage === 3 && !missed ? 'shades' : pose.eye, mouth: pose.mouth };
   }
 

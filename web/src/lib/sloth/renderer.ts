@@ -12,7 +12,7 @@ export interface Camera {
   scale: number;
 }
 
-/** The hidden canvas every sloth is drawn on, before being copied to its own. */
+/** The hidden canvas every sloth is drawn on, before being copied to its own. Bigger ones are stretched. */
 const MAX_WIDTH = 1100;
 const MAX_HEIGHT = 960;
 const CAMERA_DISTANCE = 12;
@@ -150,6 +150,10 @@ class Scene {
     gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
   }
 
+  get lost(): boolean {
+    return this.gl.isContextLost();
+  }
+
   draw(parts: Parts, camera: Camera, face: WebGLTexture, width: number, height: number): void {
     const { gl, uniforms } = this;
     gl.viewport(0, 0, width, height);
@@ -217,21 +221,25 @@ class SlothRenderer {
 
   draw(out: HTMLCanvasElement, frame: SlothFrame, camera: Camera): boolean {
     const pen = out.getContext('2d');
-    if (!this.scene || !pen) return false;
-    const width = Math.min(out.width, MAX_WIDTH);
-    const height = Math.min(out.height, MAX_HEIGHT);
+    if (!this.scene || !pen || this.scene.lost) return false;
+    const fit = Math.min(1, MAX_WIDTH / out.width, MAX_HEIGHT / out.height);
+    const width = Math.round(out.width * fit);
+    const height = Math.round(out.height * fit);
     buildBody(this.parts, frame.values, frame.outfit, frame.springs);
     const face = this.scene.face(frame.eye, frame.mouth, frame.outfit.trimColor);
-    this.scene.draw(this.parts, camera, face, width, height);
+    this.scene.draw(this.parts, { ...camera, scale: camera.scale * fit }, face, width, height);
     pen.clearRect(0, 0, out.width, out.height);
-    pen.drawImage(this.canvas, 0, MAX_HEIGHT - height, width, height, 0, 0, width, height);
+    pen.drawImage(this.canvas, 0, MAX_HEIGHT - height, width, height, 0, 0, out.width, out.height);
     return true;
   }
 }
 
 let shared: SlothRenderer | null | undefined;
 
-/** Draws one frame. Returns false when this browser cannot, and leaves the canvas alone. */
+/**
+ * Draws one frame. Returns false and leaves the canvas alone when it cannot,
+ * which may pass: a phone can take the GPU away for a moment.
+ */
 export function drawSloth(out: HTMLCanvasElement, frame: SlothFrame, camera: Camera): boolean {
   if (shared === undefined) {
     try {
