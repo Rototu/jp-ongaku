@@ -1,5 +1,6 @@
 import './sheet.css';
 import type { ReactNode } from 'react';
+import { CrossIcon } from './icons';
 
 /** A bottom sheet for the phone. It stays mounted while closed, so its content can be a portal target. */
 export function Sheet({
@@ -20,7 +21,7 @@ export function Sheet({
         <div className="ph-sheet-top">
           <span className="ph-grab" />
           <button className="ph-sheet-x" onClick={onClose} aria-label={closeLabel}>
-            ✕
+            <CrossIcon />
           </button>
         </div>
         {children}

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { useBackToClose } from '../lib/useBackToClose';
 import { usePhone } from '../lib/usePhone';
 import { Furigana } from '../components/Furigana';
+import { CrossIcon, NextIcon, PauseIcon, PlayIcon, PreviousIcon } from '../components/icons';
 import { KanjiRows, useKanji } from '../components/KanjiRows';
 import { RubyText } from '../components/RubyText';
 import { clock } from '../components/bits';
@@ -364,7 +365,7 @@ export function Stage({
             onClick={() => (pinned !== null ? closeWordSheet(onClose) : onClose())}
             aria-label="Leave the stage"
           >
-            ✕
+            <CrossIcon />
           </button>
         )}
       </div>
@@ -420,7 +421,7 @@ export function Stage({
                   onClick={() => closeWordSheet()}
                   aria-label="Close word details"
                 >
-                  ✕
+                  <CrossIcon />
                 </button>
               )}
               <div className="main-col">
@@ -567,7 +568,7 @@ export function Stage({
                 onClick={() => step(-1)}
                 aria-label="Previous line"
               >
-                ◀◀
+                <PreviousIcon />
               </button>
               <button
                 className={`ph-stage-tb ph-stage-loop${looping ? ' on' : ''}`}
@@ -584,7 +585,7 @@ export function Stage({
                 onClick={() => player?.toggle()}
                 aria-label={playing ? 'Pause' : 'Play'}
               >
-                {playing ? '❚❚' : '▶'}
+                {playing ? <PauseIcon /> : <PlayIcon />}
               </button>
               <button
                 className={`ph-stage-tb ph-stage-en${showEnglish ? ' on' : ''}`}
@@ -599,7 +600,7 @@ export function Stage({
                 onClick={() => step(1)}
                 aria-label="Next line"
               >
-                ▶▶
+                <NextIcon />
               </button>
             </div>
           </div>
