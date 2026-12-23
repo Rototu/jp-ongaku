@@ -375,6 +375,31 @@ describe('juice sound synth', () => {
     }
   });
 
+  test('stage fanfares escalate to GOD MODE and record adds a flourish', () => {
+    const counts = [1, 2, 3, 4].map((stage) => {
+      const audio = new FakeAudio();
+      makeSound(audio).stageFanfare(stage as 1 | 2 | 3 | 4, stage === 4 ? 20 : stage * 5);
+      return audio.oscillators.length;
+    });
+    expect(counts[0]).toBeGreaterThan(0);
+    expect(counts[3]).toBeGreaterThan(counts[0]);
+    expect(counts[3]).toBeGreaterThan(counts[2]);
+
+    const record = new FakeAudio();
+    makeSound(record).record();
+    expect(record.oscillators.length).toBeGreaterThan(0);
+
+    const zero = new FakeAudio();
+    makeSound(zero).stageFanfare(0);
+    expect(zero.oscillators).toHaveLength(0);
+
+    const muted = new FakeAudio();
+    const sound = makeSound(muted, true);
+    sound.stageFanfare(4, 20);
+    sound.record();
+    expect(muted.oscillators).toHaveLength(0);
+  });
+
   test('muted complete creates no oscillators or context', () => {
     let factoryCalls = 0;
     const sound = new JuiceSound({

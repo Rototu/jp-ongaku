@@ -697,6 +697,47 @@ export class JuiceSound {
   }
 
   /**
+   * The stage's own milestone fanfare for the end screen. GOD MODE adds an
+   * extra taiko-and-bell tail so it is always the biggest entry yet.
+   */
+  stageFanfare(stage: JuiceStage, combo = 0): void {
+    try {
+      if (stage < 1 || this.muted()) return;
+      const safeCombo = stage === 4 ? Math.max(20, Math.abs(Math.trunc(combo))) : combo;
+      this.fanfare(stage, safeCombo);
+      if (stage === 4) {
+        this.taikoHit(1.08, 1.15);
+        this.taikoHit(1.22, 0.9);
+        [0, 2, 4, 6, 8].forEach((degree, index) => {
+          const v = this.variation();
+          const hz = foldFrequency(degreeFrequency(4, degree) * v.ratio);
+          this.tone(hz, 1.08 + index * 0.06, 0.3, 'triangle', 0.1 * v.velocity, 0.004);
+        });
+        this.tone(1479.98, 1.08, 0.8, 'sine', 0.055, 0.012);
+      }
+    } catch {
+      // Audio is decoration: a failure here must never reach a render.
+    }
+  }
+
+  /** A bright extra flourish layered on top of the stage fanfare for a record. */
+  record(): void {
+    try {
+      if (this.muted()) return;
+      this.taikoHit(0, 1);
+      this.taikoHit(0.14, 0.9);
+      [0, 2, 4, 5, 7, 9].forEach((degree, index) => {
+        const v = this.variation();
+        const hz = foldFrequency(degreeFrequency(4, degree) * v.ratio);
+        this.tone(hz, index * 0.06, 0.26, 'triangle', 0.12 * v.velocity, 0.004);
+        this.tone(hz, index * 0.06, 0.24, 'square', 0.035 * v.velocity, 0.004);
+      });
+    } catch {
+      // Audio is decoration: a failure here must never reach a render.
+    }
+  }
+
+  /**
    * One short completion phrase for the end screen. Passing `leveledUp` adds a
    * richer taiko-and-chord flourish for the moment a session crosses a level.
    */
