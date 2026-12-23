@@ -356,6 +356,41 @@ describe('juice sound synth', () => {
     expect(fake.oscillators.map((o) => o.type)).toEqual(['sine', 'sine']);
   });
 
+  test('complete plays one short phrase and a richer flourish when a level went up', () => {
+    const plain = new FakeAudio();
+    makeSound(plain).complete(false);
+    const leveled = new FakeAudio();
+    makeSound(leveled).complete(true);
+    expect(plain.oscillators.length).toBeGreaterThan(0);
+    expect(leveled.oscillators.length).toBeGreaterThan(plain.oscillators.length);
+    for (const oscillator of plain.oscillators) {
+      const span = (oscillator.stoppedAt ?? 10) - 10;
+      expect(span).toBeLessThanOrEqual(0.8);
+      for (const value of valuesOf(oscillator)) expect(value).toBeLessThanOrEqual(1600);
+    }
+    for (const oscillator of leveled.oscillators) {
+      const span = (oscillator.stoppedAt ?? 10) - 10;
+      expect(span).toBeLessThanOrEqual(1.6);
+      for (const value of valuesOf(oscillator)) expect(value).toBeLessThanOrEqual(1600);
+    }
+  });
+
+  test('muted complete creates no oscillators or context', () => {
+    let factoryCalls = 0;
+    const sound = new JuiceSound({
+      createContext: () => {
+        factoryCalls++;
+        return fake as unknown as JuiceAudio;
+      },
+      isMuted: () => true,
+      rand: () => 0.5,
+    });
+    sound.complete(false);
+    sound.complete(true);
+    expect(fake.oscillators).toHaveLength(0);
+    expect(factoryCalls).toBe(0);
+  });
+
   test('muted calls create no oscillators or context', () => {
     let factoryCalls = 0;
     const sound = new JuiceSound({

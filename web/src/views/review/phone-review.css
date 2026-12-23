@@ -1666,7 +1666,423 @@ html.phone .ph-milestone-spark:nth-child(2n) {
   }
 }
 
+/* End screen: full-bleed forest card that fits one phone screen without
+   page scroll. Every new class is ph- prefixed and scoped under html.phone. */
+html.phone .done-card {
+  position: fixed;
+  inset: 0;
+  z-index: 35;
+  width: 100%;
+  max-width: none;
+  height: 100dvh;
+  min-height: 0;
+  margin: 0;
+  padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  gap: 0;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+html.phone .done-card .glow {
+  left: 50%;
+  top: 16%;
+  width: min(520px, 100vw);
+  height: min(520px, 100vw);
+  transform: translateX(-50%);
+  background: radial-gradient(
+    circle,
+    rgba(200, 242, 74, 0.22) 0%,
+    rgba(11, 46, 28, 0) 70%
+  );
+}
+
+html.phone .done-card.ph-done-leveled .glow {
+  background: radial-gradient(
+    circle,
+    rgba(200, 242, 74, 0.3) 0%,
+    rgba(11, 46, 28, 0) 70%
+  );
+}
+
+html.phone .done-card .ph-done-main {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  justify-content: safe center;
+  gap: clamp(7px, 1.25vh, 11px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+html.phone .done-card .leaf {
+  font-size: 38px;
+  line-height: 1;
+  margin-bottom: -3px;
+}
+
+html.phone .done-card h2 {
+  font-size: 34px;
+  line-height: 1.05;
+}
+
+html.phone .done-card p {
+  max-width: 32em;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--sage);
+  margin-top: -3px;
+}
+
+html.phone .done-card .ph-done-xp {
+  position: relative;
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  line-height: 1;
+  margin: 10px 0 6px;
+}
+
+html.phone .done-card .ph-done-xp-value {
+  display: inline-block;
+  font-family: var(--disp);
+  font-size: clamp(38px, 11.5vw, 58px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--lime);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-shadow: 0 3px 0 rgba(4, 21, 12, 0.5);
+}
+
+html.phone .done-card .ph-done-xp-value.ph-done-xp-landed {
+  animation: ph-done-xp-land 300ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+
+html.phone .done-card .ph-done-level {
+  position: relative;
+  width: 100%;
+  padding: 11px 14px 12px;
+  border: 1px solid rgba(157, 191, 168, 0.14);
+  border-radius: 14px;
+  background: var(--forest-2);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: left;
+}
+
+html.phone .done-card .ph-done-level[data-beat="true"] {
+  border-color: var(--lime);
+  background: linear-gradient(135deg, rgba(200, 242, 74, 0.1), var(--forest-2) 65%);
+  box-shadow:
+    0 0 28px rgba(200, 242, 74, 0.28),
+    0 0 0 2px rgba(200, 242, 74, 0.22);
+}
+
+html.phone .done-card.ph-done-leveled .ph-done-level:not([data-beat="true"]) {
+  border-color: rgba(200, 242, 74, 0.34);
+  background: linear-gradient(135deg, rgba(200, 242, 74, 0.08) 0%, var(--forest-2) 60%);
+}
+
+html.phone .done-card .ph-done-level-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 8px;
+  min-height: 22px;
+  min-width: 0;
+}
+
+html.phone .done-card .ph-done-level-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+html.phone .done-card .ph-done-level-num {
+  font-family: var(--disp);
+  font-size: 16px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--white);
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+html.phone .done-card .ph-done-levelup {
+  padding: 5px 10px 4px;
+  border-radius: 999px;
+  background: var(--lime);
+  color: var(--ink);
+  font-family: var(--disp);
+  font-size: 12.5px;
+  font-weight: 800;
+  line-height: 1;
+  white-space: nowrap;
+  animation: ph-done-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+}
+
+html.phone .done-card .ph-done-levelup-settled {
+  padding: 4px 8px 3.5px;
+  border: 1px solid rgba(200, 242, 74, 0.45);
+  background: rgba(200, 242, 74, 0.18);
+  color: var(--lime);
+  font-size: 11px;
+  animation: none;
+}
+
+html.phone .done-card .ph-done-bar {
+  width: 100%;
+  height: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 999px;
+  background: rgba(4, 21, 12, 0.52);
+  overflow: hidden;
+}
+
+html.phone .done-card .ph-done-bar-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--leaf) 0%, var(--lime) 100%);
+  box-shadow: 0 0 10px rgba(200, 242, 74, 0.35);
+}
+
+html.phone .done-card .ph-done-level[data-beat="true"] .ph-done-bar-fill {
+  filter: brightness(1.12);
+}
+
+html.phone .done-card .ph-done-level-next {
+  font-family: var(--mono);
+  font-size: clamp(9.5px, 2.3vw, 11px);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  color: var(--sage);
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+html.phone .done-card .tiles {
+  gap: 8px;
+  align-items: stretch;
+}
+
+html.phone .done-card .tiles:has(> :nth-child(4)) {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+}
+
+html.phone .done-card .tiles > div {
+  min-width: 0;
+  padding: 12px 8px 11px;
+  border: 1px solid rgba(157, 191, 168, 0.14);
+  border-radius: 12px;
+  background: var(--forest-2);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .done-card .tiles .value {
+  font-size: clamp(22px, 5.6vw, 28px);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+html.phone .done-card .tiles .value.is-zero {
+  color: var(--sage-dim);
+}
+
+html.phone .done-card .tiles .label {
+  margin-top: 5px;
+  font-size: 9.5px;
+  line-height: 1.15;
+  letter-spacing: 0.06em;
+  white-space: normal;
+  text-align: center;
+  text-wrap: balance;
+}
+
+html.phone .done-card .tiles:has(> :nth-child(4)) .label {
+  font-size: 10px;
+}
+
+html.phone .done-card .ph-done-jackpots {
+  border-color: rgba(255, 210, 63, 0.3);
+}
+
+html.phone .done-card .ph-done-jackpots .value {
+  color: #ffd23f;
+}
+
+html.phone .done-card .ph-done-best-stage {
+  margin-top: 6px;
+  padding: 3px 8px 2px;
+  border: 1px solid rgba(200, 242, 74, 0.24);
+  border-radius: 999px;
+  background: rgba(200, 242, 74, 0.1);
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 5px;
+}
+
+html.phone .done-card .ph-done-stage-jp {
+  display: inline-flex;
+  align-items: center;
+}
+
+html.phone .done-card .ph-done-stage-jp ruby {
+  font-family: var(--jp);
+  font-size: 11.5px;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--lime);
+  ruby-position: over;
+  ruby-align: center;
+}
+
+html.phone .done-card .ph-done-stage-jp rt {
+  font-family: var(--jp);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  color: var(--sage);
+  text-align: center;
+}
+
+html.phone .done-card .ph-done-stage-en {
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0.06em;
+  color: var(--sage);
+  white-space: nowrap;
+}
+
+html.phone .done-card .unlocked {
+  padding: 12px 13px;
+  gap: 6px;
+  border: 1.5px solid rgba(200, 242, 74, 0.45);
+  border-radius: 14px;
+  background: linear-gradient(135deg, rgba(200, 242, 74, 0.12) 0%, var(--forest-2) 68%);
+}
+
+html.phone .done-card .unlocked .cap {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--lime);
+}
+
+html.phone .done-card .unlocked .row {
+  gap: 10px !important;
+  align-items: center;
+}
+
+html.phone .done-card .unlocked .icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  font-size: 17px;
+}
+
+html.phone .done-card .unlocked .row > div > div:first-child {
+  font-size: 14px !important;
+}
+
+html.phone .done-card .unlocked .row > div > div:last-child {
+  font-size: 12px !important;
+  line-height: 1.3;
+}
+
+html.phone .done-card .actions {
+  flex-shrink: 0;
+  width: 100%;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 4px;
+}
+
+html.phone .done-card .actions .take {
+  min-height: 52px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  font-size: 16.5px;
+  box-shadow: 4px 4px 0 var(--stage);
+}
+
+html.phone .done-card .actions .row {
+  gap: 8px !important;
+}
+
+html.phone .done-card .actions .forest {
+  min-width: 0;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+
+html.phone .done-card .actions .row:has(> .forest.quiet:only-child) .forest.quiet {
+  background: transparent;
+  border-color: rgba(157, 191, 168, 0.22);
+  font-weight: 600;
+}
+
+@keyframes ph-done-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.72);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes ph-done-xp-land {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.06);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  html.phone .done-card .leaf,
+  html.phone .done-card .ph-done-levelup,
+  html.phone .done-card .ph-done-xp-value.ph-done-xp-landed {
+    animation: none;
+  }
+
   html.phone .review-head {
     transition: none;
   }

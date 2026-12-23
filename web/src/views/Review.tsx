@@ -32,7 +32,7 @@ import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
 import { CardQuestion, promptForCard } from "./review/question";
-import type { XpFacts } from "../../../shared/xp";
+import type { XpFacts, XpGradeResult } from "../../../shared/xp";
 import {
   haptic,
   initialJuice,
@@ -176,6 +176,9 @@ export function Review({
     { id: number; amount: number; fever: boolean }[]
   >([]);
   const [sessionXp, setSessionXp] = useState(0);
+  const [endXp, setEndXp] = useState<XpGradeResult | null>(null);
+  const [bestCombo, setBestCombo] = useState(0);
+  const [jackpotCount, setJackpotCount] = useState(0);
   const [jackpot, setJackpot] = useState<JackpotWord | null>(null);
   const juiceRef = useRef<JuiceState>(initialJuice());
   const jackpotRolls = useRef(new JackpotRolls());
@@ -228,6 +231,9 @@ export function Review({
       floatTimers.current.clear();
       setXpFloats([]);
       setSessionXp(0);
+      setEndXp(null);
+      setBestCombo(0);
+      setJackpotCount(0);
       jackpotRolls.current.reset();
       setJackpot(null);
     } catch (err) {
@@ -336,6 +342,7 @@ export function Review({
       );
       juiceRef.current = outcome.result.state;
       setJuice(outcome.result.state);
+      setBestCombo((n) => Math.max(n, outcome.result.state.best));
       if (outcome.result.state.combo > previousCombo) {
         setComboPop((n) => n + 1);
         if (breakTimer.current) clearTimeout(breakTimer.current);
@@ -615,9 +622,13 @@ export function Review({
       let holdForJackpot = false;
       try {
         const result = await api.grade(card.id, quality, ms, given, facts);
+        const xp = result.xp;
+        if (xp) {
+          setSessionXp((n) => n + (xp.gained ?? 0));
+          setEndXp(xp);
+        }
         if (phone) {
-          const gained = result.xp?.gained ?? 0;
-          setSessionXp((n) => n + gained);
+          const gained = xp?.gained ?? 0;
           if (gained > 0) {
             const id = ++floatSeq.current;
             const fever = juiceRef.current.fever;
@@ -633,6 +644,7 @@ export function Review({
             const reward = session?.jackpots?.[card.id];
             if (reward) {
               setJackpot(reward);
+              setJackpotCount((n) => n + 1);
               holdForJackpot = true;
             }
           }
@@ -794,6 +806,10 @@ export function Review({
         answered={answered}
         learned={learned}
         songId={options.songId}
+        sessionXp={sessionXp}
+        endXp={endXp}
+        bestCombo={bestCombo}
+        jackpots={jackpotCount}
         onAgain={() => void load()}
         onDone={onDone}
         onOpenSong={onOpenSong}
