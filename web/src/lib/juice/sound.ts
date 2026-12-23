@@ -696,6 +696,56 @@ export class JuiceSound {
     [4, 5, 6, 7, 8].forEach((n, j) => this.tone(YO[n], 0.5 + j * 0.07, 0.4, 'sawtooth', 0.05));
   }
 
+  /**
+   * One short completion phrase for the end screen. Passing `leveledUp` adds a
+   * richer taiko-and-chord flourish for the moment a session crosses a level.
+   */
+  complete(leveledUp = false): void {
+    try {
+      if (this.muted()) return;
+      const phrase = [0, 2, 3, 5];
+      phrase.forEach((degree, index) => {
+        const v = this.variation();
+        const hz = foldFrequency(degreeFrequency(1, degree) * v.ratio);
+        const delay = index * 0.095;
+        this.tone(hz, delay, 0.36, 'triangle', 0.15 * v.velocity, 0.006);
+        if (index === phrase.length - 1) {
+          this.tone(hz * 2, delay + 0.03, 0.42, 'sine', 0.06 * v.velocity, 0.008);
+        }
+      });
+      if (!leveledUp) return;
+      this.taikoHit(0, 0.8);
+      this.taikoHit(0.16, 0.72);
+      this.taikoHit(0.28, 1);
+      [0, 1, 2, 3, 4, 5, 6, 7].forEach((degree, index) => {
+        const v = this.variation();
+        const delay = 0.42 + index * 0.055;
+        this.tone(
+          foldFrequency(degreeFrequency(2, degree) * v.ratio),
+          delay,
+          0.26,
+          'triangle',
+          0.11 * v.velocity,
+          0.004,
+        );
+      });
+      [493.88, 659.25, 783.99].forEach((hz, index) => {
+        const v = this.variation();
+        this.tone(
+          foldFrequency(hz * v.ratio),
+          0.86 + index * 0.012,
+          0.68,
+          'triangle',
+          0.08 * v.velocity,
+          0.008,
+        );
+      });
+      this.tone(987.77, 0.86, 0.72, 'sine', 0.05, 0.012);
+    } catch {
+      // Audio is decoration: a failure here must never reach a click handler.
+    }
+  }
+
   tick(): void {
     this.tone(1400, 0, 0.03, 'square', 0.03);
   }

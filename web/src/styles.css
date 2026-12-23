@@ -3692,6 +3692,7 @@ rt {
  padding: 36px 30px;
  gap: 18px;
  color: var(--on-forest);
+ width: 100%;
  max-width: 520px;
  margin: 40px auto;
  text-align: center;
@@ -3732,6 +3733,16 @@ rt {
  color: var(--sage);
  margin: 0;
  text-wrap: pretty;
+}
+
+.done-card .ph-done-xp-plain {
+ position: relative;
+ font-family: var(--disp);
+ font-size: 18px;
+ font-weight: 800;
+ color: var(--lime);
+ letter-spacing: -0.01em;
+ line-height: 1;
 }
 
 .done-card .tiles {
@@ -3779,6 +3790,10 @@ rt {
  flex-direction: column;
  gap: 12px;
  text-align: left;
+}
+
+.done-card .unlocked .cap {
+ color: var(--sage-dim);
 }
 
 .done-card .unlocked .icon {
