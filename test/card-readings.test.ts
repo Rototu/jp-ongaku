@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Db } from '../server/sqlite';
 import { _setDbForTests, getDb } from '../server/db';
-import { buildLesson, lineFurigana, CLOZE_BLANK } from '../server/lesson/build';
+import { buildLesson, lineFurigana } from '../server/lesson/build';
 import {
   backfillCardReadings,
   backfillWordSurfaces,
@@ -60,20 +60,6 @@ describe('lineFurigana', () => {
     expect(segmentsToReading(segs)).toBe('よぞらにほしがひかっている');
   });
 
-  test('blanks one token and leaves the blank unannotated', async () => {
-    const tokens = await tokenizeLine('夜空に星が光っている');
-    const starIdx = tokens.findIndex((t) => t.surface === '星');
-    const segs = lineFurigana(tokens, starIdx);
-
-    const text = segs.map((s) => s.text).join('');
-    expect(text).toContain(CLOZE_BLANK);
-    expect(text).not.toContain('星');
-    // The blank must not carry ruby, or the reading gives the answer away.
-    expect(segs.find((s) => s.text.includes(CLOZE_BLANK))?.ruby).toBe('');
-    // And the answer's reading must not survive anywhere in the front.
-    expect(segs.some((s) => s.ruby === 'ほし')).toBe(false);
-  });
-
   test('merges unannotated runs so markup stays compact', async () => {
     const tokens = await tokenizeLine('これはこれ');
     const segs = lineFurigana(tokens);
@@ -82,27 +68,6 @@ describe('lineFurigana', () => {
 });
 
 describe('generated cards carry readings', () => {
-  test('cloze fronts show ruby on the surrounding words', async () => {
-    await importFixture();
-    const cloze = cards('cloze');
-    expect(cloze.length).toBeGreaterThan(0);
-    for (const card of cloze) {
-      expect(card.front.furigana?.length).toBeGreaterThan(0);
-      expect(card.front.romaji).toBeTruthy();
-      expect(card.front.furigana?.map((s) => s.text).join('')).toContain(CLOZE_BLANK);
-    }
-  });
-
-  test('cloze answers show ruby, reading and romaji', async () => {
-    await importFixture();
-    for (const card of cards('cloze')) {
-      expect(card.back.furigana?.length).toBeGreaterThan(0);
-      expect(card.back.reading).toBeTruthy();
-      expect(card.back.romaji).toBeTruthy();
-      expect(card.back.furigana?.map((s) => s.text).join('')).toBe(card.back.answer);
-    }
-  });
-
   test('grammar example lines show ruby and romaji', async () => {
     await importFixture();
     const grammar = cards('grammar');
@@ -163,7 +128,7 @@ describe('backfill for cards made before ruby existed', () => {
     const db = getDb();
     const rows = db
       .query<{ id: number; kind: string; front: string; back: string }, []>(
-        "SELECT id, kind, front, back FROM cards WHERE kind IN ('grammar','cloze','listening')",
+        "SELECT id, kind, front, back FROM cards WHERE kind IN ('grammar','listening')",
       )
       .all();
     for (const row of rows) {
@@ -201,18 +166,6 @@ describe('backfill for cards made before ruby existed', () => {
       .all()
       .map((r) => r.id);
     expect(idsAfter).toEqual(idsBefore);
-  });
-
-  test('rebuilt cloze fronts still hide the answer', async () => {
-    await importFixture();
-    degradeCards();
-    backfillCardReadings();
-
-    for (const card of cards('cloze')) {
-      const text = card.front.furigana?.map((s) => s.text).join('') ?? '';
-      expect(text).toContain(CLOZE_BLANK);
-      expect(text).not.toContain(card.back.answer);
-    }
   });
 
   test('is idempotent', async () => {

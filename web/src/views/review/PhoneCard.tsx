@@ -10,7 +10,6 @@ import { shortMeaning } from "./meaning";
 const ASKS: Partial<Record<CardKind, string>> = {
   vocab: "What does it mean?",
   recall: "How do you say it?",
-  cloze: "Which word is missing?",
   listening: "What does it say?",
 };
 
@@ -80,9 +79,8 @@ export function PhoneCard({
 }: PhoneCardProps) {
   const { front, back } = card;
   const word = front.meaning ? shortMeaning(front.meaning) : (front.jp ?? "");
-  // On these two the lyric gives the answer away.
-  const lineIsAnswer = card.kind === "recall" || card.kind === "cloze";
-  const showLine = line !== null && (revealed || !lineIsAnswer);
+  // On a recall card the lyric gives the answer away.
+  const showLine = line !== null && (revealed || card.kind !== "recall");
   // The lyric already shows how the song uses the word.
   const note = card.kind === "vocab" && line ? null : back.note;
 

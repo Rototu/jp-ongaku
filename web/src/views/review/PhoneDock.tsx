@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import type { Card, ClozeChoice } from "../../../../shared/types";
+import type { Card } from "../../../../shared/types";
 import type { ReadingCheck } from "../../../../shared/kana";
 import type { GradePreview } from "../../lib/api";
 import { interval } from "../../components/bits";
@@ -24,8 +24,6 @@ interface PhoneDockProps {
   card: Card;
   /** The four picks. Empty on typed and self-graded cards. */
   options: string[];
-  /** Readings for picks that are Japanese. */
-  choices: ClozeChoice[];
   correctChoice: string;
   chosen: string | null;
   typedCheck: ReadingCheck | null;
@@ -45,7 +43,7 @@ interface PhoneDockProps {
 
 /** Everything the thumb touches: the answer first, then the verdict and the grades in the same place. */
 export function PhoneDock(props: PhoneDockProps) {
-  const { card, options, choices, isTypedCard, revealed, onPick, onSubmitTyped, onReveal } = props;
+  const { card, options, isTypedCard, revealed, onPick, onSubmitTyped, onReveal } = props;
   if (revealed) {
     return (
       <div className="ph-dock">
@@ -60,7 +58,7 @@ export function PhoneDock(props: PhoneDockProps) {
       <div className="ph-dock ph-picks">
         {options.map((option, i) => (
           <button type="button" key={option} data-size={tileSize(labels[i])} onClick={() => onPick(option)}>
-            <PickText text={labels[i]} choice={choices.find((choice) => choice.text === option)} />
+            <span>{labels[i]}</span>
           </button>
         ))}
       </div>
@@ -84,12 +82,8 @@ export function PhoneDock(props: PhoneDockProps) {
   );
 }
 
-function PickText({ text, choice }: { text: string; choice?: ClozeChoice }) {
-  return choice ? <Furigana segments={choice.furigana} /> : <span>{text}</span>;
-}
-
 /** The right answer with a tick or a cross, and what it was worth. */
-function Result({ card, options, choices, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: PhoneDockProps) {
+function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: PhoneDockProps) {
   if (chosen === null && !typedCheck) return <p className="ph-result ph-self">How well did you know it?</p>;
   const right = isTypedCard ? !!typedCheck?.correct : !missed;
 
@@ -103,9 +97,6 @@ function Result({ card, options, choices, correctChoice, chosen, typedCheck, isT
     const label = (option: string) => labels[options.indexOf(option)] ?? shortMeaning(option);
     answer = label(correctChoice);
     given = chosen && label(chosen);
-  } else if (card.kind === "cloze") {
-    answer = <PickText text={correctChoice} choice={choices.find((choice) => choice.text === correctChoice)} />;
-    given = <PickText text={chosen ?? ""} choice={choices.find((choice) => choice.text === chosen)} />;
   }
 
   return (

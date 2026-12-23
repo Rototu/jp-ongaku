@@ -45,7 +45,6 @@ import type {
   AiChunk,
   Card,
   CardKind,
-  ClozeChoice,
   FuriganaSegment,
   GrammarNote,
   JackpotLine,
@@ -364,7 +363,7 @@ api.get("/songs", (c) => {
               (SELECT COUNT(DISTINCT l.verse_idx) FROM lines l WHERE l.song_id = s.id) AS verse_count,
               (SELECT COUNT(*) FROM cards c JOIN srs r ON r.card_id = c.id
                  WHERE c.song_id = s.id AND r.suspended = 0 AND r.due_at <= datetime('now')) AS due,
-              (SELECT COUNT(*) FROM cards c WHERE c.song_id = s.id) AS cards
+              (SELECT COUNT(*) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.song_id = s.id) AS cards
        FROM songs s ORDER BY s.favourite DESC, s.created_at DESC`,
     )
     .all();
@@ -712,7 +711,7 @@ api.get("/songs/:id/words", (c) => {
       // it is out of the rotation — one retired reading does not retire the word.
       `SELECT DISTINCT w.id, w.lemma, w.reading, w.romaji, w.furigana, w.glosses, w.jlpt,
               w.priority, w.loanword,
-              (SELECT COUNT(*) FROM cards c WHERE c.word_id = w.id) AS enrolled,
+              (SELECT COUNT(*) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.word_id = w.id) AS enrolled,
               (SELECT MAX(r.lapses) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.word_id = w.id) AS lapses,
               (SELECT MAX(r.interval_days) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.word_id = w.id) AS interval_days,
               (SELECT SUM(r.reps) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.word_id = w.id) AS reps,
@@ -856,7 +855,6 @@ api.get("/review/queue", (c) => {
 
   return c.json({
     cards,
-    cloze: buildClozeChoices(cards),
     listening: buildListeningChoices(cards),
     kana: buildKanaChoices(cards),
     vocab: buildVocabChoices(cards),
@@ -1090,72 +1088,6 @@ function buildJackpots(cards: Card[]): Record<number, JackpotWord> {
       glosses: wordGlosses(word),
       line,
     };
-  }
-  return out;
-}
-
-/**
- * Multiple-choice options for cloze cards.
- *
- * Distractors are drawn from other words in the library so they are plausible
- * rather than obviously wrong. Every option ships with its own furigana and
- * romaji: the options are the part of the card the user actually has to read,
- * and this user does not read kanji, so bare kanji buttons make the question
- * unanswerable instead of harder.
- */
-function buildClozeChoices(
-  cards: {
-    id: number;
-    kind: string;
-    back: {
-      answer: string;
-      furigana?: FuriganaSegment[];
-      romaji?: string;
-      reading?: string;
-    };
-  }[],
-): Record<number, ClozeChoice[]> {
-  const db = getDb();
-  const out: Record<number, ClozeChoice[]> = {};
-
-  for (const card of cards) {
-    if (card.kind !== "cloze") continue;
-    const answer = card.back.answer;
-
-    const rows = db
-      .query<
-        { lemma: string; furigana: string; romaji: string },
-        [string, number]
-      >(
-        `SELECT lemma, furigana, romaji FROM words
-         WHERE lemma != ? AND length(lemma) BETWEEN 1 AND 6
-         ORDER BY abs(priority - 50), RANDOM() LIMIT ?`,
-      )
-      .all(answer, 3);
-
-    const choices: ClozeChoice[] = [
-      {
-        text: answer,
-        // The card's own stored ruby for the answer; fall back to a single
-        // unannotated segment so a choice is never rendered without something.
-        furigana: card.back.furigana?.length
-          ? card.back.furigana
-          : [{ text: answer, ruby: "" }],
-        romaji: card.back.romaji ?? "",
-      },
-      ...rows.map((r) => ({
-        text: r.lemma,
-        furigana: parseSegments(r.furigana) ?? [{ text: r.lemma, ruby: "" }],
-        romaji: r.romaji ?? "",
-      })),
-    ];
-
-    // Shuffle so the answer isn't always first.
-    for (let i = choices.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [choices[i], choices[j]] = [choices[j], choices[i]];
-    }
-    out[card.id] = choices;
   }
   return out;
 }
@@ -1688,7 +1620,7 @@ api.post("/backup/restore", async (c) => {
 
   const counts = getDb()
     .query<{ songs: number; cards: number }, []>(
-      "SELECT (SELECT COUNT(*) FROM songs) AS songs, (SELECT COUNT(*) FROM cards) AS cards",
+      "SELECT (SELECT COUNT(*) FROM songs) AS songs, (SELECT COUNT(*) FROM srs) AS cards",
     )
     .get();
   return c.json({ ok: true, version: verdict.version, ...counts });

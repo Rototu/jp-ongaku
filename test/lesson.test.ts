@@ -82,26 +82,6 @@ describe('lesson build', () => {
     expect(patterns).toContain('ている');
   });
 
-  test('creates one cloze card per line at most', async () => {
-    await importFixture();
-    const db = getDb();
-    const perLine = db
-      .query<{ line_id: number; n: number }, []>(
-        "SELECT line_id, COUNT(*) AS n FROM cards WHERE kind = 'cloze' GROUP BY line_id",
-      )
-      .all();
-    for (const row of perLine) expect(row.n).toBeLessThanOrEqual(1);
-    expect(perLine.length).toBeGreaterThan(0);
-  });
-
-  test('cloze fronts actually contain a blank', async () => {
-    await importFixture();
-    const rows = getDb()
-      .query<{ front: string }, []>("SELECT front FROM cards WHERE kind = 'cloze'")
-      .all();
-    for (const r of rows) expect(JSON.parse(r.front).jp).toContain('＿＿＿');
-  });
-
   test('skips listening cards without a video', async () => {
     await importFixture();
     const n = getDb()
@@ -374,7 +354,7 @@ describe('stats and reports', () => {
 
   test('trouble lines surface repeatedly failed lines', async () => {
     await importFixture();
-    const card = srs.queue({ limit: 50 }).find((c) => c.kind === 'cloze')!;
+    const card = srs.queue({ limit: 50 }).find((c) => c.kind === 'grammar')!;
     srs.grade(card.id, 0);
     srs.grade(card.id, 0);
 
@@ -395,19 +375,6 @@ describe('stats and reports', () => {
 
     const patterns = srs.mistakePatterns();
     expect(patterns.some((p) => p.kind === 'grammar')).toBe(true);
-  });
-
-  test('records the wrong answer given so confusions can be reported', async () => {
-    await importFixture();
-    const cloze = srs.queue({ limit: 50 }).find((c) => c.kind === 'cloze')!;
-    srs.grade(cloze.id, 1, 500, 'まちがい');
-    srs.grade(cloze.id, 1, 500, 'まちがい');
-    const patterns = srs.mistakePatterns();
-    // The two words live in `examples` so each can carry its own romaji; the
-    // detail line stays English.
-    const confusion = patterns.find((p) => p.kind === 'confusion');
-    expect(confusion).toBeTruthy();
-    expect(confusion!.examples.some((e) => e.text === 'まちがい')).toBe(true);
   });
 
   test('clearing a leech resets its lapse count', async () => {

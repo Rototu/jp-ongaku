@@ -77,6 +77,11 @@ function migrate(d: Db) {
   // v9 adds the xp_events table, which createBaseSchema above already
   // covers — a new table needs no step of its own.
 
+  // Fill-in-the-blank cards are gone: they tested the lyric, not the language.
+  // Without a schedule they are never served or counted. The card rows stay,
+  // because deleting them would take their reviews, and with those the streak.
+  d.exec("DELETE FROM srs WHERE card_id IN (SELECT id FROM cards WHERE kind = 'cloze')");
+
   d.prepare("INSERT OR REPLACE INTO schema_meta (k, v) VALUES (?, ?)").run(
     "version",
     String(SCHEMA_VERSION),

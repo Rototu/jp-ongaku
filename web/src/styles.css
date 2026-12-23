@@ -3338,65 +3338,6 @@ rt {
  gap: 6px;
 }
 
-.choice-grid {
- display: grid;
- grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
- gap: 10px;
-}
-
-.choice-grid button {
- background: var(--white);
- border: 2px solid var(--line);
- border-radius: 14px;
- padding: 12px 8px;
- display: flex;
- flex-direction: column;
- align-items: center;
- gap: 2px;
-}
-
-.choice-grid button:hover:not(:disabled) {
- background: var(--lime-pale);
- border-color: var(--ink);
-}
-
-.choice-grid button .jp-line {
- font-size: 24px;
- font-weight: 700;
- line-height: 1.7;
-}
-
-.choice-grid button .romaji {
- font-size: 11px;
-}
-
-.choice-grid button.correct {
- background: var(--mint-pale);
- border-color: var(--leaf);
- box-shadow: 3px 3px 0 var(--leaf);
- opacity: 1;
-}
-
-.choice-grid button.correct .romaji {
- color: var(--leaf-dark);
- font-weight: 700;
-}
-
-.choice-grid button.wrong {
- background: var(--coral-pale);
- border-color: var(--coral);
- opacity: 1;
-}
-
-.choice-grid button.wrong .romaji {
- color: var(--coral-text);
- font-weight: 700;
-}
-
-.choice-grid button:disabled {
- opacity: 0.55;
-}
-
 /* A listening card's four meanings. One column, left-aligned and full width:
    these are sentences rather than words, and a grid of them wraps into ragged
    blocks that get read as shapes instead of read. */
@@ -4342,23 +4283,3 @@ rt {
   border-top: 2px solid var(--ink);
  }
 }
-
-/* The cloze ✓/✗ sits outside the romaji. */
-.ph-choice-tail {
- display: inline;
-}
-
-.choice-grid button .mark {
- font-size: 11px;
- font-weight: 700;
- margin-left: 3px;
-}
-
-.choice-grid button.correct .mark {
- color: var(--leaf-dark);
-}
-
-.choice-grid button.wrong .mark {
- color: var(--coral-text);
-}
-

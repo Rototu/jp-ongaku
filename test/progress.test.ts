@@ -184,7 +184,7 @@ describe('song map', () => {
   test('a line that keeps failing is flagged whatever its interval says', () => {
     const { songId, lineIds } = seedSong('Trouble', 1);
     addCard({
-      kind: 'cloze',
+      kind: 'grammar',
       songId,
       lineId: lineIds[0],
       intervalDays: 30,
@@ -201,7 +201,7 @@ describe('song map', () => {
   test('a retired line is fully shaded and stops being flagged', () => {
     const { songId, lineIds } = seedSong('Retired', 1);
     addCard({
-      kind: 'cloze',
+      kind: 'grammar',
       songId,
       lineId: lineIds[0],
       intervalDays: 1,
@@ -228,7 +228,7 @@ describe('song map', () => {
   test('one retired card among several does not shade the line as known', () => {
     const { songId, lineIds } = seedSong('Mixed', 1);
     addCard({ kind: 'vocab', songId, lineId: lineIds[0], reps: 0, suspended: true });
-    addCard({ kind: 'cloze', songId, lineId: lineIds[0], reps: 0 });
+    addCard({ kind: 'grammar', songId, lineId: lineIds[0], reps: 0 });
 
     const [row] = srs.songMap();
     expect(row.cells[0].mastery).toBe(-1);

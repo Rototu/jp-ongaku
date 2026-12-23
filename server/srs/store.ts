@@ -347,7 +347,7 @@ export function stats(): Stats {
   const one = <T>(sql: string, ...params: (string | number)[]) =>
     db.query<T, (string | number)[]>(sql).get(...params);
 
-  const total = one<{ n: number }>('SELECT COUNT(*) AS n FROM cards')?.n ?? 0;
+  const total = one<{ n: number }>('SELECT COUNT(*) AS n FROM srs')?.n ?? 0;
   const due =
     one<{ n: number }>(
       'SELECT COUNT(*) AS n FROM srs WHERE suspended = 0 AND due_at <= ?',
@@ -382,8 +382,8 @@ export function stats(): Stats {
     weekAgo,
   );
 
-  // "Words you know" counts words, not cards: one word can carry a vocab, a
-  // cloze and a listening card, and the user thinks of that as one word. A
+  // "Words you know" counts words, not cards: one word can carry a vocab
+  // and a recall card, and the user thinks of that as one word. A
   // retired card counts too — retiring it was the user saying they know it.
   const wordsKnown =
     one<{ n: number }>(
@@ -644,7 +644,7 @@ export function troubleLines(songId?: number, limit = 20): TroubleLine[] {
  *
  * Three angles, because a learner's errors cluster differently depending on
  * what they're doing: which grammar points fail, which parts of speech fail,
- * and which specific particles get confused in cloze answers.
+ * and whether loanwords are the weak spot.
  */
 export function mistakePatterns(): MistakePattern[] {
   const db = getDb();
@@ -682,12 +682,6 @@ export function mistakePatterns(): MistakePattern[] {
       .all(...slice);
     return rows.map((r) => ({ text: r.lemma, romaji: r.romaji ?? '' }));
   };
-
-  /** Romaji for a word the user typed or picked, when the library knows it. */
-  const romajiForLemma = (lemma: string): string =>
-    db
-      .query<{ romaji: string }, [string]>('SELECT romaji FROM words WHERE lemma = ? LIMIT 1')
-      .get(lemma)?.romaji ?? '';
 
   const grammar = db
     .query<{ pattern: string; n: number; last: string; line_ids: string | null }, []>(
@@ -751,35 +745,6 @@ export function mistakePatterns(): MistakePattern[] {
       count: loan.n,
       lastSeen: loan.last,
       examples: wordExamples(ids(loan.word_ids), 5),
-    });
-  }
-
-  const wrongCloze = db
-    .query<{ given: string; answer: string; n: number; last: string }, []>(
-      `SELECT rv.given, json_extract(c.back, '$.answer') AS answer, COUNT(*) AS n, MAX(rv.ts) AS last
-       FROM reviews rv
-       JOIN cards c ON c.id = rv.card_id
-       WHERE c.kind = 'cloze'
-         AND rv.quality < 3 AND rv.given IS NOT NULL AND rv.given != ''
-         AND rv.given != json_extract(c.back, '$.answer')
-       GROUP BY rv.given, answer
-       HAVING n >= 2
-       ORDER BY n DESC LIMIT 8`,
-    )
-    .all();
-  for (const w of wrongCloze) {
-    // The two words go in `examples` rather than being embedded in the detail
-    // text, so each one can carry its own romaji instead of appearing as bare
-    // kanji in a sentence.
-    out.push({
-      kind: 'confusion',
-      detail: 'You pick the first of these where the second belongs',
-      count: w.n,
-      lastSeen: w.last,
-      examples: [
-        { text: w.given, romaji: romajiForLemma(w.given) },
-        { text: w.answer, romaji: romajiForLemma(w.answer) },
-      ],
     });
   }
 
@@ -1031,7 +996,7 @@ const REASON_LABELS: Record<string, string> = {
  * Groups failing cards into named confusable sets.
  *
  * Two cards belong together when they are the same kind and the user has picked
- * the one as the answer to the other in a cloze, or — for kana and short vocab —
+ * the one as the answer to the other, or — for kana and short vocab —
  * when their answers are near-identical in length and script. The pair is what
  * the user experiences: シ is only hard *next to* ツ.
  */
