@@ -51,6 +51,13 @@ describe('phone dock', () => {
     expect(html).toContain('Again');
   });
 
+  test('answers that shorten to the same text are told apart after a wrong pick too', () => {
+    const [right, wrong] = ['gentle breeze over the water; calm', 'gentle breeze over the water; storm'].map((s) => `${s} that comes at night`);
+    const html = dock({ options: [right, wrong], correctChoice: right, chosen: wrong, revealed: true, missed: true });
+    expect(html).toContain(right);
+    expect(html).toContain(`<s>${wrong}</s>`);
+  });
+
   test('a mistyped word shows its furigana, marks the wrong kana and lets you grade yourself', () => {
     const html = dock({ options: [], isTypedCard: true, typedCheck: checkReading('ねむり', 'ねみり'), revealed: true, xp: 1 });
     expect(html).toContain('<rt>ねむ</rt>');

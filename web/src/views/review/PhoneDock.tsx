@@ -89,7 +89,7 @@ function PickText({ text, choice }: { text: string; choice?: ClozeChoice }) {
 }
 
 /** The right answer with a tick or a cross, and what it was worth. */
-function Result({ card, choices, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: PhoneDockProps) {
+function Result({ card, options, choices, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: PhoneDockProps) {
   if (chosen === null && !typedCheck) return <p className="ph-result ph-self">How well did you know it?</p>;
   const right = isTypedCard ? !!typedCheck?.correct : !missed;
 
@@ -99,8 +99,10 @@ function Result({ card, choices, correctChoice, chosen, typedCheck, isTypedCard,
     answer = card.back.furigana ? <Furigana segments={card.back.furigana} /> : card.back.answer;
     given = typedCheck.typed.map((part, i) => <span key={i} className={part.wrong ? "wrong" : ""}>{part.text}</span>);
   } else if (card.kind === "vocab") {
-    answer = shortMeaning(correctChoice);
-    given = chosen && shortMeaning(chosen);
+    const labels = tileLabels(options);
+    const label = (option: string) => labels[options.indexOf(option)] ?? shortMeaning(option);
+    answer = label(correctChoice);
+    given = chosen && label(chosen);
   } else if (card.kind === "cloze") {
     answer = <PickText text={correctChoice} choice={choices.find((choice) => choice.text === correctChoice)} />;
     given = <PickText text={chosen ?? ""} choice={choices.find((choice) => choice.text === chosen)} />;

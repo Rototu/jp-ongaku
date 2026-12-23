@@ -1,3 +1,5 @@
+import type { FuriganaSegment } from "../../../../shared/types";
+import { Furigana } from "../../components/Furigana";
 import { RubyText } from "../../components/RubyText";
 import { setMuted, useMuted } from "../../lib/juice";
 import { CrossIcon, MutedIcon, SoundIcon } from "./icons";
@@ -5,11 +7,14 @@ import { CrossIcon, MutedIcon, SoundIcon } from "./icons";
 /** One dark line: the way out, what is playing, how far along, and the sound. */
 export function PhoneHeader({
   title,
+  titleFurigana,
   position,
   total,
   onQuit,
 }: {
   title: string;
+  /** Readings that came with the queue. Without them they are fetched. */
+  titleFurigana?: FuriganaSegment[] | null;
   position: number;
   total: number;
   onQuit: () => void;
@@ -21,7 +26,7 @@ export function PhoneHeader({
         <CrossIcon />
       </button>
       <b>
-        <RubyText text={title} />
+        {titleFurigana?.length ? <Furigana segments={titleFurigana} /> : <RubyText text={title} />}
       </b>
       <div className="ph-progress">
         <i style={{ width: `${(position / total) * 100}%` }} />

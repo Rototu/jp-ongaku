@@ -683,6 +683,16 @@
   }
 }
 
+/* Typed cards keep one size, or the word would jump when the keyboard closes. */
+.ph-live-low + .ph-card .ph-ask {
+  min-height: 44px;
+  padding-top: 4px;
+}
+
+.ph-live-low + .ph-card .ph-target {
+  min-height: 100px;
+}
+
 /* The keyboard is up: one row, and the card gets what is left. */
 @media (max-height: 700px) {
   .ph-dock.ph-typing {
@@ -703,10 +713,6 @@
     right: 135px;
     height: 62px;
     line-height: 62px;
-  }
-
-  .ph-live-low + .ph-card .ph-target {
-    min-height: 100px;
   }
 }
 

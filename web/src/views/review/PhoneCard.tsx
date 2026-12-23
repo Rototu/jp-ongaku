@@ -50,6 +50,8 @@ interface PhoneCardProps {
   prompt: string;
   line: JackpotLine | null;
   revealed: boolean;
+  /** Nothing was picked or typed, so the dock has no answer to show. */
+  selfGraded: boolean;
   /** Romaji under the Japanese. Null hides the switch, on cards that have none. */
   peek: boolean | null;
   onPeek: () => void;
@@ -67,6 +69,7 @@ export function PhoneCard({
   prompt,
   line,
   revealed,
+  selfGraded,
   peek,
   onPeek,
   onPlayer,
@@ -87,7 +90,7 @@ export function PhoneCard({
     <section className="ph-card">
       <div className="ph-ask">
         <GroovesIcon />
-        <span>{ASKS[card.kind] ?? prompt}</span>
+        <span>{ASKS[card.kind] ?? <RubyText text={prompt} />}</span>
         {card.srs.leech ? (
           <em className="ph-tricky">Tricky</em>
         ) : (
@@ -129,6 +132,7 @@ export function PhoneCard({
                 {back.lineTranslation && <p>{back.lineTranslation}</p>}
               </div>
             )}
+            {selfGraded && (card.kind === "vocab" || card.kind === "kana") && <p className="ph-gloss">{back.answer}</p>}
             {card.kind !== "vocab" && glosses.length > 0 && <p className="ph-gloss">{glosses.slice(0, 3).join(" · ")}</p>}
             {note && (
               <p className="ph-note">

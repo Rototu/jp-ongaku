@@ -217,6 +217,8 @@ export function Review({
   }, [load]);
 
   const card = session?.cards[pos] ?? null;
+  const currentCardId = useRef(card?.id);
+  currentCardId.current = card?.id;
   const preview = card ? session?.previews[card.id] : undefined;
   const armed = useArmed(`${card?.id ?? "none"}:${revealed}`, phone);
 
@@ -421,12 +423,16 @@ export function Review({
 
   const fetchMnemonic = async () => {
     if (!card) return;
+    // It can take a while, and by then another card may be up.
+    const show = (hook: string) => {
+      if (currentCardId.current === card.id) setMnemonic(hook);
+    };
     setMnemonicBusy(true);
     try {
       const res = await api.mnemonic(card.id);
-      setMnemonic(res.mnemonic);
+      show(res.mnemonic);
     } catch (err) {
-      setMnemonic(
+      show(
         err instanceof Error
           ? `Could not generate one: ${err.message}`
           : "Could not generate one",
@@ -808,6 +814,8 @@ export function Review({
   if (phone) {
     const word = session.jackpots?.[card.id];
     const resting = cue?.name === "miss";
+    // The second half of a double tap on the last card's button. Nobody has read this card yet.
+    const tooSoon = () => Date.now() - shownAt.current < 350;
     return (
       <>
         <div
@@ -818,6 +826,7 @@ export function Review({
         >
           <PhoneHeader
             title={card.songTitle ?? options.title ?? "Review"}
+            titleFurigana={word?.line?.songTitle === card.songTitle ? word?.line?.songTitleFurigana : null}
             position={pos + 1}
             total={session.cards.length}
             onQuit={onDone}
@@ -838,6 +847,7 @@ export function Review({
             prompt={prompt}
             line={word?.line ?? null}
             revealed={revealed}
+            selfGraded={chosen === null && !typedCheck}
             peek={hasRomaji ? peek : null}
             onPeek={togglePeek}
             onPlayer={setPlayer}
@@ -879,9 +889,9 @@ export function Review({
             preview={preview}
             armed={armed}
             busy={busyState}
-            onPick={pick}
+            onPick={(option) => !tooSoon() && pick(option)}
             onSubmitTyped={submitTyped}
-            onReveal={() => setRevealed(true)}
+            onReveal={() => !tooSoon() && setRevealed(true)}
             onGrade={(quality) => void grade(quality, given)}
           />
         </div>

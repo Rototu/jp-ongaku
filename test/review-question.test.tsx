@@ -30,7 +30,7 @@ const nothing = () => {};
 
 function phoneCard(card: Card, prompt: string, { line = null, revealed = false }: { line?: JackpotLine | null; revealed?: boolean } = {}): string {
   return renderToStaticMarkup(
-    <PhoneCard card={card} prompt={prompt} line={line} revealed={revealed} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]}>
+    <PhoneCard card={card} prompt={prompt} line={line} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]}>
       {null}
     </PhoneCard>,
   );
