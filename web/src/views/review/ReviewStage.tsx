@@ -1,10 +1,10 @@
-import "./phone-stage.css";
+import "./phone-live.css";
 import { Fragment } from "react";
 import { STAGE_INFO, stageFor, type JuiceStage } from "../../lib/juice";
 import { Backdrop, Crowd, Desk, Sloth, type Cue } from "../../components/stage";
 import { NoteIcon } from "./icons";
 
-/** Framing of each sloth, in CSS pixels, for the canvas sizes in phone-stage.css. */
+/** Framing of each sloth, in CSS pixels, for the canvas sizes in phone-live.css. */
 const AT_THE_DECKS = { x: 0, y: 1.66, scale: 61 };
 const ON_THE_BANNER = { x: 0, y: 2.35, scale: 62 };
 
@@ -68,25 +68,25 @@ interface ReviewStageProps {
 export function ReviewStage({ combo, best, stage, broken, resting, cue, typing, milestone, beat }: ReviewStageProps) {
   const { lit, label } = climb(combo);
   return (
-    <div className={`ph-stage${typing ? " ph-stage-low" : ""}${milestone ? " ph-stage-banner-on" : ""}`}>
-      <div className="ph-stage-set">
+    <div className={`ph-live${typing ? " ph-live-low" : ""}${milestone ? " ph-live-banner-on" : ""}`}>
+      <div className="ph-live-set">
         <Backdrop stage={stage} resting={resting} />
-        <Sloth className="ph-stage-sloth" stage={stage} role="dj" camera={AT_THE_DECKS} cue={cue} />
-        <div className="ph-stage-desk">
+        <Sloth className="ph-live-sloth" stage={stage} role="dj" camera={AT_THE_DECKS} cue={cue} />
+        <div className="ph-live-desk">
           <Desk stage={stage} resting={resting} />
         </div>
         <Crowd
-          className="ph-stage-crowd"
+          className="ph-live-crowd"
           stage={stage}
           rows={CROWD_ROWS[stage]}
           size={CROWD_SIZE[stage]}
           lit={resting ? 0.9 : combo === 0 ? 0.3 : Math.min(1, 0.55 + 0.1 * lit + 0.1 * stage)}
           resting={resting}
         />
-        <div className="ph-stage-combo" aria-live="polite">
+        <div className="ph-live-combo" aria-live="polite">
           <span className="ph-slab">{resting ? "One rest" : CALLS[stage]}</span>
-          <div className={broken ? "ph-stage-count ph-stage-count-lost" : "ph-stage-count"} data-long={combo > 9} key={broken ? "lost" : beat}>
-            <span className="ph-stage-said">{broken ? "Combo broken" : `Combo ${combo}`}</span>
+          <div className={broken ? "ph-live-count ph-live-count-lost" : "ph-live-count"} data-long={combo > 9} key={broken ? "lost" : beat}>
+            <span className="ph-live-said">{broken ? "Combo broken" : `Combo ${combo}`}</span>
             <span aria-hidden="true">
               <em>×</em>
               {combo}

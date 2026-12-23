@@ -51,6 +51,17 @@ describe('BeatClock', () => {
     expect(moved.sway(later)).toBeCloseTo(steady.sway(later), 4);
   });
 
+  test('a miss drops back to the opening tempo without a jump or a pump', () => {
+    const clock = new BeatClock();
+    clock.hit(4, 0);
+    const before = { beat: clock.beat(3.1), sway: clock.sway(3.1) };
+    clock.rest(3.1);
+    expect(clock.beat(3.1)).toBeCloseTo(before.beat, 9);
+    expect(clock.sway(3.1)).toBeCloseTo(before.sway, 9);
+    expect(clock.beat(3.1 + TEMPO[0]) - clock.beat(3.1)).toBeCloseTo(1, 9);
+    expect(clock.pump(3.1)).toBeLessThan(0.01);
+  });
+
   test('the beams change sides on every beat', () => {
     const clock = new BeatClock(0);
     const sides = [0, 1, 2, 3].map((beat) => Math.sign(clock.sway((beat + 0.3) * TEMPO[0])));

@@ -702,7 +702,7 @@
     line-height: 62px;
   }
 
-  .ph-stage-low + .ph-card .ph-target {
+  .ph-live-low + .ph-card .ph-target {
     min-height: 100px;
   }
 }

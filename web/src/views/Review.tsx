@@ -148,6 +148,16 @@ export function Review({
   // past the next card without ever showing it.
   const busy = useRef(false);
 
+  /** The banner and the falling combo belong to one answer, and must not cover the next question. */
+  const endMoments = useCallback(() => {
+    if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
+    if (breakTimer.current) clearTimeout(breakTimer.current);
+    milestoneTimer.current = null;
+    breakTimer.current = null;
+    setMilestone(null);
+    setComboBrokenFrom(null);
+  }, []);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -178,12 +188,8 @@ export function Review({
       setJuice(initialJuice());
       peekedEver.current = false;
       pendingFacts.current = null;
-      setComboBrokenFrom(null);
-      if (milestoneTimer.current) {
-        clearTimeout(milestoneTimer.current);
-        milestoneTimer.current = null;
-      }
-      setMilestone(null);
+      endMoments();
+      beatClock.rest(now());
       setCue(null);
       setSessionXp(0);
       setEndXp(null);
@@ -203,6 +209,7 @@ export function Review({
     options.leeches,
     options.limit,
     JSON.stringify(options.kinds ?? []),
+    endMoments,
   ]);
 
   useEffect(() => {
@@ -329,7 +336,8 @@ export function Review({
         const climbed = combo > previousCombo && isMilestone(combo);
         beatClock.hit(stageFor(combo), now());
         setCue({ name: climbed ? "stage" : "hit" });
-      } else {
+      } else if (checked) {
+        beatClock.rest(now());
         setCue({ name: "miss" });
       }
       if (feedback) {
@@ -370,8 +378,9 @@ export function Review({
     setRevealed(false);
     setChosen(null);
     setCue((last) => (last?.name === "miss" ? null : last));
+    endMoments();
     setPos((p) => p + 1);
-  }, []);
+  }, [endMoments]);
 
   const dismissJackpot = useCallback(() => {
     setJackpot(null);
