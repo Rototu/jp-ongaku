@@ -32,7 +32,7 @@ function toHash(view: View): string {
       // how a 5-minute set used to reopen itself as the default 30 cards.
       return `#/review${view.options.songId ? `/song/${view.options.songId}` : ''}${
         view.options.leeches ? '/leeches' : ''
-      }${view.options.kinds?.length ? `/kinds/${view.options.kinds.join(',')}` : ''}${
+      }${view.options.spelling ? '/spelling' : ''}${view.options.kinds?.length ? `/kinds/${view.options.kinds.join(',')}` : ''}${
         view.options.limit ? `/limit/${view.options.limit}` : ''
       }`;
     case 'library':
@@ -59,6 +59,7 @@ function fromHash(hash: string): View {
     for (let i = 1; i < parts.length; i++) {
       if (parts[i] === 'song' && parts[i + 1]) options.songId = Number(parts[++i]);
       else if (parts[i] === 'leeches') options.leeches = true;
+      else if (parts[i] === 'spelling') options.spelling = true;
       else if (parts[i] === 'kinds' && parts[i + 1]) {
         options.kinds = parts[++i].split(',') as ReviewOptions['kinds'];
       } else if (parts[i] === 'limit' && parts[i + 1]) {

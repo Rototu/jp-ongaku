@@ -68,6 +68,8 @@ export interface ReviewOptions {
   songId?: number;
   kinds?: CardKind[];
   leeches?: boolean;
+  /** Include the cards where the word is typed. */
+  spelling?: boolean;
   title?: string;
   /** How many cards the session may serve. Today derives it from the time asked for. */
   limit?: number;
@@ -167,6 +169,7 @@ export function Review({
           songId: options.songId,
           kinds: options.kinds,
           leeches: options.leeches,
+          spelling: options.spelling,
           // A song-specific or leech drill should still run when nothing is
           // technically due — the user asked for those cards on purpose.
           ahead: !!options.songId || !!options.leeches,
@@ -204,6 +207,7 @@ export function Review({
   }, [
     options.songId,
     options.leeches,
+    options.spelling,
     options.limit,
     JSON.stringify(options.kinds ?? []),
     endMoments,

@@ -540,7 +540,7 @@ describe('/review/queue vocab options', () => {
       back: { answer: 'shi', romaji: 'shi' },
     });
 
-    const res = await api.request('/review/queue?limit=50&ahead=1');
+    const res = await api.request('/review/queue?limit=50&ahead=1&spelling=1');
     expect(res.status).toBe(200);
     const body = (await res.json()) as ReviewQueue;
     expect(body.cards.length).toBeGreaterThanOrEqual(5);

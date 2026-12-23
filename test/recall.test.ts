@@ -155,4 +155,36 @@ describe('recall cards', () => {
     expect(queue).toHaveLength(made);
     expect(queue.every((c) => c.kind === 'recall')).toBe(true);
   });
+
+  test('a plain session leaves them out unless spelling is on', async () => {
+    await importSong();
+    for (const vocab of cardsOfKind('vocab')) setInterval(vocab.id, RECALL_UNLOCK_DAYS);
+    const made = unlockRecallCards();
+    const recalls = (opts: srs.QueueOptions) =>
+      srs.queue({ limit: 100, ...opts }).filter((c) => c.kind === 'recall').length;
+
+    expect(recalls({})).toBe(0);
+    expect(recalls({ includeAhead: true })).toBe(0);
+    expect(recalls({ spelling: true })).toBe(made);
+  });
+
+  test('the number due is what a plain session serves', async () => {
+    await importSong();
+    const before = srs.stats().dueNow;
+    for (const vocab of cardsOfKind('vocab')) setInterval(vocab.id, RECALL_UNLOCK_DAYS);
+    const made = unlockRecallCards();
+
+    expect(srs.stats().dueNow).toBe(before);
+    expect(srs.stats().dueByKind.recall).toBe(made);
+    expect(srs.queue({ limit: 200 })).toHaveLength(before);
+  });
+
+  test('a recall card in trouble is still drilled', async () => {
+    await importSong();
+    setInterval(cardsOfKind('vocab')[0].id, RECALL_UNLOCK_DAYS);
+    unlockRecallCards();
+    const [recall] = cardsOfKind('recall');
+    getDb().prepare('UPDATE srs SET leech = 1 WHERE card_id = ?').run(recall.id);
+    expect(srs.queue({ leechesOnly: true, includeAhead: true }).map((c) => c.id)).toEqual([recall.id]);
+  });
 });

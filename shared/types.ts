@@ -255,6 +255,7 @@ export interface ReviewGrade {
 
 export interface Stats {
   totalCards: number;
+  /** Due cards a plain session serves, so without recall cards. Those are in `dueByKind`. */
   dueNow: number;
   newCards: number;
   learned: number;

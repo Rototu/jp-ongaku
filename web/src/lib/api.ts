@@ -279,13 +279,14 @@ export const api = {
       body: JSON.stringify({ verseIdx, linesDone, state }),
     }),
 
-  queue: (opts: { limit?: number; songId?: number; kinds?: CardKind[]; leeches?: boolean; ahead?: boolean } = {}) => {
+  queue: (opts: { limit?: number; songId?: number; kinds?: CardKind[]; leeches?: boolean; ahead?: boolean; spelling?: boolean } = {}) => {
     const p = new URLSearchParams();
     if (opts.limit) p.set('limit', String(opts.limit));
     if (opts.songId) p.set('songId', String(opts.songId));
     if (opts.kinds?.length) p.set('kinds', opts.kinds.join(','));
     if (opts.leeches) p.set('leeches', '1');
     if (opts.ahead) p.set('ahead', '1');
+    if (opts.spelling) p.set('spelling', '1');
     return request<ReviewQueue>(`/review/queue?${p}`);
   },
 

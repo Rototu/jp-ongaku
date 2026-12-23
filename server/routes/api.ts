@@ -364,7 +364,8 @@ api.get("/songs", (c) => {
               (SELECT COUNT(*) FROM lines l WHERE l.song_id = s.id) AS line_count,
               (SELECT COUNT(DISTINCT l.verse_idx) FROM lines l WHERE l.song_id = s.id) AS verse_count,
               (SELECT COUNT(*) FROM cards c JOIN srs r ON r.card_id = c.id
-                 WHERE c.song_id = s.id AND r.suspended = 0 AND r.due_at <= datetime('now')) AS due,
+                 WHERE c.song_id = s.id AND r.suspended = 0 AND r.due_at <= datetime('now')
+                   AND c.kind <> 'recall') AS due,
               (SELECT COUNT(*) FROM cards c JOIN srs r ON r.card_id = c.id WHERE c.song_id = s.id) AS cards
        FROM songs s ORDER BY s.favourite DESC, s.created_at DESC`,
     )
@@ -854,6 +855,7 @@ api.get("/review/queue", (c) => {
     kinds,
     leechesOnly: c.req.query("leeches") === "1",
     includeAhead: c.req.query("ahead") === "1",
+    spelling: c.req.query("spelling") === "1",
   });
   // Each grade button says what it will do ("6 days"), so the schedule is
   // visible before the user commits to an answer rather than after.

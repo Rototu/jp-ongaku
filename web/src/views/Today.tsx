@@ -69,6 +69,8 @@ export function Today({
   const health = useAsync(() => api.health(), []);
   const [shuffled, setShuffled] = useState(false);
   const [budget, setBudget] = useSessionLength();
+  /** For the next session only, so it is not remembered. */
+  const [spelling, setSpelling] = useState(false);
 
   const library = songs.data?.songs ?? [];
   const cells = useMemo(() => {
@@ -112,7 +114,9 @@ export function Today({
 
   const s = stats.data;
   const kana = s?.dueByKind?.kana ?? 0;
-  const mixed = Math.max(0, (s?.dueNow ?? 0) - kana);
+  const typed = s?.dueByKind?.recall ?? 0;
+  const due = (s?.dueNow ?? 0) + (spelling ? typed : 0);
+  const mixed = Math.max(0, due - kana);
   const cluster = trouble.data?.clusters?.[0] ?? null;
 
   /**
@@ -124,13 +128,13 @@ export function Today({
    * estimate is whichever is smaller, the time asked for or the work available.
    */
   const cardBudget = cardsInMinutes(budget);
-  const cards = Math.min(s?.dueNow ?? 0, cardBudget);
+  const cards = Math.min(due, cardBudget);
   const minutes = Math.min(
     budget,
     estimateMinutes(cards, nextSection?.lines ?? 0),
   );
 
-  const start = (title: string) => onReview({ title, limit: cardBudget });
+  const start = (title: string) => onReview({ title, limit: cardBudget, spelling });
 
   const settled =
     (stats.data !== null || stats.error !== null) &&
@@ -166,6 +170,12 @@ export function Today({
       where: "Today",
       run: () => setBudget(len),
     })),
+    {
+      id: "today-spelling",
+      label: spelling ? "Leave spelling cards out" : "Add spelling cards to the session",
+      where: "Today",
+      run: () => setSpelling((on) => !on),
+    },
     {
       id: "today-new-song",
       label: "Add a song",
@@ -216,7 +226,18 @@ export function Today({
               </button>
             ))}
           </div>
-          <h2>{headline(s?.dueNow ?? 0, nextSection !== null)}</h2>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spelling}
+            className="spelling-switch"
+            onClick={() => setSpelling((on) => !on)}
+          >
+            <i />
+            Spelling cards
+            <small>{typed} due</small>
+          </button>
+          <h2>{headline(due, nextSection !== null)}</h2>
 
           <div className="tracks">
             <TrackCard
