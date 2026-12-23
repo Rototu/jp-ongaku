@@ -19,10 +19,13 @@ describe('sm2 scheduling', () => {
   });
 
   test('Hard, Good and Easy never show the same time', () => {
-    for (const ease of [1.3, 1.7, 2.5, 3]) {
-      for (const [reps, days] of [[0, 0], [1, 1], [1, 4], [2, 5], [2, 6], [2, 8], [3, 15], [4, 40], [5, 90], [6, 150]] as const) {
-        const shown = [3, 4, 5].map((q) => interval(schedule({ ease, intervalDays: days, reps, lapses: 0 }, q, NOW).intervalDays));
-        expect(new Set(shown).size).toBe(3);
+    const shown = (state: typeof base) => [3, 4, 5].map((q) => interval(schedule(state, q, NOW).intervalDays));
+    for (let ease = 1.3; ease <= 3; ease += 0.1) {
+      expect(new Set(shown({ ...base, ease })).size).toBe(3);
+      expect(new Set(shown({ ...base, ease, reps: 1, intervalDays: 2 })).size).toBe(3);
+      for (let days = 5; days <= 730; days++) {
+        const labels = shown({ ease, intervalDays: days, reps: 3, lapses: 0 });
+        if (new Set(labels).size !== 3) throw new Error(`ease ${ease}, ${days} days: ${labels.join(', ')}`);
       }
     }
   });
@@ -37,6 +40,16 @@ describe('sm2 scheduling', () => {
 
     state = schedule(schedule(state, 4, NOW), 0, NOW);
     expect(state.lapses).toBe(2);
+  });
+
+  test('a card missed day after day still becomes a leech', () => {
+    let state = schedule(base, 0, NOW);
+    for (let day = 1; day < LEECH_THRESHOLD; day++) {
+      expect(state.leech).toBe(false);
+      state = schedule(state, 0, new Date(NOW.getTime() + day * 86_400_000));
+    }
+    expect(state.lapses).toBe(LEECH_THRESHOLD);
+    expect(state.leech).toBe(true);
   });
 
   test('later successes multiply by ease', () => {
@@ -74,7 +87,7 @@ describe('sm2 scheduling', () => {
   });
 
   test('cards flag as leeches at the lapse threshold', () => {
-    const r = schedule({ ...base, reps: 1, lapses: LEECH_THRESHOLD - 1 }, 0, NOW);
+    const r = schedule({ ...base, lapses: LEECH_THRESHOLD - 1 }, 0, NOW);
     expect(r.leech).toBe(true);
   });
 

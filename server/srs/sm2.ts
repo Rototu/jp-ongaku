@@ -18,22 +18,27 @@ const MAX_EASE = 3.0;
 
 /**
  * Days until the next review after the first and the second success, and what
- * later intervals are multiplied by on top of the ease. Every grade has its own
- * step, so no two buttons ever do the same thing.
+ * later intervals are multiplied by on top of the ease. `max` keeps an easy card
+ * from vanishing for years. Every grade has its own step, so no two buttons ever
+ * do the same thing.
  */
 const STEPS = {
-  hard: { first: 1, second: 5, factor: 0.8 },
-  good: { first: 2, second: 6, factor: 1 },
-  easy: { first: 4, second: 8, factor: 1.3 },
+  hard: { first: 1, second: 5, factor: 0.8, max: 545 },
+  good: { first: 2, second: 6, factor: 1, max: 640 },
+  easy: { first: 4, second: 8, factor: 1.3, max: 730 },
 } as const;
 /** How soon a lapsed card returns, in days (10 minutes). */
 const RELEARN_INTERVAL = 10 / (60 * 24);
+/** Misses closer together than this, in days, belong to one sitting. */
+const SITTING = 6 / 24;
 
 export interface ScheduleInput {
   ease: number;
   intervalDays: number;
   reps: number;
   lapses: number;
+  /** When the card was due. After a miss, that is minutes after the miss. */
+  dueAt?: Date;
 }
 
 export interface ScheduleResult {
@@ -66,8 +71,13 @@ export function schedule(
 
   // A missed card is asked again within minutes. Missing it once more is the same
   // forgetting, so it is not counted twice: three misses in one sitting would
-  // otherwise make any new card a leech.
-  const missedAgain = q < 3 && state.reps === 0 && state.lapses > 0;
+  // otherwise make any new card a leech. On another day it counts.
+  const missedAgain =
+    q < 3 &&
+    state.reps === 0 &&
+    state.lapses > 0 &&
+    state.dueAt !== undefined &&
+    now.getTime() - state.dueAt.getTime() < SITTING * 86_400_000;
 
   // SM-2's ease adjustment, on every other answer.
   let ease = missedAgain
@@ -89,9 +99,7 @@ export function schedule(
     if (reps === 1) intervalDays = step.first;
     else if (reps === 2) intervalDays = step.second;
     else intervalDays = state.intervalDays * ease * step.factor;
-    intervalDays = Math.max(1, intervalDays);
-    // Cap so an easy card doesn't vanish for years.
-    intervalDays = Math.min(intervalDays, 365 * 2);
+    intervalDays = Math.min(step.max, Math.max(1, intervalDays));
   }
 
   const dueAt = new Date(now.getTime() + intervalDays * 86_400_000);
