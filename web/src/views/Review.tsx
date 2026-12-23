@@ -1033,6 +1033,7 @@ export function Review({
               videoId={card.front.audio.youtubeId}
               onReady={setPlayer}
               scrub={false}
+              cover={revealed ? null : playClip}
             />
             <div className="row" style={{ marginTop: 8 }}>
               <button type="button" className="small" onClick={playClip}>

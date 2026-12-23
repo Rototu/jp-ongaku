@@ -119,7 +119,12 @@ export function PhoneCard({
 
       {front.audio && card.kind === "listening" ? (
         <div className="ph-target ph-clip">
-          <YouTubePlayer videoId={front.audio.youtubeId} onReady={onPlayer} scrub={false} />
+          <YouTubePlayer
+            videoId={front.audio.youtubeId}
+            onReady={onPlayer}
+            scrub={false}
+            cover={revealed ? null : playClip}
+          />
           <button type="button" className="ph-round ph-replay" onClick={playClip} aria-label="Replay clip">
             <PlayIcon />
           </button>

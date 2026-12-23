@@ -34,10 +34,12 @@ declare global {
           events?: {
             onReady?: () => void;
             onStateChange?: (e: { data: number }) => void;
+            onError?: () => void;
+            onAutoplayBlocked?: () => void;
           };
         },
       ) => YTPlayer;
-      PlayerState: { PLAYING: number; PAUSED: number; ENDED: number };
+      PlayerState: { PLAYING: number; PAUSED: number; ENDED: number; BUFFERING: number };
     };
     onYouTubeIframeAPIReady?: () => void;
   }
@@ -72,6 +74,9 @@ export interface PlayerHandle {
   currentMs(): number;
 }
 
+/** How long a clip may take to start before YouTube probably has something to say. */
+const STALL_MS = 5_000;
+
 /** mm:ss, or -:-- before the duration is known. */
 function clock(ms: number): string {
   if (!Number.isFinite(ms) || ms < 0) return '-:--';
@@ -85,6 +90,7 @@ export function YouTubePlayer({
   onTime,
   onPlayingChange,
   scrub = true,
+  cover = null,
 }: {
   videoId: string;
   onReady?: (handle: PlayerHandle) => void;
@@ -96,6 +102,11 @@ export function YouTubePlayer({
    * is to hear one clip rather than to navigate the track.
    */
   scrub?: boolean;
+  /**
+   * Hides the picture, and says what a tap on it does. For a listening card
+   * before its answer: many videos have the lyric and its translation on screen.
+   */
+  cover?: (() => void) | null;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const playerRef = useRef<YTPlayer | null>(null);
@@ -104,6 +115,8 @@ export function YouTubePlayer({
   const [positionMs, setPositionMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [playing, setPlaying] = useState(false);
+  /** The clip did not start. YouTube explains why inside its frame, so the cover steps aside. */
+  const [stalled, setStalled] = useState(false);
   /** Set while the user drags the bar, so the poll can't fight the drag. */
   const scrubbingRef = useRef(false);
 
@@ -117,6 +130,8 @@ export function YouTubePlayer({
   useEffect(() => {
     let cancelled = false;
     let poll: ReturnType<typeof setInterval> | null = null;
+    let stall: ReturnType<typeof setTimeout> | undefined;
+    setStalled(false);
 
     loadApi()
       .then(() => {
@@ -130,6 +145,15 @@ export function YouTubePlayer({
         mount.style.width = '100%';
         mount.style.height = '100%';
         hostRef.current.appendChild(mount);
+
+        const watchStart = () => {
+          clearTimeout(stall);
+          stall = setTimeout(() => {
+            const state = player.getPlayerState();
+            if (state === window.YT?.PlayerState.BUFFERING) watchStart();
+            else if (state !== window.YT?.PlayerState.PLAYING) setStalled(true);
+          }, STALL_MS);
+        };
 
         const player = new window.YT.Player(mount, {
           videoId,
@@ -164,6 +188,7 @@ export function YouTubePlayer({
                   clipEndRef.current = endMs;
                   player.seekTo(startMs / 1000, true);
                   player.playVideo();
+                  watchStart();
                 },
                 currentMs: () => (cancelled ? 0 : player.getCurrentTime() * 1000),
               };
@@ -176,8 +201,17 @@ export function YouTubePlayer({
               if (total > 0) setDurationMs(total);
               const isPlaying = e.data === window.YT?.PlayerState.PLAYING;
               setPlaying(isPlaying);
+              if (isPlaying) {
+                clearTimeout(stall);
+                setStalled(false);
+              }
               playingChangeRef.current?.(isPlaying);
             },
+            onError: () => {
+              if (!cancelled) setStalled(true);
+            },
+            // Waiting for a tap is not a fault, and the cover takes that tap.
+            onAutoplayBlocked: () => clearTimeout(stall),
           },
         });
         playerRef.current = player;
@@ -205,6 +239,7 @@ export function YouTubePlayer({
     return () => {
       cancelled = true;
       if (poll) clearInterval(poll);
+      clearTimeout(stall);
       try {
         playerRef.current?.destroy();
       } catch {
@@ -265,6 +300,20 @@ export function YouTubePlayer({
             else p.playVideo();
           }}
         />
+        {cover && !stalled && (
+          <button
+            type="button"
+            className={playing ? "yt-cover on" : "yt-cover"}
+            aria-label="Play clip"
+            onClick={cover}
+          >
+            <i />
+            <i />
+            <i />
+            <i />
+            <i />
+          </button>
+        )}
       </div>
       {scrub && (
       <div className="yt-scrub">

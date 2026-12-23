@@ -4163,6 +4163,53 @@ rt {
  border: 1.5px solid var(--forest-3);
 }
 
+/* Over the picture until a listening card is answered. */
+.yt-frame .yt-cover,
+.yt-frame .yt-cover:hover:not(:disabled) {
+ position: absolute;
+ inset: 0;
+ display: flex;
+ align-items: center;
+ justify-content: center;
+ gap: 7px;
+ padding: 0;
+ border: 0;
+ border-radius: inherit;
+ background: var(--forest);
+ box-shadow: none;
+ transform: none;
+}
+
+.yt-cover i {
+ width: 7px;
+ height: 38px;
+ border-radius: 4px;
+ background: var(--lime);
+ transform: scaleY(0.2);
+ transition: transform 0.15s;
+}
+
+.yt-cover.on i {
+ animation: yt-bar 0.9s ease-in-out infinite alternate;
+}
+
+.yt-cover i:nth-child(2) { animation-delay: -0.7s; }
+.yt-cover i:nth-child(3) { animation-delay: -0.35s; }
+.yt-cover i:nth-child(4) { animation-delay: -1.1s; }
+.yt-cover i:nth-child(5) { animation-delay: -0.5s; }
+
+@keyframes yt-bar {
+ from { transform: scaleY(0.25); }
+ to { transform: scaleY(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+ .yt-cover.on i {
+  animation: none;
+  transform: scaleY(0.7);
+ }
+}
+
 .yt-scrub {
  display: flex;
  align-items: center;

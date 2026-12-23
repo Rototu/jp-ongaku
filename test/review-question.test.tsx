@@ -278,3 +278,18 @@ describe('the lyric word by word', () => {
     expect(words(phoneCard(vocab.card, vocab.prompt, { line, breakdown: spaced }))).toHaveLength(4);
   });
 });
+
+describe('the picture on a listening card', () => {
+  const listening = CASES.find((c) => c.kind === 'listening')!;
+  const heard = { ...listening.card, front: { ...listening.card.front, audio: { youtubeId: 'x', startMs: 0, endMs: 2000 } } };
+  const show = (revealed: boolean) => phoneCard(heard, listening.prompt, { revealed });
+
+  test('is covered until the answer, because lyric videos print it', () => {
+    expect(show(false)).toContain('yt-cover');
+    expect(show(true)).not.toContain('yt-cover');
+  });
+
+  test('keeps the player under the cover, so the clip can sound', () => {
+    expect(show(false)).toContain('yt-frame');
+  });
+});
