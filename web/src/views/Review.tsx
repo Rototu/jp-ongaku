@@ -42,8 +42,6 @@ import {
   sound,
   stageFor,
   verdictFor,
-  feverBonusFor,
-  jackpotBonusFor,
   type JuiceStage,
   type JuiceState,
   type VerdictOutcome,
@@ -127,9 +125,8 @@ export function Review({
   const [sessionXp, setSessionXp] = useState(0);
   const [endXp, setEndXp] = useState<XpGradeResult | null>(null);
   const [bestCombo, setBestCombo] = useState(0);
-  const [jackpotCount, setJackpotCount] = useState(0);
-  const [feverXp, setFeverXp] = useState(0);
-  const [jackpotXp, setJackpotXp] = useState(0);
+  /** The round as music, for the end screen: the combo after each card, 0 for a miss. */
+  const [notes, setNotes] = useState<number[]>([]);
   const [recordBefore, setRecordBefore] = useState<number | null>(null);
   const [jackpot, setJackpot] = useState<JackpotWord | null>(null);
   const juiceRef = useRef<JuiceState>(initialJuice());
@@ -194,9 +191,7 @@ export function Review({
       setSessionXp(0);
       setEndXp(null);
       setBestCombo(0);
-      setJackpotCount(0);
-      setFeverXp(0);
-      setJackpotXp(0);
+      setNotes([]);
       jackpotRolls.current.reset();
       setJackpot(null);
     } catch (err) {
@@ -612,8 +607,8 @@ export function Review({
           setEndXp(xp);
         }
         if (facts) {
-          setFeverXp((n) => n + feverBonusFor(facts));
-          setJackpotXp((n) => n + jackpotBonusFor(facts));
+          const { combo } = facts;
+          setNotes((list) => [...list, facts.correct ? Math.max(1, combo) : 0]);
         }
         if (phone) {
           // Only after the grade has saved: a failed save shows no jackpot.
@@ -621,7 +616,6 @@ export function Review({
             const reward = session?.jackpots?.[card.id];
             if (reward) {
               setJackpot(reward);
-              setJackpotCount((n) => n + 1);
               holdForJackpot = true;
             }
           }
@@ -775,15 +769,14 @@ export function Review({
   if (!card) {
     return (
       <SessionComplete
+        title={options.title}
         answered={answered}
         learned={learned}
         songId={options.songId}
         sessionXp={sessionXp}
         endXp={endXp}
         bestCombo={bestCombo}
-        jackpots={jackpotCount}
-        feverXp={feverXp}
-        jackpotXp={jackpotXp}
+        notes={notes}
         recordBefore={recordBefore}
         onAgain={() => void load()}
         onDone={onDone}

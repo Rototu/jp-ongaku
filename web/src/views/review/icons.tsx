@@ -25,3 +25,18 @@ export const NoteIcon = icon(
 );
 export const SoundIcon = icon(<path d="M3 9h4l5-5v16l-5-5H3zm13-1q4 4 0 8m3-11q7 7 0 14" />);
 export const MutedIcon = icon(<path d="M3 9h4l5-5v16l-5-5H3zm13 1 5 5m-5 0 5-5" />);
+export const StopIcon = icon(<rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />);
+export const MicIcon = icon(
+  <>
+    <rect x="8" y="2" width="8" height="13" rx="4" />
+    <path d="M5 11a7 7 0 0 0 14 0m-7 7v4m-4 0h8" />
+  </>,
+);
+export const DiscIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="9" />
+    <circle cx="12" cy="12" r="2" />
+    <path d="M6 12a6 6 0 0 1 6-6m6 6a6 6 0 0 1-6 6" />
+  </>,
+);
+export const CrownIcon = icon(<path d="M3 6l5 5 4-8 4 8 5-5-3 12H6zm4 15h10" />);

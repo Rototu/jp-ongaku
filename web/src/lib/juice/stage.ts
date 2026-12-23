@@ -31,7 +31,7 @@ export const STAGE_INFO: readonly StageInfo[] = [
       { text: '確', rt: 'かく' },
       { text: '変', rt: 'へん' },
     ],
-    en: 'FEVER',
+    en: 'Fever',
   },
   {
     stage: 2,
@@ -40,36 +40,34 @@ export const STAGE_INFO: readonly StageInfo[] = [
       { text: '激', rt: 'げき' },
       { text: '熱', rt: 'あつ' },
     ],
-    en: 'RED HOT',
+    en: 'Red Hot',
   },
   {
     stage: 3,
     jp: '超激熱',
     segments: [{ text: '超激熱', rt: 'ちょうげきあつ' }],
-    en: 'HYPER',
+    en: 'Hyper',
   },
   {
     stage: 4,
     jp: '神',
     segments: [{ text: '神', rt: 'かみ' }],
-    en: 'GOD MODE',
+    en: 'God Mode',
   },
 ];
 
-/** Stage 0 is 1-4, stage 1 is 5-9, stage 2 is 10-14, stage 3 is 15-19, stage 4 is 20+. */
+/** The combo that opens each stage. */
+export const STAGE_AT: Readonly<Record<JuiceStage, number>> = { 0: 0, 1: 5, 2: 10, 3: 15, 4: 20 };
+
 export function stageFor(combo: number): JuiceStage {
-  if (combo >= 20) return 4;
-  if (combo >= 15) return 3;
-  if (combo >= 10) return 2;
-  if (combo >= 5) return 1;
+  if (combo >= STAGE_AT[4]) return 4;
+  if (combo >= STAGE_AT[3]) return 3;
+  if (combo >= STAGE_AT[2]) return 2;
+  if (combo >= STAGE_AT[1]) return 1;
   return 0;
 }
 
 /** Milestones are 5, 10, 15, 20, then every 10 (30, 40, ...). */
 export function isMilestone(combo: number): boolean {
   return combo === 5 || combo === 10 || combo === 15 || (combo >= 20 && combo % 10 === 0);
-}
-
-export function stageInfo(stage: JuiceStage): StageInfo {
-  return STAGE_INFO[stage];
 }

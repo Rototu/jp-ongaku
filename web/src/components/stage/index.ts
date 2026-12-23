@@ -2,5 +2,6 @@
 export { Backdrop, Desk } from './Backdrop';
 export { Crowd } from './Crowd';
 export { stageTheme } from './palette';
+export { Beams, Venue } from './Venue';
 export { Sloth } from './Sloth';
 export type { Cue } from './Sloth';

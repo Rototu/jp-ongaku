@@ -1,502 +1,438 @@
-/* End screen: full-bleed forest card that fits one phone screen without
-   page scroll. Every new class is ph- prefixed and scoped under html.phone. */
-html.phone .done-card {
-  --ph-end-bg: var(--forest);
-  --ph-end-ink: var(--white);
-  --ph-end-muted: var(--sage);
-  --ph-end-surface: var(--forest-2);
-  --ph-end-border: rgba(157, 191, 168, 0.14);
-  --ph-end-accent: var(--lime);
-  --ph-end-accent-2: var(--leaf);
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(200, 242, 74, 0.22);
-  --ph-end-glow-strong: rgba(200, 242, 74, 0.3);
-  --ph-end-shadow: rgba(4, 21, 12, 0.5);
-  --ph-end-button: var(--lime);
-  --ph-end-button-ink: var(--ink);
-  --ph-end-progress: linear-gradient(90deg, var(--leaf) 0%, var(--lime) 100%);
-  --ph-end-cta-shadow: 4px 4px 0 var(--stage);
-  position: fixed;
-  inset: 0;
-  z-index: 35;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  min-height: 0;
-  margin: 0;
-  padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: var(--ph-end-bg);
-  color: var(--ph-end-ink);
-  gap: 0;
-  justify-content: flex-start;
-  overflow: hidden;
-}
-/* Stage palettes: FEVER pink, RED HOT embers, HYPER gold, GOD MODE cosmic. */
-html.phone .done-card[data-stage="1"] {
-  --ph-end-bg: #2a0a1d;
-  --ph-end-ink: #fff;
-  --ph-end-muted: #ffd7e7;
-  --ph-end-surface: #3d112b;
-  --ph-end-border: rgba(255, 210, 63, 0.24);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #ff5c9a;
-  --ph-end-spark: #ff8bc0;
-  --ph-end-glow: rgba(216, 27, 96, 0.48);
-  --ph-end-glow-strong: rgba(255, 210, 63, 0.38);
-  --ph-end-button: #ffd23f;
-  --ph-end-button-ink: #2a0a1d;
-  --ph-end-progress: linear-gradient(90deg, #d81b60 0%, #ffd23f 100%);
-  --ph-end-cta-shadow: 0 0 20px rgba(255, 92, 154, 0.35), 4px 4px 0 var(--stage);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(216, 27, 96, 0.32), transparent 58%),
-    var(--ph-end-bg);
-}
-html.phone .done-card[data-stage="2"] {
-  --ph-end-bg: #2a0608;
-  --ph-end-ink: #fff8f0;
-  --ph-end-muted: #ffd9c7;
-  --ph-end-surface: #470b0c;
-  --ph-end-border: rgba(255, 138, 60, 0.34);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #ff3b1f;
-  --ph-end-spark: #ffb02e;
-  --ph-end-glow: rgba(255, 59, 31, 0.52);
-  --ph-end-glow-strong: rgba(255, 122, 24, 0.58);
-  --ph-end-button: linear-gradient(135deg, #ffb02e, #ff6b2c);
-  --ph-end-button-ink: #2a0608;
-  --ph-end-progress: linear-gradient(90deg, #ff3b1f 0%, #ff7a18 55%, #ffd23f 100%);
-  --ph-end-cta-shadow: 0 0 22px rgba(255, 80, 24, 0.45), 4px 4px 0 var(--stage);
-  background:
-    repeating-linear-gradient(-55deg, rgba(255, 110, 60, 0.12) 0 8px, transparent 8px 22px),
-    radial-gradient(circle at 50% 0%, rgba(255, 70, 20, 0.42), transparent 58%),
-    linear-gradient(180deg, #3a0708 0%, #2a0608 55%, #1c0405 100%);
-}
-html.phone .done-card[data-stage="3"] {
-  --ph-end-bg: #0d0a33;
-  --ph-end-ink: #f4f1ff;
-  --ph-end-muted: #d9d6ff;
-  --ph-end-surface: #1d1454;
-  --ph-end-border: rgba(56, 246, 255, 0.34);
-  --ph-end-accent: #ffd84d;
-  --ph-end-accent-2: #38f6ff;
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(56, 246, 255, 0.34);
-  --ph-end-glow-strong: rgba(160, 110, 255, 0.48);
-  --ph-end-button: linear-gradient(135deg, #38f6ff, #ffd84d);
-  --ph-end-button-ink: #0d0a33;
-  --ph-end-progress: linear-gradient(90deg, #38f6ff 0%, #a070ff 45%, #ffd84d 100%);
-  --ph-end-cta-shadow: 0 0 24px rgba(56, 246, 255, 0.45), 4px 4px 0 var(--stage);
-  background:
-    repeating-linear-gradient(60deg, rgba(56, 246, 255, 0.08) 0 2px, transparent 2px 22px),
-    radial-gradient(circle at 50% 0%, rgba(120, 70, 255, 0.42), transparent 58%),
-    radial-gradient(circle at 80% 85%, rgba(56, 246, 255, 0.22), transparent 45%),
-    linear-gradient(180deg, #0d0a33 0%, #180d55 55%, #2b1066 100%);
-}
-html.phone .done-card[data-stage="4"] {
-  --ph-end-bg: #090714;
-  --ph-end-ink: #fff8e0;
-  --ph-end-muted: #efe0b8;
-  --ph-end-surface: #140d24;
-  --ph-end-border: rgba(255, 210, 63, 0.52);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #fff3c4;
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(255, 190, 60, 0.3);
-  --ph-end-glow-strong: rgba(255, 226, 150, 0.45);
-  --ph-end-button: linear-gradient(135deg, #fff3c4, #ffd23f 55%, #ffb02e);
-  --ph-end-button-ink: #120d1a;
-  --ph-end-progress: linear-gradient(90deg, #ff9d2e 0%, #ffd23f 55%, #fff3c4 100%);
-  --ph-end-cta-shadow: 0 0 28px rgba(255, 210, 63, 0.5), 4px 4px 0 #000;
-  background:
-    radial-gradient(2px 2px at 14% 13%, #fff 50%, transparent 52%),
-    radial-gradient(2px 2px at 83% 11%, #ffd23f 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 67% 24%, #fff 50%, transparent 52%),
-    radial-gradient(2.5px 2.5px at 27% 34%, #fff3c4 50%, transparent 52%),
-    radial-gradient(2px 2px at 91% 43%, #fff 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 9% 61%, #ffd23f 50%, transparent 52%),
-    radial-gradient(2px 2px at 76% 70%, #fff 50%, transparent 52%),
-    repeating-conic-gradient(
-      from -8deg at 50% 15%,
-      rgba(255, 190, 60, 0.17) 0 2.6deg,
-      transparent 2.6deg 9deg
-    ),
-    radial-gradient(
-      circle at 50% 15%,
-      rgba(255, 210, 63, 0.24) 0%,
-      rgba(255, 150, 20, 0.1) 22%,
-      transparent 44%
-    ),
-    linear-gradient(180deg, #0d0920 0%, #070510 55%, #0b0616 100%);
-}html.phone .done-card[data-stage="4"] .ph-done-hero-badge { background: linear-gradient(135deg, rgba(9, 7, 20, 0.96), rgba(24, 14, 42, 0.94)); box-shadow: 0 0 28px rgba(255, 226, 150, 0.45), 5px 5px 0 var(--ph-end-accent-2); }html.phone .done-card[data-stage="4"] .ph-done-fever-share { background: rgba(9, 7, 20, 0.92); }html.phone .done-card[data-stage="4"] .ph-done-hero-jp ruby { font-size: clamp(30px, 8.4vw, 38px); }html.phone .done-card[data-stage="4"] h2 { font-size: clamp(31px, 8.8vw, 40px); }html.phone .done-card .glow { left: 50%; top: 16%; width: min(520px, 100vw); height: min(520px, 100vw); transform: translateX(-50%); background: radial-gradient(circle, var(--ph-end-glow) 0%, transparent 70%); }html.phone .done-card.ph-done-leveled .glow { background: radial-gradient(circle, var(--ph-end-glow-strong) 0%, transparent 70%); }html.phone .done-card[data-stage="3"] .glow { width: min(640px, 130vw); height: min(640px, 130vw); }html.phone .done-card[data-stage="4"] .glow { width: min(720px, 145vw); height: min(720px, 145vw); top: 12%; }
-html.phone .done-card .ph-done-main {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  justify-content: safe center;
-  gap: clamp(8px, 1.5vh, 12px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
+/* The end of a round on the phone. The venue takes the height the rest leaves. */
+
+.ph-end {
+  background: #081d13;
 }
 
-html.phone .done-card .leaf {
-  font-size: 38px;
-  line-height: 1;
-  margin-bottom: -3px;
-}html.phone .done-card h2 { position: relative; font-size: 34px; line-height: 1.05; color: var(--ph-end-ink); }html.phone .done-card[data-stage="1"] h2,
-html.phone .done-card[data-stage="2"] h2,
-html.phone .done-card[data-stage="3"] h2,
-html.phone .done-card[data-stage="4"] h2 { font-size: clamp(28px, 8.2vw, 36px); letter-spacing: -0.02em; text-shadow: 0 3px 0 var(--ph-end-shadow); }html.phone .done-card[data-stage="3"] h2 { color: var(--ph-end-accent); }html.phone .done-card[data-stage="4"] h2 { color: var(--ph-end-accent); text-shadow: 0 0 18px rgba(255, 210, 63, 0.45), 0 3px 0 #2a0a1d; }html.phone .done-card p { max-width: 32em; font-size: 14.5px; font-weight: 500; line-height: 1.4; color: var(--ph-end-muted); margin-top: -3px; }
-
-html.phone .done-card .ph-done-xp {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  line-height: 1;
-  margin: 10px 0 6px;
+.ph-end[data-stage="0"] {
+  --show-color: #a6efbd;
 }
-html.phone .done-card .ph-done-xp-value {
+
+.ph-end[data-stage="4"] {
+  background: #15170b;
+}
+
+.ph-end .ph-icon {
   display: inline-block;
-  font-family: var(--disp);
-  font-size: clamp(38px, 11.5vw, 58px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--ph-end-accent);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-shadow: 0 3px 0 var(--ph-end-shadow);
 }
 
-html.phone .done-card .ph-done-xp-value.ph-done-xp-landed {
-  animation: ph-done-xp-land 300ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-html.phone .done-card .ph-done-level {
+/* ── Venue ─────────────────────────────────────────────────────────────── */
+
+.ph-venue {
+  --fit: 1;
   position: relative;
-  width: 100%;
-  padding: 11px 14px 12px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 14px;
-  background: var(--ph-end-surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-}html.phone .done-card .ph-done-level[data-beat="true"] { border-color: var(--ph-end-accent); background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), var(--ph-end-surface) 65%); box-shadow:
-    0 0 28px var(--ph-end-glow-strong),
-    0 0 0 2px var(--ph-end-border); }html.phone .done-card.ph-done-leveled .ph-done-level:not([data-beat="true"]) { border-color: var(--ph-end-accent); background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, var(--ph-end-surface) 60%); }html.phone .done-card .ph-done-level[data-settled-levelup="true"] { box-shadow: 0 0 26px var(--ph-end-glow-strong), 0 0 0 1px var(--ph-end-accent); }
-html.phone .done-card .ph-done-level-reached {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 11px 4px;
-  border-radius: 999px;
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  font-family: var(--disp);
-  font-size: clamp(15px, 4.4vw, 19px);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  box-shadow: 0 0 18px var(--ph-end-glow-strong), 2px 2px 0 var(--ph-end-accent-2);
-  animation: ph-done-pop 360ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+  flex: 1 1 0;
+  min-height: 0;
+  overflow: hidden;
+  isolation: isolate;
+  container-type: size;
+  background: var(--show-dark);
 }
 
-html.phone .done-card .ph-done-level-head {
+.ph-venue > svg,
+.ph-beams {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Disc and sloth stand on the painted stage, and shrink together on a short phone. */
+.ph-act {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 485px;
+  height: 445px;
+  margin-left: -242.5px;
+  transform-origin: 50% 100%;
+}
+
+@container (max-height: 420px) {
+  .ph-act { scale: 0.88; }
+}
+
+@container (max-height: 370px) {
+  .ph-act { scale: 0.76; }
+}
+
+@container (max-height: 320px) {
+  .ph-act { scale: 0.62; }
+}
+
+.ph-idol {
+  position: absolute;
+  inset: 0;
+  width: 485px;
+  height: 445px;
+}
+
+.ph-disc {
+  position: absolute;
+  left: 112px;
+  top: 128px;
+  width: 262px;
+  height: 262px;
+  border-radius: 50%;
+  background:
+    repeating-radial-gradient(closest-side, transparent 0 2px, #071d1736 2.5px 3px, #ffffff45 3.25px 3.8px, transparent 4px 5px),
+    conic-gradient(from 96deg, var(--wax), var(--shine) 11%, var(--wax) 19% 26%, var(--shine) 32%, var(--wax) 42% 54%, var(--shine) 62%, var(--wax) 71% 80%, var(--shine) 84%, var(--wax));
+  box-shadow:
+    0 0 0 5px var(--show-ink),
+    0 0 0 9px var(--show-color),
+    0 0 60px color-mix(in srgb, var(--show-color) 55%, transparent);
+  animation: ph-disc-in 0.68s ease-out both;
+}
+
+.ph-end[data-stage="0"] { --wax: #07120f; --shine: #515953; }
+.ph-end[data-stage="1"] { --wax: #7fbd1c; --shine: #edff80; }
+.ph-end[data-stage="2"] { --wax: #c53116; --shine: #ff9b67; }
+.ph-end[data-stage="3"] { --wax: #bd2671; --shine: #ffc3e8; }
+.ph-end[data-stage="4"] { --wax: #b76508; --shine: #fff2a0; }
+
+/* One gold ring for every five answers past God Mode. */
+.ph-disc i {
+  position: absolute;
+  border: 3px solid #fffbc7;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #88510a, 0 0 11px #fffbc7;
+}
+
+.ph-playing .ph-disc {
+  animation: ph-spin 1.92s linear infinite;
+}
+
+.ph-house {
+  position: absolute;
+  inset: auto 0 0;
+  max-height: 42%;
+}
+
+.ph-house canvas {
+  width: 100%;
+  height: 100%;
+}
+
+.ph-overline {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: calc(18px + env(safe-area-inset-top));
   display: flex;
-  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  font: 700 16px/1.4 var(--mono);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.ph-overline span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ph-overline .ph-icon {
+  vertical-align: -0.2em;
+}
+
+.ph-end[data-stage="4"] .ph-overline {
+  color: #211909;
+}
+
+.ph-end h2 {
+  position: absolute;
+  inset: calc(56px + env(safe-area-inset-top)) 0 auto;
+  margin: 0;
+  color: var(--show-paper);
+  font: 400 min(56px, 11.4vw)/1.06 var(--heavy);
+  letter-spacing: -0.06em;
+  text-align: center;
+  text-transform: uppercase;
+  white-space: nowrap;
+  text-shadow:
+    3px 5px #07160e,
+    -2px -2px #07160e,
+    2px -2px #07160e,
+    -2px 3px #07160e,
+    4px 8px var(--show-shadow);
+  transform: skew(-10deg) rotate(-4deg);
+  animation: ph-name-in 0.5s cubic-bezier(0.2, 0.95, 0.24, 1.5) both;
+}
+
+.ph-end h2 em {
+  color: var(--show-color);
+  font-style: normal;
+}
+
+.ph-end[data-stage="4"] h2 {
+  color: #fff6bd;
+}
+
+.ph-pressing {
+  position: absolute;
+  left: 12px;
+  bottom: 100px;
+  padding: 8px 13px;
+  border: 3px solid var(--show-ink);
+  border-radius: 30px;
+  background: var(--show-color);
+  color: var(--show-ink);
+  box-shadow: 2px 3px 0 var(--show-ink);
+  font: 800 16px/1 var(--mono);
+  text-transform: uppercase;
+  transform: rotate(-6deg);
+}
+
+/* The drop: the whole venue kicks and flashes once. */
+.ph-dropped .ph-venue {
+  animation: ph-kick 0.42s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.ph-dropped .ph-venue::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #fffbe0;
+  animation: ph-flash 0.5s ease-out both;
+  pointer-events: none;
+}
+
+/* ── Player ────────────────────────────────────────────────────────────── */
+
+.ph-review.ph-end .ph-play {
+  flex: none;
+  justify-content: flex-start;
+  gap: 13px;
+  height: 80px;
+  margin: 0 22px;
+  border-bottom: 1px solid #90af9566;
+  border-radius: 0;
+  font-size: 21px;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ph-play .ph-round {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  background: var(--show-color);
+  color: var(--show-ink);
+  font-size: 23px;
+}
+
+.ph-play b {
+  min-width: 86px;
+}
+
+.ph-wave {
+  flex: 1;
+  display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 8px;
-  min-height: 22px;
-  min-width: 0;
+  height: 49px;
 }
 
-html.phone .done-card .ph-done-level-title {
+.ph-wave i {
+  flex: 1;
+  max-width: 12px;
+  border-radius: 2px;
+  background: var(--show-color);
+  transition: opacity 0.09s, scale 0.09s;
+}
+
+.ph-playing .ph-wave i:not(.played) {
+  opacity: 0.33;
+}
+
+.ph-playing .ph-wave i.now {
+  background: #fff;
+  opacity: 1;
+  scale: 1 1.22;
+}
+
+/* ── Results ───────────────────────────────────────────────────────────── */
+
+.ph-readout {
+  flex: none;
+  padding: 14px 24px 16px;
+}
+
+.ph-earned {
   display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}html.phone .done-card .ph-done-level-num { font-family: var(--disp); font-size: 16px; font-weight: 800; line-height: 1; color: var(--ph-end-ink); letter-spacing: -0.01em; white-space: nowrap; }
-html.phone .done-card .ph-done-levelup {
-  padding: 5px 10px 4px;
-  border-radius: 999px;
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  box-shadow: 0 0 14px var(--ph-end-glow-strong);
-  font-family: var(--disp);
-  font-size: 12.5px;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.ph-earned b {
+  font: 400 38px/1.15 var(--heavy);
+  letter-spacing: -0.06em;
+}
+
+.ph-end[data-stage="4"] .ph-earned b {
+  color: #ffdd70;
+}
+
+.ph-earned span {
+  color: var(--show-soft);
+  font-size: 18px;
+}
+
+.ph-earned .up {
+  color: var(--show-color);
   font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-  animation: ph-done-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
 }
 
-html.phone .done-card .ph-done-bar {
-  width: 100%;
-  height: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-  background: rgba(4, 21, 12, 0.52);
+.ph-level {
+  height: 9px;
+  margin-top: 8px;
   overflow: hidden;
-}html.phone .done-card .ph-done-bar-fill { display: block; min-width: 6px; height: 100%; border-radius: 999px; background: var(--ph-end-progress); box-shadow: 0 0 10px var(--ph-end-glow); }
-
-html.phone .done-card .ph-done-level[data-beat="true"] .ph-done-bar-fill {
-  filter: brightness(1.12);
-}
-html.phone .done-card .ph-done-level-next {
-  font-family: var(--mono);
-  font-size: clamp(9.5px, 2.3vw, 11px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  color: var(--ph-end-muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  border-radius: 5px;
+  background: #7c9f8757;
 }
 
-html.phone .done-card .tiles {
-  gap: 8px;
-  align-items: stretch;
+.ph-level i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--show-color);
+  transform: scaleX(var(--to));
+  transform-origin: left;
+  animation: ph-fill 0.9s 0.2s ease-out both;
 }
 
-html.phone .done-card .tiles:has(> :nth-child(4)) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+.ph-level-up i {
+  animation: ph-fill-up 1.5s 0.2s ease-in-out both;
 }
-html.phone .done-card .tiles > div {
-  min-width: 0;
-  padding: 12px 8px 11px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 12px;
-  background: var(--ph-end-surface);
+
+.ph-readout dl {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-}html.phone .done-card .tiles .value { font-size: clamp(22px, 5.6vw, 28px); line-height: 1; color: var(--ph-end-accent); font-variant-numeric: tabular-nums; }html.phone .done-card .tiles .value.plain { color: var(--ph-end-ink); }html.phone .done-card .tiles .value.is-zero { color: var(--ph-end-muted); opacity: 0.5; }
-html.phone .done-card .tiles .label {
-  margin-top: 5px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  color: var(--ph-end-muted);
-  opacity: 0.92;
-  white-space: normal;
+  margin: 16px 0 0;
   text-align: center;
-  text-wrap: balance;
 }
 
-html.phone .done-card .tiles:has(> :nth-child(4)) .label {
-  font-size: 10px;
+.ph-readout dl > div {
+  flex: 1;
 }
 
-html.phone .done-card .ph-done-jackpots {
-  border-color: rgba(255, 210, 63, 0.3);
+.ph-readout dl > div + div {
+  border-left: 1px solid #9cbea358;
 }
 
-html.phone .done-card .ph-done-jackpots .value {
-  color: #ffd23f;
+.ph-readout dd {
+  margin: 0;
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: -0.045em;
 }
-html.phone .done-card .ph-done-best-record {
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  color: var(--ph-end-muted);
+
+.ph-readout dt {
+  margin-top: 3px;
+  color: #b4ceb9;
+  font-size: min(16px, 3.6vw);
+}
+
+.ph-foot {
+  flex: none;
+  padding: 14px 22px calc(12px + env(safe-area-inset-bottom));
+  border-top: 1px solid #84a49150;
+  background: #ffffff05;
   text-align: center;
-}html.phone .done-card .unlocked { padding: 12px 13px; gap: 6px; border: 1.5px solid var(--ph-end-border); border-radius: 14px; background: var(--ph-end-surface); }html.phone .done-card .unlocked .cap { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--ph-end-accent); }
-
-html.phone .done-card .unlocked .row {
-  gap: 10px !important;
-  align-items: center;
-}html.phone .done-card .unlocked .icon { width: 34px; height: 34px; border-radius: 10px; background: var(--ph-end-accent); color: var(--ph-end-button-ink); font-size: 17px; }
-
-html.phone .done-card .unlocked .row > div > div:first-child {
-  font-size: 14px !important;
 }
 
-html.phone .done-card .unlocked .row > div > div:last-child {
-  font-size: 12px !important;
+.ph-foot p {
+  margin: 0 0 13px;
+  color: #d0e1d2;
+  font-size: min(20px, 4.4vw);
   line-height: 1.3;
 }
 
-html.phone .done-card .actions {
-  flex-shrink: 0;
+.ph-foot strong {
+  color: var(--show-color);
+}
+
+.ph-end .ph-foot .ph-again {
   width: 100%;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 4px;
-}html.phone .done-card .actions .take { min-height: 52px; padding: 12px 16px; border-radius: 14px; background: var(--ph-end-button); color: var(--ph-end-button-ink); font-size: 16.5px; box-shadow: var(--ph-end-cta-shadow); }
+  height: 70px;
+  border-radius: 17px;
+  font-size: 23px;
+  --fill: var(--show-color);
+  --on: var(--show-ink);
+}
 
-html.phone .done-card .actions .row {
-  gap: 8px !important;
+.ph-end[data-stage="4"] .ph-foot .ph-again {
+  --fill: linear-gradient(105deg, #edb53f, #fff8ab 36%, #ffcf52 77%);
 }
-html.phone .done-card .actions .forest {
-  min-width: 0;
-  min-height: 46px;
-  padding: 10px 12px;
-  border-radius: 12px;
-  border-color: var(--ph-end-border);
-  background: var(--ph-end-surface);
-  color: var(--ph-end-accent);
-  font-size: 14.5px;
-  font-weight: 700;
-}html.phone .done-card .actions .forest.quiet { background: transparent; border-color: var(--ph-end-border); color: var(--ph-end-muted); font-weight: 600; }html.phone .done-card .actions .ph-done-secondary-row { display: flex; align-items: flex-end; gap: 9px; width: 100%; }html.phone .done-card .actions .ph-done-secondary-again { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }html.phone .done-card .actions .ph-done-secondary-again .ph-done-again { width: 100%; flex: none; }html.phone .done-card .actions .ph-done-secondary-row > .forest.quiet { flex: 1; min-width: 0; }/* Stage hero badge, record moment, fever share, dare and entry effects. */
-html.phone .done-card .ph-done-hero { position: relative; display: flex; align-items: center; justify-content: center; }
-html.phone .done-card .ph-done-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  padding: 9px 19px 10px;
-  border: 2.5px solid var(--ph-end-accent);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.36), rgba(255, 255, 255, 0.08));
-  box-shadow: 4px 4px 0 var(--ph-end-accent-2), 0 0 22px var(--ph-end-glow);
-  animation: ph-done-badge-pop 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}html.phone .done-card .ph-done-hero-jp { display: inline-flex; align-items: center; }html.phone .done-card .ph-done-hero-jp ruby { font-family: var(--jp); font-size: clamp(27px, 7.8vw, 35px); font-weight: 900; line-height: 1.12; color: var(--ph-end-accent); ruby-position: over; ruby-align: center; }html.phone .done-card .ph-done-hero-jp rt { font-family: var(--jp); font-size: 12px; font-weight: 800; line-height: 1.1; letter-spacing: 0; color: var(--ph-end-ink); text-align: center; }html.phone .done-card .ph-done-hero-en { font-family: var(--disp); font-size: clamp(18px, 5.2vw, 24px); font-weight: 900; line-height: 1; letter-spacing: 0.04em; color: var(--ph-end-ink); white-space: nowrap; }
-html.phone .done-card .ph-done-record {
-  position: relative;
-  padding: 4px 10px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  color: var(--ph-end-muted);
-}
-html.phone .done-card .ph-done-record-new {
-  padding: 7px 14px 6px;
-  border: 2px solid var(--ph-end-accent);
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  box-shadow: 0 0 22px var(--ph-end-glow-strong), 3px 3px 0 var(--ph-end-accent-2);
-  font-family: var(--disp);
-  font-size: clamp(17px, 4.8vw, 20px);
-  letter-spacing: 0.02em;
-  animation: ph-done-record-pop 520ms cubic-bezier(0.2, 1.55, 0.4, 1) both;
-}
-html.phone .done-card .ph-done-fever-share {
+
+.ph-links {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 4px;
-  margin-top: -4px;
-  padding: 6px 13px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.34);
-  box-shadow: 0 0 16px var(--ph-end-glow);
-  animation: ph-done-fever-in 320ms ease-out 1120ms both;
-}html.phone .done-card .ph-done-fever-line { font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.25; letter-spacing: 0.01em; color: var(--ph-end-ink); text-align: center; }html.phone .done-card .ph-done-fever-amt { font-size: 13px; font-weight: 900; color: var(--ph-end-accent); }html.phone .done-card .ph-done-jackpot-line .ph-done-fever-amt { color: var(--ph-gold); }
-html.phone .done-card .actions .ph-done-dare {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 1px;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 700;
-  line-height: 1.25;
-  color: var(--ph-end-muted);
-  text-align: center;
-}html.phone .done-card .ph-done-dare-cap { padding: 3px 6px 2.5px; border-radius: 999px; background: var(--ph-end-accent); color: var(--ph-end-button-ink); font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; }html.phone .done-card .ph-done-dare-text { color: var(--ph-end-ink); font-weight: 800; }html.phone .done-card .ph-done-burst { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-html.phone .done-card .ph-done-burst span {
-  position: absolute;
-  left: 50%;
-  top: 38%;
-  width: var(--ph-ps);
-  height: var(--ph-ps);
-  border-radius: 2px;
-  background: var(--ph-end-accent);
-  opacity: 0;
-  animation: ph-done-particle var(--ph-pdur) cubic-bezier(0.16, 0.7, 0.3, 1) var(--ph-pd) both;
-}html.phone .done-card .ph-done-burst span:nth-child(3n + 2) { background: var(--ph-end-accent-2); }html.phone .done-card .ph-done-burst span:nth-child(4n + 3) { background: var(--ph-end-spark); border-radius: 50%; }html.phone .done-card .ph-done-flash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--ph-end-accent); opacity: 0; animation: ph-done-flash 460ms ease-out both; }html.phone .done-card.ph-done-shake { animation: ph-done-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
-@keyframes ph-done-badge-pop {0% { opacity: 0; transform: scale(0.62); }65% { opacity: 1; transform: scale(1.07); }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+  justify-content: space-evenly;
+  margin-top: 4px;
 }
-@keyframes ph-done-record-pop {0% { opacity: 0; transform: scale(0.6) rotate(-3deg); }60% { opacity: 1; transform: scale(1.12) rotate(1deg); }100% { opacity: 1; transform: scale(1) rotate(0deg); }
+
+.ph-review .ph-links button {
+  height: 50px;
+  padding: 0 10px;
+  font-size: 19px;
 }
-@keyframes ph-done-particle {0% { opacity: 0; transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(0.35); }10% { opacity: 1; }70% { opacity: 1; }100% { opacity: 0; transform: translate3d(
-        calc(-50% + var(--ph-px)),
-        calc(-50% + var(--ph-py) + 12vh),
-        0
-      )
-      rotate(var(--ph-pr))
-      scale(1); }
+
+.ph-review .ph-links .ph-sing {
+  --on: var(--show-color);
 }
-@keyframes ph-done-fever-in {0% { opacity: 0; transform: translateY(4px); }100% { opacity: 1; transform: translateY(0); }
+
+@media (max-height: 760px) {
+  .ph-review.ph-end .ph-play { height: 66px; }
+  .ph-play .ph-round { width: 44px; height: 44px; }
+  .ph-readout { padding-block: 8px 10px; }
+  .ph-readout dl { margin-top: 10px; }
+  .ph-foot { padding-block: 10px 4px; }
+  .ph-foot p { margin-bottom: 8px; }
+  .ph-end .ph-foot .ph-again { height: 60px; }
+  .ph-review .ph-links button { height: 44px; }
 }
-@keyframes ph-done-flash {0% { opacity: 0.36; }100% { opacity: 0; }
+
+@keyframes ph-disc-in {
+  from { scale: 0.8; rotate: -180deg; translate: -68px 0; }
 }
-@keyframes ph-done-shake {0% { transform: translate3d(0, 0, 0) scale(1.02); }18% { transform: translate3d(-6px, 3px, 0) scale(1.02); }36% { transform: translate3d(5px, -3px, 0) scale(1.02); }54% { transform: translate3d(-4px, 2px, 0) scale(1.02); }72% { transform: translate3d(3px, -1px, 0) scale(1.02); }100% { transform: translate3d(0, 0, 0) scale(1); }
+
+@keyframes ph-spin {
+  to { rotate: 360deg; }
 }
-@keyframes ph-done-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.72);
-  }
-  60% {
-    opacity: 1;
-    transform: scale(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
+
+@keyframes ph-name-in {
+  from { scale: 0.7; opacity: 0; }
 }
-@keyframes ph-done-xp-land {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
+
+@keyframes ph-kick {
+  18% { transform: scale(1.07); }
 }
+
+@keyframes ph-flash {
+  from { opacity: 0.8; }
+  to { opacity: 0; }
+}
+
+@keyframes ph-fill {
+  from { transform: scaleX(var(--from)); }
+}
+
+/* Fill the old level, then start on the new one. */
+@keyframes ph-fill-up {
+  0% { transform: scaleX(var(--from)); }
+  50% { transform: scaleX(1); }
+  50.01% { transform: scaleX(0); }
+  100% { transform: scaleX(var(--to)); }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html.phone .done-card .leaf,
-  html.phone .done-card .ph-done-levelup,
-  html.phone .done-card .ph-done-xp-value.ph-done-xp-landed,
-  html.phone .done-card .ph-done-hero-badge,
-  html.phone .done-card .ph-done-level-reached,
-  html.phone .done-card .ph-done-record-new,
-  html.phone .done-card .ph-done-fever-share,
-  html.phone .done-card .ph-done-burst,
-  html.phone .done-card .ph-done-flash,
-  html.phone .done-card.ph-done-shake {
-    animation: none;
+  .ph-end *,
+  .ph-end *::after {
+    animation: none !important;
   }
 
-  html.phone .review-head {
-    transition: none;
-  }
-
-  html.phone .ph-xp-float {
-    bottom: calc(var(--ph-dock-h) + 34px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    animation: ph-fade-out-static 1000ms linear forwards;
+  .ph-dropped .ph-venue::after {
+    content: none;
   }
 }
