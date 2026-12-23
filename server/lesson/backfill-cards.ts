@@ -1,6 +1,6 @@
 import { getDb } from '../db';
 import type { AnalyzedToken } from '../nlp/tokenize';
-import { lineKana, lineRomaji } from '../nlp/tokenize';
+import { lineKana, lineRomaji, tokenizeLine } from '../nlp/tokenize';
 import { CLOZE_BLANK, lineFurigana } from './build';
 import { alignFurigana } from '../nlp/furigana';
 import { toRomaji } from '../nlp/kana';
@@ -252,3 +252,281 @@ export function cardsMissingReadings(): number {
 }
 
 export { CLOZE_BLANK };
+
+
+const ITERATION_MARK_SQL = (() => {
+  const marks = ['々', 'ゝ', 'ゞ', 'ヽ', 'ヾ'];
+  return marks.map((m) => `text LIKE '%${m}%'`).join(' OR ');
+})();
+
+/**
+ * Re-derives the stored tokens for every line containing an iteration mark
+ * (々, ゝ, ゞ, ヽ, ヾ) and refreshes the cards built from those lines.
+ *
+ * Kuromoji splits 日々 before Latin text (日 + 々), so the stored token was a
+ * bare 々 filler and every card built from that line carried bare kanji and a
+ * literal 々 in its romaji. The tokenizer now folds the mark into its word; this
+ * brings existing lines and card faces up to that derivation without touching
+ * card ids, schedules, reviews, or unrelated back fields. Safe to run twice:
+ * unchanged rows are left alone and a second pass reports 0 / 0.
+ */
+export async function repairIterationMarks(): Promise<{ lines: number; cards: number }> {
+  const db = getDb();
+  const rows = db
+    .query<{ id: number; text: string; tokens: string }, []>(
+      `SELECT id, text, tokens FROM lines WHERE ${ITERATION_MARK_SQL}`,
+    )
+    .all();
+
+  // Tokenising is async; finish it before opening the write transaction.
+  const prepared = [] as {
+    id: number;
+    text: string;
+    oldTokensJson: string;
+    oldTokens: AnalyzedToken[];
+    tokens: AnalyzedToken[];
+    tokensJson: string;
+  }[];
+  for (const row of rows) {
+    const tokens = await tokenizeLine(row.text);
+    let oldTokens: AnalyzedToken[] = [];
+    try {
+      const parsed = JSON.parse(row.tokens);
+      if (Array.isArray(parsed)) oldTokens = parsed as AnalyzedToken[];
+    } catch {
+      /* a corrupt stored blob is simply replaced */
+    }
+    prepared.push({
+      id: row.id,
+      text: row.text,
+      oldTokensJson: row.tokens,
+      oldTokens,
+      tokens,
+      tokensJson: JSON.stringify(tokens),
+    });
+  }
+
+  const updateLine = db.prepare('UPDATE lines SET tokens = ? WHERE id = ?');
+  const updateCard = db.prepare('UPDATE cards SET front = ?, back = ? WHERE id = ?');
+  const cardRows = db.prepare<
+    { id: number; kind: string; front: string; back: string },
+    [number]
+  >('SELECT id, kind, front, back FROM cards WHERE line_id = ?');
+  let lines = 0;
+  let cards = 0;
+
+  db.transaction(() => {
+    for (const line of prepared) {
+      if (line.tokensJson !== line.oldTokensJson) {
+        updateLine.run(line.tokensJson, line.id);
+        lines++;
+      }
+
+      for (const row of cardRows.all(line.id)) {
+        const front = JSON.parse(row.front) as CardFront;
+        const back = JSON.parse(row.back) as CardBack;
+
+        if (row.kind === 'grammar') {
+          front.furigana = lineFurigana(line.tokens);
+          front.romaji = lineRomaji(line.tokens);
+        } else if (row.kind === 'cloze') {
+          const span = blankSpanInLine(line.text, front.jp);
+          const oldBlank = typeof front.blankIdx === 'number' ? front.blankIdx : 0;
+          const newBlank = mapBlankIndex(oldBlank, line.oldTokens, line.tokens);
+          if (typeof front.blankIdx === 'number') front.blankIdx = newBlank;
+          front.furigana = span
+            ? furiganaWithBlankSpan(line.tokens, span.start, span.end)
+            : lineFurigana(line.tokens, newBlank);
+          front.romaji = span
+            ? clozeRomajiForSpan(line.tokens, span.start, span.end)
+            : clozeRomaji(line.tokens, newBlank);
+          const target = line.tokens[newBlank];
+          if (target) {
+            if ('furigana' in back) back.furigana = target.furigana;
+            if ('romaji' in back) back.romaji = target.romaji;
+            if ('reading' in back) back.reading = target.reading;
+          }
+        } else if (row.kind === 'listening') {
+          if ('furigana' in back) back.furigana = lineFurigana(line.tokens);
+          if ('reading' in back) back.reading = lineKana(line.tokens);
+          if ('romaji' in back) back.romaji = lineRomaji(line.tokens);
+        } else {
+          continue;
+        }
+
+        const frontJson = JSON.stringify(front);
+        const backJson = JSON.stringify(back);
+        if (frontJson !== row.front || backJson !== row.back) {
+          updateCard.run(frontJson, backJson, row.id);
+          cards++;
+        }
+      }
+    }
+  })();
+
+  return { lines, cards };
+}
+
+/** Alias matching the other one-off card repairs in this module. */
+export const backfillIterationMarks = repairIterationMarks;
+
+/** Locates the cloze placeholder's character span in the original line. */
+function blankSpanInLine(lineText: string, jp: string | undefined): { start: number; end: number } | null {
+  if (!jp) return null;
+  const at = jp.indexOf(CLOZE_BLANK);
+  if (at < 0) return null;
+  const prefix = jp.slice(0, at);
+  const suffix = jp.slice(at + CLOZE_BLANK.length);
+  if (!lineText.startsWith(prefix) || !lineText.endsWith(suffix)) return null;
+  const start = prefix.length;
+  const end = lineText.length - suffix.length;
+  if (end < start) return null;
+  return { start, end };
+}
+
+/** Maps a cloze token index from the old token list to the merged one. */
+function mapBlankIndex(oldIndex: number, oldTokens: AnalyzedToken[], newTokens: AnalyzedToken[]): number {
+  if (newTokens.length === 0) return oldIndex;
+  if (oldTokens.length > 0 && oldIndex >= 0 && oldIndex < oldTokens.length) {
+    let start = 0;
+    for (let i = 0; i < oldIndex; i++) start += oldTokens[i].surface.length;
+    let pos = 0;
+    for (let i = 0; i < newTokens.length; i++) {
+      const len = newTokens[i].surface.length;
+      if (start >= pos && start < pos + len) return i;
+      pos += len;
+    }
+  }
+  return Math.min(Math.max(oldIndex, 0), newTokens.length - 1);
+}
+
+function clozeRomaji(tokens: AnalyzedToken[], blankIdx: number): string {
+  return tokens
+    .map((t, i) => {
+      if (i === blankIdx) return '___';
+      return t.filler ? t.surface : t.romaji;
+    })
+    .join(' ')
+    .replace(/\s{2,}/g, ' ')
+    .trim();
+}
+
+/** Ruby over the line with the exact blank span cut out, splitting ruby as needed. */
+function furiganaWithBlankSpan(tokens: AnalyzedToken[], start: number, end: number): { text: string; ruby: string }[] {
+  const base = lineFurigana(tokens);
+  return applyBlankSpan(base, start, end);
+}
+
+function applyBlankSpan(
+  segments: { text: string; ruby: string }[],
+  start: number,
+  end: number,
+): { text: string; ruby: string }[] {
+  const pieces: { seg: { text: string; ruby: string }; s: number; e: number }[] = [];
+
+  const visit = (seg: { text: string; ruby: string }, s: number) => {
+    const e = s + seg.text.length;
+    const splitsBoundary = (s < start && start < e) || (s < end && end < e);
+    if (splitsBoundary && seg.ruby) {
+      const aligned = alignFurigana(seg.text, seg.ruby);
+      if (aligned.length > 1 && aligned.map((a) => a.text).join('') === seg.text) {
+        let p = s;
+        for (const a of aligned) {
+          visit(a, p);
+          p += a.text.length;
+        }
+        return;
+      }
+    }
+    pieces.push({ seg, s, e });
+  };
+  let offset = 0;
+  for (const seg of segments) {
+    visit(seg, offset);
+    offset += seg.text.length;
+  }
+
+  const out: { text: string; ruby: string }[] = [];
+  let inserted = false;
+  const push = (seg: { text: string; ruby: string }) => {
+    if (!seg.text) return;
+    const last = out[out.length - 1];
+    if (last && !last.ruby && !seg.ruby) last.text += seg.text;
+    else out.push({ ...seg });
+  };
+  for (const piece of pieces) {
+    if (piece.e <= start) {
+      push(piece.seg);
+    } else if (piece.s >= end) {
+      if (!inserted) {
+        push({ text: CLOZE_BLANK, ruby: '' });
+        inserted = true;
+      }
+      push(piece.seg);
+    } else {
+      if (piece.s < start) {
+        push({ text: piece.seg.text.slice(0, start - piece.s), ruby: piece.seg.ruby });
+      }
+      if (!inserted) {
+        push({ text: CLOZE_BLANK, ruby: '' });
+        inserted = true;
+      }
+      if (piece.e > end) {
+        push({ text: piece.seg.text.slice(end - piece.s), ruby: piece.seg.ruby });
+      }
+    }
+  }
+  if (!inserted) push({ text: CLOZE_BLANK, ruby: '' });
+  return out;
+}
+
+/** Romaji for the line with the exact blank span replaced by ___. */
+function clozeRomajiForSpan(tokens: AnalyzedToken[], start: number, end: number): string {
+  const parts: string[] = [];
+  let pos = 0;
+  for (const t of tokens) {
+    const s = pos;
+    const e = pos + t.surface.length;
+    pos = e;
+    if (e <= start || s >= end) {
+      parts.push(t.filler ? t.surface : t.romaji);
+    } else if (s >= start && e <= end) {
+      parts.push('___');
+    } else {
+      const localStart = Math.max(start, s) - s;
+      const localEnd = Math.min(end, e) - s;
+      parts.push(tokenRomajiWithBlank(t, localStart, localEnd));
+    }
+  }
+  return parts.join(' ').replace(/\s{2,}/g, ' ').trim();
+}
+
+function tokenRomajiWithBlank(t: AnalyzedToken, start: number, end: number): string {
+  const aligned = alignFurigana(t.surface, t.reading);
+  let pos = 0;
+  let out = '';
+  let inserted = false;
+  for (const seg of aligned) {
+    const s = pos;
+    const e = pos + seg.text.length;
+    pos = e;
+    if (e <= start) {
+      out += toRomaji(seg.ruby || seg.text);
+    } else if (s >= end) {
+      if (!inserted) {
+        out += '___';
+        inserted = true;
+      }
+      out += toRomaji(seg.ruby || seg.text);
+    } else {
+      if (s < start) out += toRomaji(seg.text.slice(0, start - s));
+      if (!inserted) {
+        out += '___';
+        inserted = true;
+      }
+      if (e > end) out += toRomaji(seg.text.slice(end - s));
+    }
+  }
+  if (!inserted) out += '___';
+  return out;
+}
