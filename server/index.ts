@@ -10,6 +10,7 @@ import {
   backfillListeningPrompts,
   backfillWordSurfaces,
   realignWordReadings,
+  repairIterationMarks,
 } from './lesson/backfill-cards';
 import { pruneMismatchedGrammarCards } from './lesson/regrade-grammar';
 import { rescopeGrammarCards } from './lesson/rescope-grammar';
@@ -23,6 +24,21 @@ const PORT = Number(process.env.PORT ?? 5272);
 
 ensureDirs();
 getDb(); // run migrations at boot so the first request is fast
+
+// Lines stored before 々 was folded into its kanji have a bare-mark token and
+// cards that inherit it. Re-derive those lines and rebuild the affected card
+// faces before serving, so the first request already sees readable ruby.
+try {
+  const repaired = await repairIterationMarks();
+  if (repaired.lines > 0 || repaired.cards > 0) {
+    console.log(
+      `  repaired ${repaired.lines} iteration-mark line${repaired.lines === 1 ? '' : 's'}` +
+        ` and ${repaired.cards} card${repaired.cards === 1 ? '' : 's'}`,
+    );
+  }
+} catch (err) {
+  console.error('[cards] iteration-mark repair failed:', err);
+}
 
 // Songs imported before title annotations existed get them now. Runs in the
 // background: the server is useful before it finishes.
