@@ -191,7 +191,7 @@ export function Today({
       <div className="page-head">
         <div>
           <h1>{greeting()}</h1>
-          <p className="sub">{blurb(s, focus, nextSection?.lines ?? 0)}</p>
+          <p className="sub">{blurb(s, due, focus, nextSection?.lines ?? 0)}</p>
         </div>
         <button className="cmdk-hint" onClick={onSearch}>
           <span className="mono faint">⌘K</span>
@@ -636,14 +636,15 @@ function headline(due: number, hasSection: boolean): string {
 
 function blurb(
   s: Stats | null,
+  due: number,
   focus: LibrarySong | undefined,
   linesLeft: number,
 ): string {
   if (!s) return "Working out what you should do next…";
   const parts: string[] = [];
   parts.push(
-    s.dueNow > 0
-      ? `${s.dueNow} card${s.dueNow === 1 ? "" : "s"} ${s.dueNow === 1 ? "is" : "are"} pretending they’ve never met you.`
+    due > 0
+      ? `${due} card${due === 1 ? "" : "s"} ${due === 1 ? "is" : "are"} pretending they’ve never met you.`
       : "Nothing is due, which means the schedule is working.",
   );
   if (focus && linesLeft > 0) {

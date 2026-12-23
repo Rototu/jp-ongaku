@@ -207,7 +207,8 @@ export function Review({
   }, [
     options.songId,
     options.leeches,
-    options.spelling,
+    // The URL has no word for off, so false comes back as undefined.
+    !!options.spelling,
     options.limit,
     JSON.stringify(options.kinds ?? []),
     endMoments,
