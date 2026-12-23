@@ -1,111 +1,136 @@
-/* The show above the card on the phone. Its height depends only on the kind of
-   card, never on the answer or the keyboard, so nothing below it can move. */
-html.phone .ph-stage {
+/* The show above the card. Its height depends only on the kind of card, never
+   on the answer, so nothing below it can move. */
+.ph-stage {
   position: relative;
-  z-index: 9;
-  flex-shrink: 0;
-  height: 200px;
-  color: #fff9dd;
+  z-index: 2;
+  flex: none;
 }
 
-html.phone .ph-stage-compact {
-  height: 84px;
-}
-
-html.phone .ph-stage-set {
-  position: absolute;
-  inset: 0;
+.ph-stage-set {
+  position: relative;
+  height: 241px;
   overflow: hidden;
   isolation: isolate;
-  border-bottom: 3px solid var(--ink);
+  background: var(--show-sky);
 }
 
-html.phone .ph-stage-set > svg,
-html.phone .ph-banner-set > svg {
+.ph-stage-low .ph-stage-set {
+  height: 182px;
+}
+
+.ph-stage-set > svg,
+.ph-banner-set > svg {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-html.phone .ph-stage-sloth {
+.ph-stage-sloth,
+.ph-stage-desk {
+  transform-origin: 100% 0;
+}
+
+.ph-stage-sloth {
   position: absolute;
   right: -23px;
   top: 0;
   width: 320px;
-  height: 200px;
+  height: 241px;
 }
 
-html.phone .ph-stage-compact .ph-stage-sloth {
-  right: 6px;
-  width: 200px;
-  height: 84px;
-}
-
-html.phone .ph-stage-desk {
+.ph-stage-desk {
   position: absolute;
-  right: 0;
-  top: 124px;
-  width: 274px;
+  right: -16px;
+  top: 154px;
+  width: 298px;
   line-height: 0;
 }
 
-html.phone .ph-stage-crowd {
+.ph-stage-crowd {
   position: absolute;
   left: 0;
   bottom: 0;
   width: 100%;
-  height: 96px;
+  height: 118px;
 }
 
-html.phone .ph-stage-banner-on .ph-stage-sloth,
-html.phone .ph-stage-banner-on .ph-stage-desk {
+/* The same show in less height: the act shrinks instead of losing its decks. */
+.ph-stage-low .ph-stage-sloth,
+.ph-stage-low .ph-stage-desk {
+  scale: 0.8;
+}
+
+.ph-stage-low .ph-stage-desk {
+  top: 123px;
+}
+
+.ph-stage-low .ph-stage-crowd {
+  height: 74px;
+}
+
+.ph-stage-banner-on .ph-stage-sloth,
+.ph-stage-banner-on .ph-stage-desk {
   visibility: hidden;
-}
-
-/* The answer often runs past the shorter card, and the fade says so. */
-html.phone .flashcard > .ph-answer {
-  padding-bottom: 18px;
-  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
-}
-
-/* With the keyboard up, the question gets the room the dock keeps for grades. */
-@media (max-height: 700px) {
-  html.phone .ph-dock:has(.typed-row) {
-    height: auto;
-  }
 }
 
 /* ── Combo ─────────────────────────────────────────────────────────────── */
 
-html.phone .ph-stage-combo {
+.ph-stage-combo {
   position: absolute;
-  left: 18px;
-  top: 10px;
+  left: 21px;
+  top: 22px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  transform: rotate(-4deg);
+  transform: rotate(-5deg);
 }
 
-html.phone .ph-stage-count {
-  font-family: var(--disp);
-  font-size: 96px;
-  font-weight: 800;
-  line-height: 0.98;
-  letter-spacing: -0.06em;
-  font-variant-numeric: tabular-nums;
+.ph-stage-low .ph-stage-combo {
+  top: 12px;
+  transform-origin: 0 0;
+  scale: 0.84;
+}
+
+.ph-slab {
+  padding: 5px 13px 6px;
+  background: var(--show-color);
+  color: var(--show-ink);
+  box-shadow: 3px 4px 0 var(--show-ink);
+  font: 400 26px/1.08 var(--heavy);
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skew(-10deg);
+}
+
+.ph-stage-count {
+  padding-right: 8px;
+  color: var(--show-paper);
+  font: 400 112px/0.98 var(--heavy);
+  letter-spacing: -0.075em;
   text-shadow:
-    -2px -2px 0 var(--ink),
-    2px -2px 0 var(--ink),
-    -2px 3px 0 var(--ink),
-    4px 6px 0 var(--ink),
-    6px 9px 0 var(--ph-stage-shadow);
+    4px 7px var(--show-ink),
+    -2px 6px var(--show-ink),
+    -2px -3px var(--show-ink),
+    3px -3px var(--show-ink),
+    5px 10px var(--show-shadow);
+  transform: skew(-10deg);
   transform-origin: 20% 80%;
-  animation: ph-count-pop 380ms cubic-bezier(0.2, 0.95, 0.24, 1.5) both;
+  animation: ph-count-pop 440ms cubic-bezier(0.2, 0.95, 0.24, 1.5) both;
 }
 
-html.phone .ph-stage-said {
+.ph-stage-count[data-long="true"] {
+  font-size: 100px;
+}
+
+.ph-stage-count em {
+  margin-right: 5px;
+  color: var(--show-color);
+  font: 900 0.63em/1 var(--plain);
+}
+
+.ph-stage-said {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -113,168 +138,180 @@ html.phone .ph-stage-said {
   clip-path: inset(50%);
 }
 
-html.phone .ph-stage-count em {
-  font-size: 0.6em;
-  font-style: normal;
-  color: var(--ph-stage-color);
-}
-
-html.phone .ph-stage-count-lost {
-  color: var(--coral);
+.ph-stage-count-lost {
+  color: #ff6b5a;
   animation: ph-count-fall 620ms ease-in forwards;
 }
 
-html.phone .ph-stage-tag {
-  margin-top: 4px;
-  padding: 3px 9px 4px;
-  background: var(--ph-stage-color);
-  color: var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
-  font-family: var(--disp);
-  font-size: 17px;
-  font-weight: 800;
-  line-height: 1.1;
+/* ── Meter ─────────────────────────────────────────────────────────────── */
+
+.ph-meter {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 56px;
+  padding: 0 23px;
+  color: var(--show-color);
+  font-size: 19px;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-html.phone .ph-stage-tag b {
-  margin-left: 4px;
-  padding: 1px 6px 2px;
-  border-radius: 5px;
-  background: var(--ink);
-  color: var(--ph-stage-color);
-  font-size: 14px;
+.ph-stage-low .ph-meter {
+  height: 42px;
 }
 
-/* Pinned, so the lamps stay put while the number above them comes and goes. */
-html.phone .ph-stage-steps {
-  position: absolute;
-  left: 2px;
-  top: 150px;
+.ph-lamps {
+  flex: 1;
   display: flex;
-  gap: 5px;
+  gap: 6px;
+  margin-right: 9px;
   transform: skewX(-13deg);
 }
 
-html.phone .ph-stage-steps i {
-  width: 26px;
-  height: 11px;
-  border: 2px solid var(--ink);
+.ph-lamps i {
+  flex: 1;
+  height: 12px;
   border-radius: 3px;
-  background: #0b2318;
+  background: #244634;
 }
 
-html.phone .ph-stage-steps i.on {
-  background: var(--ph-stage-color);
-}
-
-html.phone .ph-stage-compact .ph-stage-combo {
-  top: 6px;
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-}
-
-html.phone .ph-stage-compact .ph-stage-count {
-  font-size: 54px;
-}
-
-html.phone .ph-stage-compact .ph-stage-steps {
-  top: 58px;
-}
-
-html.phone .ph-stage-compact .ph-stage-steps i {
-  width: 20px;
-  height: 9px;
+.ph-lamps i.on {
+  background: var(--show-color);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--show-color) 28%, transparent);
 }
 
 /* ── Milestone banner ──────────────────────────────────────────────────── */
 
-html.phone .ph-banner {
+.ph-banner {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 290px;
+  inset: 0 0 auto;
+  height: 316px;
   overflow: hidden;
   pointer-events: none;
   animation: ph-banner-out 220ms 1450ms ease-in forwards;
 }
 
-html.phone .ph-banner-set {
+.ph-banner-set {
   position: absolute;
-  inset: 0 0 60px;
+  inset: 0 0 auto;
+  height: 252px;
   overflow: hidden;
   animation: ph-banner-in 160ms ease-out both;
 }
 
-html.phone .ph-banner-sloth {
+.ph-banner-sloth {
   position: absolute;
-  left: 50%;
-  top: 0;
-  width: 400px;
-  height: 230px;
-  margin-left: -120px;
-  animation: ph-banner-jump 420ms 60ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  right: -87px;
+  top: -8px;
+  width: 480px;
+  height: 262px;
+  animation: ph-banner-jump 420ms 100ms cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
 }
 
-html.phone .ph-banner-band {
+.ph-banner-band {
   position: absolute;
   left: -30px;
   right: -30px;
-  top: 170px;
-  height: 92px;
+  top: 182px;
+  height: 116px;
   display: flex;
   align-items: center;
-  gap: 16px;
-  padding-left: 52px;
-  transform: rotate(-4deg);
-  border-block: 4px solid #fff;
+  gap: 18px;
+  padding-left: 54px;
+  transform: rotate(-5deg);
+  border-block: 5px solid #fff;
   background:
     repeating-linear-gradient(-55deg, #ffffff1c 0 18px, transparent 18px 36px),
-    var(--ink);
-  box-shadow: 0 10px 24px #0007;
-  animation: ph-banner-sweep 300ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
+    var(--show-dark);
+  box-shadow: 0 12px 30px #0007;
+  animation: ph-banner-sweep 320ms cubic-bezier(0.2, 0.9, 0.3, 1) both;
 }
 
-html.phone .ph-banner-jp {
-  font-family: var(--jp);
-  font-size: 54px;
+.ph-banner-jp {
+  color: var(--show-color);
+  font-size: min(66px, 13.6vw);
   font-weight: 900;
   line-height: 1.1;
   white-space: nowrap;
-  color: var(--ph-stage-color);
+  -webkit-text-stroke: 11px var(--show-ink);
+  paint-order: stroke fill;
 }
 
-html.phone .ph-banner[data-stage="3"] .ph-banner-jp {
-  font-size: 44px;
+.ph-banner[data-stage="3"] .ph-banner-jp {
+  font-size: min(50px, 10.3vw);
 }
 
-html.phone .ph-banner-jp rt {
-  font-size: 15px;
-  font-weight: 700;
+.ph-banner-jp rt {
   color: #fff;
+  font-size: 18px;
+  -webkit-text-stroke-width: 6px;
 }
 
-html.phone .ph-banner-en {
-  font-family: var(--disp);
-  font-size: 27px;
-  font-weight: 800;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
+.ph-banner-en {
+  color: #fff;
+  font: 400 27px/1.05 var(--heavy);
+  letter-spacing: -0.04em;
+  text-transform: uppercase;
   white-space: nowrap;
-  color: #fff;
 }
 
-html.phone .ph-banner-en small {
+.ph-banner-en small {
   display: block;
-  font-size: 19px;
-  color: var(--ph-stage-color);
+  margin-top: 5px;
+  font: 700 19px/1.2 var(--plain);
+  letter-spacing: -0.01em;
+  text-transform: none;
+}
+
+/* A phone too short for the whole set, or one with its keyboard up. */
+@media (max-height: 800px) {
+  .ph-stage-set {
+    height: 182px;
+  }
+
+  .ph-stage-sloth,
+  .ph-stage-desk {
+    scale: 0.8;
+  }
+
+  .ph-stage-desk {
+    top: 123px;
+  }
+
+  .ph-stage-crowd {
+    height: 74px;
+  }
+
+  .ph-stage-combo {
+    top: 12px;
+    transform-origin: 0 0;
+    scale: 0.84;
+  }
+
+  .ph-meter {
+    height: 42px;
+  }
+}
+
+@media (max-height: 560px) {
+  .ph-stage .ph-stage-set {
+    height: 96px;
+  }
+
+  .ph-stage .ph-stage-combo {
+    top: 6px;
+    scale: 0.5;
+  }
+
+  .ph-stage .ph-meter {
+    height: 30px;
+  }
 }
 
 @keyframes ph-count-pop {
-  0% { scale: 0.8; }
-  60% { scale: 1.08; }
+  0% { scale: 0.82; }
+  60% { scale: 1.06; }
   100% { scale: 1; }
 }
 
@@ -289,11 +326,11 @@ html.phone .ph-banner-en small {
 }
 
 @keyframes ph-banner-jump {
-  from { translate: 0 190px; }
+  from { translate: 0 210px; }
 }
 
 @keyframes ph-banner-sweep {
-  from { transform: translateX(-110%) rotate(-4deg); }
+  from { transform: translateX(-110%) rotate(-5deg); }
 }
 
 @keyframes ph-banner-out {
@@ -301,10 +338,10 @@ html.phone .ph-banner-en small {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.phone .ph-stage-count,
-  html.phone .ph-banner-set,
-  html.phone .ph-banner-sloth,
-  html.phone .ph-banner-band {
+  .ph-stage-count,
+  .ph-banner-set,
+  .ph-banner-sloth,
+  .ph-banner-band {
     animation: none;
   }
 }

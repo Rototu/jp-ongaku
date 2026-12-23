@@ -1,1458 +1,720 @@
-/* Review layout on the phone, scoped under html.phone; the choice-mark rules at the end apply everywhere. */
+/* The card screen on the phone: a dark room with one sheet of paper in it.
+   Everything has a fixed height except the card, and nothing depends on the
+   answer, so answering never moves the layout. */
 
-html.phone .review-page {
+.ph-review {
+  --show-room: #04150c;
+  --show-tile: #152f22;
+  --show-lime: #c8f24a;
+  --show-coral: #ff8d80;
+  --show-soft: #9dbfa8;
+  --show-paper: #f3f4ec;
+  --show-ink: #0b1710;
+  --heavy: "Archivo Black", "Arial Black", sans-serif;
+  --plain: "Helvetica Neue", Roboto, Arial, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 35;
   display: flex;
   flex-direction: column;
   height: 100dvh;
-  min-height: 0;
   margin: 0;
   overflow: hidden;
-  background: var(--paper);
   overscroll-behavior: contain;
+  background: var(--show-room);
+  color: var(--show-paper);
+  font: 500 21px/1.15 var(--plain);
+  letter-spacing: -0.018em;
+  font-variant-numeric: tabular-nums;
 }
 
-/* Header: round quit on the left, count and song · kind stacked, progress under. */
-html.phone .review-head {
-  position: sticky;
-  top: 0;
-  z-index: 10;
-  flex-shrink: 0;
-  padding: 11px 12px 15px;
-  gap: 10px;
-}
-
-html.phone .review-head .ph-quit {
-  flex-shrink: 0;
-  width: 40px;
-  height: 40px;
-  min-height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--forest-2);
-  color: var(--on-forest);
-  box-shadow: none;
-  font-family: var(--body);
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1;
-  display: flex;
+.ph-loading {
   align-items: center;
   justify-content: center;
+  color: var(--show-soft);
 }
 
-html.phone .review-head .ph-quit:hover:not(:disabled) {
-  background: var(--forest-3);
-  border-color: transparent;
+.ph-review [lang="ja"],
+.ph-review ruby {
+  font-family: "Noto Sans JP", "Hiragino Sans", sans-serif;
 }
 
-html.phone .review-head .body {
-  gap: 2px;
-  padding-bottom: 0;
-  min-width: 0;
-}
-
-html.phone .review-head .ph-count {
-  font-family: var(--disp);
-  font-size: 18px;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--on-forest);
-}
-
-html.phone .review-head .ph-meta {
-  font-family: var(--body);
-  font-size: 13px;
+.ph-review rt {
+  color: inherit;
   font-weight: 600;
-  line-height: 1.3;
-  color: var(--sage);
+  letter-spacing: 0;
+}
+
+.ph-review button,
+.ph-review button:hover:not(:disabled) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.46em;
   min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  background: var(--fill, none);
+  color: var(--on, inherit);
+  font: inherit;
+  font-weight: 700;
+  letter-spacing: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.ph-review button:active:not(:disabled) {
+  filter: brightness(0.85);
+  scale: 0.975;
+}
+
+.ph-review button:focus-visible,
+.ph-review input:focus-visible {
+  outline: 4px solid #48a6ff;
+  outline-offset: 0;
+}
+
+/* Grades wait a moment, so a tap meant for the answer cannot land on them. They must not look disabled. */
+.ph-review button.ph-unarmed:disabled {
+  opacity: 1;
+}
+
+.ph-review button.ph-busy {
+  opacity: 0.6;
+}
+
+.ph-icon {
+  flex: none;
+  width: 1.17em;
+  height: 1.17em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* ── Top line ──────────────────────────────────────────────────────────── */
+
+.ph-topline {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(66px + env(safe-area-inset-top));
+  padding: env(safe-area-inset-top) 14px 0;
+  background: #061b11;
+}
+
+.ph-topline b {
+  max-width: 34%;
   overflow: hidden;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.5;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
-html.phone .review-head .progress-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 4px;
-  gap: 0;
-  border-radius: 0;
+.ph-topline rt {
+  font-size: 10px;
 }
 
-html.phone .review-head .progress-bar .done,
-html.phone .review-head .progress-bar .now {
-  border-radius: 0;
-}
-
-/* Body: the question card fills the space between the header and the fixed-height
-   dock. The card itself stays put; only its answer area scrolls. */
-html.phone .review-body {
+.ph-progress {
   flex: 1;
-  min-height: 0;
-  padding: 10px 12px 0;
-  gap: 10px;
+  height: 8px;
   overflow: hidden;
+  border-radius: 8px;
+  background: #274335;
 }
 
-html.phone .review-body > .card {
-  flex-shrink: 0;
+.ph-progress i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--show-lime);
+  transition: width 0.3s ease-out;
 }
 
-html.phone .flashcard {
+.ph-position {
+  color: var(--show-soft);
+  font: 700 16px/1 var(--mono);
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+
+.ph-review .ph-round {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  --fill: var(--show-tile);
+}
+
+.ph-review .ph-topline .ph-round {
+  --on: var(--show-soft);
+}
+
+/* ── Card ──────────────────────────────────────────────────────────────── */
+
+.ph-card {
   flex: 1 1 0;
   min-height: 0;
+  display: flex;
+  flex-direction: column;
+  margin: 0 18px;
   overflow: hidden;
-  padding: 14px 14px;
-  border-radius: 18px;
-  gap: 10px;
+  border-radius: 24px;
+  background: var(--show-paper);
+  color: var(--show-ink);
+  box-shadow: 0 5px 0 color-mix(in srgb, var(--show-color) 55%, var(--show-room));
 }
 
-/* The question stays put at the top of the card; only the answer area below
-   it grows and scrolls once the answer is revealed. */
-html.phone .flashcard > .ph-question {
-  flex-shrink: 0;
+.ph-ask {
+  position: relative;
+  flex: none;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding: 6px 0 2px;
-}
-
-html.phone .flashcard > .ph-question .prompt {
-  margin-top: 0;
-}
-
-html.phone .flashcard > .ph-question .big-meaning {
-  font-family: var(--disp);
-  font-size: clamp(30px, 8vw, 38px);
-  font-weight: 800;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin: 4px 0;
-}
-
-html.phone .flashcard > .ph-answer {
-  flex: 1 1 0;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  padding-bottom: 4px;
-}
-
-html.phone .flashcard > .ph-answer > * {
-  flex-shrink: 0;
-}
-
-html.phone .flashcard .ph-listen-idle {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 13.5px;
+  gap: 8px;
+  min-height: 54px;
+  padding: 10px 52px 0;
+  color: #365042;
+  font-size: 18px;
+  font-weight: 700;
   text-align: center;
 }
 
-html.phone .flashcard .ph-listen-idle-icon {
-  font-size: 26px;
-  opacity: 0.55;
-}
-
-/* The picked option and the right answer, shown in the card once picked. */
-html.phone .flashcard .ph-choice-result {
-  background: var(--paper);
-  border: 1.5px solid var(--line);
-  border-left: 4px solid var(--leaf);
-  border-radius: 6px 12px 12px 6px;
-  padding: 8px 12px;
-  font-size: 14.5px;
-  line-height: 1.4;
-}
-
-html.phone .flashcard .ph-choice-result.miss {
-  border-left-color: var(--coral);
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-row + .ph-choice-row {
-  margin-top: 4px;
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-cap {
-  flex: 0 0 54px;
-  width: auto;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-right {
-  color: var(--leaf-dark);
-  font-weight: 800;
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-wrong {
-  color: var(--coral-text);
-  font-weight: 700;
-}
-
-html.phone .flashcard .ph-choice-result .ph-choice-wrong s {
-  text-decoration-thickness: 1px;
-  text-decoration-color: rgba(195, 58, 41, 0.55);
-}
-
-html.phone .flashcard .ph-choice-picked {
-  align-self: flex-start;
-  display: inline-block;
-  max-width: 100%;
-  padding: 5px 11px;
-  border: 1.5px solid var(--leaf);
-  border-radius: 10px;
-  background: var(--mint-pale);
-  color: var(--leaf-dark);
-  font-family: var(--body);
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 1.35;
-  letter-spacing: 0;
-}
-
-/* Inline on the phone so the tab never hangs over a scrolling card's top edge. */
-html.phone .flashcard .flags {
-  position: static;
-  align-self: flex-start;
-}
-
-html.phone .flashcard:has(.ph-peek) .flags {
-  padding-right: 40px;
-  flex-wrap: wrap;
-}
-
-/* A one or two character prompt is the whole point of the card; give it the
-   screen instead of the 40px desktop size. */
-html.phone .flashcard .big-jp.ph-solo {
-  font-size: min(120px, 28vw);
-  line-height: 1.15;
-}
-
-html.phone .flashcard .big-jp.ph-short {
-  font-size: min(72px, 18vw);
-  line-height: 1.5;
-}
-
-html.phone .flashcard > .ph-question .big-jp {
-  padding-top: 2px;
-  overflow-wrap: anywhere;
-}
-
-html.phone .flashcard > .ph-question .big-jp:not(.ph-solo):not(.ph-short) {
-  line-height: 1.9;
-}
-
-html.phone .flashcard > .ph-question .big-jp ruby {
-  white-space: nowrap;
-}
-
-html.phone .flashcard .big-jp rt {
-  font-size: clamp(14px, 0.45em, 24px);
-}
-
-html.phone .flashcard .big-jp.ph-solo rt,
-html.phone .flashcard .big-jp.ph-short rt {
-  line-height: 1;
-}
-
-html.phone .flashcard .answer {
-  font-size: 22px;
-  line-height: 1.22;
-}
-
-html.phone .flashcard .glosses {
-  margin-top: 6px;
-}
-
-html.phone .flashcard .answer-row {
-  flex-wrap: nowrap;
-  gap: 12px;
-}
-
-html.phone .flashcard .answer-row > .who {
-  min-width: 0;
-}
-
-html.phone .flashcard .mastery-col {
-  min-width: 72px;
-  width: auto;
-}
-
-html.phone .flashcard .answer.jp-line {
-  line-height: 1.35;
-  padding-top: 0.45em;
-}
-
-html.phone .flashcard .ph-recall-hint {
-  margin: 0;
-  color: var(--muted);
+.ph-ask em {
+  flex: none;
+  padding: 3px 8px;
+  border-radius: 20px;
+  background: #dcebd5;
+  color: #1c5a35;
   font-size: 13px;
-  line-height: 1.45;
-  text-align: left;
+  font-style: normal;
 }
 
-html.phone .flashcard .note {
-  margin-top: 8px;
-  padding: 8px 12px;
-  font-size: 14px;
+.ph-ask .ph-tricky {
+  background: #ffd9d2;
+  color: #9c2e1f;
 }
 
-/* Full-width reveal details, matching the card's left-accented blocks. */
-html.phone .ph-answer .diff-strip {
-  width: 100%;
-  max-width: none;
-  margin: 0;
-  padding: 8px 12px;
-  gap: 4px;
-  border-width: 1.5px;
-  border-left: 4px solid var(--coral);
-  border-radius: 6px 12px 12px 6px;
-}
-
-html.phone .ph-answer .diff-strip:has(.verdict .good) {
-  border-left-color: var(--leaf);
-}
-
-html.phone .ph-answer .diff-strip .diff {
-  font-size: 19px;
-  gap: 10px;
-}
-
-html.phone .ph-answer .diff-strip .diff .cap {
-  flex: 0 0 68px;
-}
-
-html.phone .ph-answer .diff-strip .verdict .good {
-  color: var(--leaf-dark);
-}
-
-html.phone .ph-answer .diff-strip .verdict .miss,
-html.phone .ph-answer .diff-strip .diff .wrong {
-  color: var(--coral-text);
-}
-
-html.phone .ph-answer .diff-strip .diff .jp-line {
-  line-height: 1.45;
-}
-
-html.phone .ph-answer .diff-strip .diff .wrong {
-  text-underline-offset: 4px;
-}
-
-/* Romaji peek chip. */
-html.phone .ph-peek {
+.ph-review .ph-peek {
   position: absolute;
-  top: 12px;
-  right: 14px;
-  z-index: 2;
-  width: 32px;
-  height: 32px;
-  min-height: 32px;
-  padding: 0;
-  border: 1.5px solid var(--line);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-html.phone .ph-peek[aria-pressed="true"] {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--lime);
-}
-
-html.phone .review-page:not(.ph-peek-on) .flashcard .romaji,
-html.phone .review-page:not(.ph-peek-on) .flashcard .ph-back-romaji,
-html.phone .review-page:not(.ph-peek-on) .choice-grid .romaji,
-html.phone .review-page:not(.ph-peek-on) .meaning-grid .romaji {
-  display: none;
-}
-
-html.phone .review-page:not(.ph-peek-on) .choice-grid .mark {
-  margin-left: 0;
-}
-
-/* Answer dock. */
-html.phone .ph-dock {
-  position: sticky;
-  bottom: 0;
-  z-index: 5;
-  flex-shrink: 0;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  margin: 0 -12px 0;
-  padding: 8px 8px calc(10px + env(safe-area-inset-bottom));
-  background: var(--paper);
-  border-top: none;
-  height: calc(var(--ph-dock-h) + env(safe-area-inset-bottom));
-  overflow: hidden;
-}
-
-html.phone .ph-dock-body {
-  flex: 0 1 auto;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  width: 100%;
-  min-height: 0;
-  max-height: 100%;
-  padding: 4px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-}
-
-html.phone .ph-dock-body > * {
-  flex-shrink: 0;
-}
-
-html.phone .ph-dock button {
-  min-height: 48px;
-}
-
-html.phone .ph-dock .ph-verdict {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.35;
-  color: var(--muted);
-}
-
-html.phone .ph-dock .ph-verdict .good {
-  color: var(--leaf-dark);
-  font-weight: 800;
-}
-
-html.phone .ph-dock .ph-verdict .miss {
-  color: var(--coral-text);
-  font-weight: 800;
-}
-
-/* Typed card: kana preview above, input and Check share the bottom row. */
-html.phone .ph-dock .typed-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: stretch;
-  gap: 6px 8px;
-  width: 100%;
-  max-width: none;
-}
-
-html.phone .ph-dock .typed-row input {
-  grid-column: 1;
-  grid-row: 2;
-  width: 100%;
-  min-width: 0;
-  min-height: 52px;
-  height: 52px;
-  padding: 0 14px;
-  background: var(--white);
-  font-size: 20px;
-  text-align: left;
-  border-radius: 13px;
-}
-
-html.phone .ph-dock .typed-row button {
-  grid-column: 2;
-  grid-row: 2;
-  width: auto;
-  min-width: 84px;
-  min-height: 52px;
-  height: 52px;
-  padding: 0 16px;
-  border-color: var(--ink);
-  border-radius: 13px;
-  background: var(--lime);
-  color: var(--ink);
-  box-shadow: 3px 3px 0 var(--ink);
-  font-family: var(--disp);
-  font-size: 16px;
-  font-weight: 800;
-}
-
-html.phone .ph-dock .typed-row button:disabled {
-  border-color: var(--line);
-  background: var(--canvas);
-  color: var(--faint);
-  box-shadow: none;
-  opacity: 1;
-}
-
-html.phone .ph-dock .typed-row .typed-preview {
-  grid-column: 1 / -1;
-  grid-row: 1;
-  width: auto;
-  min-height: 1.2em;
-  padding: 0 4px;
-  text-align: left;
-  font-size: 14px;
-  color: var(--muted);
-}
-
-/* Multiple choice: one full-width row per option, dock scrolls if it grows. */
-html.phone .ph-dock .choice-grid,
-html.phone .ph-dock .meaning-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  gap: 6px;
-  width: 100%;
-  max-width: none;
-  margin: 0;
-}
-
-html.phone .ph-dock .choice-grid button,
-html.phone .ph-dock .meaning-grid button {
-  width: 100%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 8px 14px;
-  border-radius: 12px;
-  flex-direction: row;
-  align-items: center;
-  justify-content: flex-start;
-  gap: 10px;
-  text-align: left;
-  font-family: var(--body);
-  font-size: 15.5px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-
-/* Meaning options are sentences and can wrap to two lines: tighter rows keep
-   all four inside the fixed-height dock without clipping the last one. */
-html.phone .ph-dock:has(.meaning-grid) .ph-dock-body {
-  padding: 2px 4px;
-}
-
-html.phone .ph-dock .meaning-grid {
-  gap: 5px;
-}
-
-html.phone .ph-dock .meaning-grid button {
-  min-height: 44px;
-  padding: 5px 12px;
-  font-size: clamp(12.5px, 3vw, 13.5px);
-  line-height: 1.22;
-}
-
-html.phone .ph-dock .choice-grid button:active:not(:disabled),
-html.phone .ph-dock .meaning-grid button:active:not(:disabled) {
-  background: var(--lime-pale);
-  border-color: var(--ink);
-}
-
-html.phone .ph-dock .choice-grid button .jp-line {
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.7;
-}
-
-html.phone .ph-dock .choice-grid .ph-choice-tail {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-left: auto;
-}
-
-html.phone .ph-dock .choice-grid .kbd,
-html.phone .ph-dock .meaning-grid .kbd {
-  display: none;
-}
-
-/* Self-graded reveal. */
-html.phone .ph-dock .ph-show-row {
-  width: 100%;
-}
-
-html.phone .ph-dock .ph-show {
-  width: 100%;
-  min-width: 0;
-  min-height: 56px;
-  box-shadow: 3px 3px 0 var(--ink);
-  font-family: var(--disp);
-  font-size: 17px;
-  font-weight: 800;
-}
-
-/* Grades: 2x2 in desktop order. */
-html.phone .ph-dock .grade-row {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
-  width: 100%;
-}
-
-html.phone .ph-dock .grade-row button {
-  min-height: 66px;
-  padding: 10px 8px;
-  gap: 2px;
-  border-radius: 14px;
-}
-
-html.phone .ph-dock .grade-row button .n {
-  display: none;
-}
-
-html.phone .ph-dock .grade-row button.again {
-  box-shadow: 3px 3px 0 var(--coral);
-}
-
-html.phone .ph-dock .grade-row button.hard {
-  box-shadow: 3px 3px 0 var(--amber);
-}
-
-html.phone .ph-dock .grade-row button.good {
-  box-shadow: 3px 3px 0 var(--leaf);
-}
-
-html.phone .ph-dock .grade-row button.easy {
-  box-shadow: 3px 3px 0 var(--ink);
-}
-
-html.phone .ph-dock .grade-row.locked {
-  grid-template-columns: 1fr;
-  justify-items: stretch;
-}
-
-html.phone .ph-dock .grade-row.locked button.again {
-  width: 100%;
-  min-width: 0;
-  min-height: 66px;
-}
-
-html.phone .ph-dock .grade-row button:not(.easy) small {
-  color: var(--muted);
-}
-
-html.phone .ph-dock .grade-row button.ph-unarmed:disabled {
-  opacity: 1;
-}
-
-html.phone .ph-dock .grade-row button.ph-busy {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-  opacity: 0.8;
-}
-
-/* Reason chips and ghosts live in the card's answer area, which scrolls. */
-html.phone .ph-answer .reason-row {
-  flex-direction: column;
-  align-items: stretch;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 12px;
-}
-
-html.phone .ph-answer .reason-row > div:first-child {
-  min-width: 0 !important;
-}
-
-html.phone .ph-answer .reason-row .chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-html.phone .ph-answer .reason-row .chip {
-  min-height: 38px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-}
-
-html.phone .ph-answer .ph-ghosts {
-  flex-wrap: wrap;
-  justify-content: flex-start !important;
-  gap: 8px;
-  width: 100%;
-}
-
-html.phone .ph-answer .ph-ghosts button {
-  flex: 0 0 auto;
-  min-height: 38px;
-  padding: 6px 11px;
-  border-radius: 10px;
-  font-size: 12.5px;
-  white-space: nowrap;
-}
-
-/* Listening: compact horizontal player strip above the card, with the replay
-   control beside the video so the card keeps the room. */
-html.phone .ph-clip {
-  flex-shrink: 0;
-  padding: 8px 10px;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  border-radius: 16px;
-}
-
-html.phone .ph-clip .yt-frame {
-  width: min(192px, 44vw);
-  flex-shrink: 0;
-}
-
-html.phone .ph-clip > .row {
-  display: flex;
-  flex: 1;
-  width: auto;
-  justify-content: stretch;
-  margin-top: 0 !important;
-}
-
-html.phone .ph-clip > .row .faint {
-  display: none;
-}
-
-html.phone .ph-clip > .row button {
-  width: 100%;
-  min-height: 48px;
-  border: 2px solid var(--ink);
-  border-radius: 12px;
-  background: var(--lime);
-  box-shadow: 3px 3px 0 var(--ink);
-  color: var(--ink);
-  font-family: var(--disp);
-  font-size: 15px;
-  font-weight: 800;
-}
-
-/* Desktop too: the cloze ✓/✗ sits outside the romaji so the phone can hide one without the other. */
-.ph-choice-tail {
- display: inline;
-}
-
-.choice-grid button .mark {
- font-size: 11px;
- font-weight: 700;
- margin-left: 3px;
-}
-
-.choice-grid button.correct .mark {
- color: var(--leaf-dark);
-}
-
-.choice-grid button.wrong .mark {
- color: var(--coral-text);
-}
-
-/* ── Juice: combo, fever, mute and the +XP float ─────────────────────────── */
-
-html.phone .review-page {
-  --ph-gold: #ffd23f;
-  --ph-fever: #d81b60;
-  --ph-fever-head: #2a0a1d;
-  --ph-head-bg: var(--ph-fever-head);
-  --ph-progress: var(--ph-gold);
-  --ph-progress-now: rgba(255, 210, 63, 0.45);
-  --ph-meta: rgba(255, 227, 239, 0.72);
-}
-
-/* Stage 1 (5-9) uses the base FEVER palette above. */
-html.phone .review-page[data-stage="2"] {
-  --ph-head-bg: #2e1208;
-  --ph-progress: var(--amber);
-  --ph-progress-now: rgba(255, 176, 46, 0.45);
-  --ph-meta: rgba(255, 243, 214, 0.72);
-}
-
-html.phone .review-page[data-stage="3"] {
-  --ph-head-bg: #241905;
-  --ph-progress: var(--lime);
-  --ph-progress-now: rgba(200, 242, 74, 0.4);
-  --ph-meta: rgba(255, 243, 214, 0.75);
-}
-
-html.phone .review-page[data-stage="4"] {
-  --ph-head-bg: #0d0b14;
-  --ph-progress: linear-gradient(90deg, #ffd23f, #c8f24a);
-  --ph-progress-now: rgba(255, 210, 63, 0.4);
-  --ph-meta: rgba(255, 243, 196, 0.72);
-}
-
-html.phone .review-head {
-  gap: 8px;
-  transition: background-color 0.35s ease;
-}
-
-html.phone .review-page.ph-fever-on .review-head {
-  background: var(--ph-head-bg);
-}
-
-html.phone .review-page.ph-fever-on .review-head .ph-quit,
-html.phone .review-page.ph-fever-on .review-head .ph-mute {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-html.phone .review-page.ph-fever-on .review-head .progress-bar .done {
-  background: var(--ph-progress);
-}
-
-/* Mute mirrors the quit button as the other bookend of the header. */
-html.phone .review-head .ph-mute {
-  flex-shrink: 0;
+  right: 10px;
+  top: 9px;
   width: 40px;
   height: 40px;
-  min-height: 40px;
-  padding: 0;
-  border: none;
-  border-radius: 50%;
-  background: var(--forest-2);
-  color: var(--on-forest);
-  box-shadow: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-html.phone .review-head .ph-mute:hover:not(:disabled) {
-  background: var(--forest-3);
-  border-color: transparent;
-  transform: none;
-}
-
-html.phone .review-head .ph-mute[aria-pressed="true"],
-html.phone .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
-  background: transparent;
-  color: var(--sage);
-  box-shadow: inset 0 0 0 1.5px var(--forest-3);
-}
-
-html.phone .review-page.ph-fever-on .review-head .ph-meta {
-  color: var(--ph-meta);
-}
-
-html.phone .review-page.ph-fever-on .review-head .progress-bar {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-html.phone .review-page.ph-fever-on .review-head .progress-bar .now {
-  background: var(--ph-progress-now);
-}
-
-html.phone .review-page.ph-fever-on .review-head .ph-quit:hover:not(:disabled),
-html.phone .review-page.ph-fever-on .review-head .ph-mute:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.2);
-}
-
-html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"],
-html.phone .review-page.ph-fever-on .review-head .ph-mute[aria-pressed="true"]:hover:not(:disabled) {
-  background: transparent;
-  color: var(--ph-meta);
-  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.24);
-}
-
-/* +XP floats live above the dock, never inside it: the dock clips, and the
-   card unmounts when the session advances. */
-html.phone .ph-fx {
-  position: absolute;
-  inset: 0;
-  z-index: 25;
-  pointer-events: none;
-  overflow: hidden;
-}
-
-html.phone .ph-xp-float {
-  position: absolute;
-  left: 50%;
-  bottom: calc(var(--ph-dock-h) + 22px + env(safe-area-inset-bottom));
-  font-family: var(--disp);
-  font-size: 24px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.02em;
-  white-space: nowrap;
-  color: var(--ink);
-  text-shadow:
-    -1.5px -1.5px 0 #fff,
-    1.5px -1.5px 0 #fff,
-    -1.5px 1.5px 0 #fff,
-    1.5px 1.5px 0 #fff,
-    2.5px 2.5px 0 var(--lime);
-  animation: ph-xp-rise 1000ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-html.phone .ph-xp-float.ph-xp-fever {
-  color: var(--ph-fever);
-  text-shadow:
-    -1.5px -1.5px 0 #fff,
-    1.5px -1.5px 0 #fff,
-    -1.5px 1.5px 0 #fff,
-    1.5px 1.5px 0 #fff,
-    2.5px 2.5px 0 var(--ph-gold);
-}
-
-html.phone .ph-xp-float.ph-xp-low {
-  font-size: 18px;
-  color: var(--muted);
-  text-shadow: 0 0 4px #fff;
-}
-
-@keyframes ph-xp-rise {
-  0% {
-    transform: translate3d(-50%, 6px, 0) scale(0.82);
-    opacity: 0;
-  }
-  14% {
-    transform: translate3d(-50%, -6px, 0) scale(1.1);
-    opacity: 1;
-  }
-  28% {
-    transform: translate3d(-50%, -18px, 0) scale(1);
-    opacity: 1;
-  }
-  75% {
-    transform: translate3d(-50%, -54px, 0) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate3d(-50%, -74px, 0) scale(0.96);
-    opacity: 0;
-  }
-}
-
-@keyframes ph-fade-out-static {
-  0%,
-  70% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-/* End screen: full-bleed forest card that fits one phone screen without
-   page scroll. Every new class is ph- prefixed and scoped under html.phone. */
-html.phone .done-card {
-  --ph-end-bg: var(--forest);
-  --ph-end-ink: var(--white);
-  --ph-end-muted: var(--sage);
-  --ph-end-surface: var(--forest-2);
-  --ph-end-border: rgba(157, 191, 168, 0.14);
-  --ph-end-accent: var(--lime);
-  --ph-end-accent-2: var(--leaf);
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(200, 242, 74, 0.22);
-  --ph-end-glow-strong: rgba(200, 242, 74, 0.3);
-  --ph-end-shadow: rgba(4, 21, 12, 0.5);
-  --ph-end-button: var(--lime);
-  --ph-end-button-ink: var(--ink);
-  --ph-end-progress: linear-gradient(90deg, var(--leaf) 0%, var(--lime) 100%);
-  --ph-end-cta-shadow: 4px 4px 0 var(--stage);
-  position: fixed;
-  inset: 0;
-  z-index: 35;
-  width: 100%;
-  max-width: none;
-  height: 100dvh;
-  min-height: 0;
-  margin: 0;
-  padding: calc(20px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom));
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
-  background: var(--ph-end-bg);
-  color: var(--ph-end-ink);
-  gap: 0;
-  justify-content: flex-start;
-  overflow: hidden;
-}
-/* Stage palettes: FEVER pink, RED HOT embers, HYPER gold, GOD MODE cosmic. */
-html.phone .done-card[data-stage="1"] {
-  --ph-end-bg: #2a0a1d;
-  --ph-end-ink: #fff;
-  --ph-end-muted: #ffd7e7;
-  --ph-end-surface: #3d112b;
-  --ph-end-border: rgba(255, 210, 63, 0.24);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #ff5c9a;
-  --ph-end-spark: #ff8bc0;
-  --ph-end-glow: rgba(216, 27, 96, 0.48);
-  --ph-end-glow-strong: rgba(255, 210, 63, 0.38);
-  --ph-end-button: #ffd23f;
-  --ph-end-button-ink: #2a0a1d;
-  --ph-end-progress: linear-gradient(90deg, #d81b60 0%, #ffd23f 100%);
-  --ph-end-cta-shadow: 0 0 20px rgba(255, 92, 154, 0.35), 4px 4px 0 var(--stage);
-  background:
-    radial-gradient(circle at 50% 0%, rgba(216, 27, 96, 0.32), transparent 58%),
-    var(--ph-end-bg);
-}
-html.phone .done-card[data-stage="2"] {
-  --ph-end-bg: #2a0608;
-  --ph-end-ink: #fff8f0;
-  --ph-end-muted: #ffd9c7;
-  --ph-end-surface: #470b0c;
-  --ph-end-border: rgba(255, 138, 60, 0.34);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #ff3b1f;
-  --ph-end-spark: #ffb02e;
-  --ph-end-glow: rgba(255, 59, 31, 0.52);
-  --ph-end-glow-strong: rgba(255, 122, 24, 0.58);
-  --ph-end-button: linear-gradient(135deg, #ffb02e, #ff6b2c);
-  --ph-end-button-ink: #2a0608;
-  --ph-end-progress: linear-gradient(90deg, #ff3b1f 0%, #ff7a18 55%, #ffd23f 100%);
-  --ph-end-cta-shadow: 0 0 22px rgba(255, 80, 24, 0.45), 4px 4px 0 var(--stage);
-  background:
-    repeating-linear-gradient(-55deg, rgba(255, 110, 60, 0.12) 0 8px, transparent 8px 22px),
-    radial-gradient(circle at 50% 0%, rgba(255, 70, 20, 0.42), transparent 58%),
-    linear-gradient(180deg, #3a0708 0%, #2a0608 55%, #1c0405 100%);
-}
-html.phone .done-card[data-stage="3"] {
-  --ph-end-bg: #0d0a33;
-  --ph-end-ink: #f4f1ff;
-  --ph-end-muted: #d9d6ff;
-  --ph-end-surface: #1d1454;
-  --ph-end-border: rgba(56, 246, 255, 0.34);
-  --ph-end-accent: #ffd84d;
-  --ph-end-accent-2: #38f6ff;
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(56, 246, 255, 0.34);
-  --ph-end-glow-strong: rgba(160, 110, 255, 0.48);
-  --ph-end-button: linear-gradient(135deg, #38f6ff, #ffd84d);
-  --ph-end-button-ink: #0d0a33;
-  --ph-end-progress: linear-gradient(90deg, #38f6ff 0%, #a070ff 45%, #ffd84d 100%);
-  --ph-end-cta-shadow: 0 0 24px rgba(56, 246, 255, 0.45), 4px 4px 0 var(--stage);
-  background:
-    repeating-linear-gradient(60deg, rgba(56, 246, 255, 0.08) 0 2px, transparent 2px 22px),
-    radial-gradient(circle at 50% 0%, rgba(120, 70, 255, 0.42), transparent 58%),
-    radial-gradient(circle at 80% 85%, rgba(56, 246, 255, 0.22), transparent 45%),
-    linear-gradient(180deg, #0d0a33 0%, #180d55 55%, #2b1066 100%);
-}
-html.phone .done-card[data-stage="4"] {
-  --ph-end-bg: #090714;
-  --ph-end-ink: #fff8e0;
-  --ph-end-muted: #efe0b8;
-  --ph-end-surface: #140d24;
-  --ph-end-border: rgba(255, 210, 63, 0.52);
-  --ph-end-accent: #ffd23f;
-  --ph-end-accent-2: #fff3c4;
-  --ph-end-spark: #fff;
-  --ph-end-glow: rgba(255, 190, 60, 0.3);
-  --ph-end-glow-strong: rgba(255, 226, 150, 0.45);
-  --ph-end-button: linear-gradient(135deg, #fff3c4, #ffd23f 55%, #ffb02e);
-  --ph-end-button-ink: #120d1a;
-  --ph-end-progress: linear-gradient(90deg, #ff9d2e 0%, #ffd23f 55%, #fff3c4 100%);
-  --ph-end-cta-shadow: 0 0 28px rgba(255, 210, 63, 0.5), 4px 4px 0 #000;
-  background:
-    radial-gradient(2px 2px at 14% 13%, #fff 50%, transparent 52%),
-    radial-gradient(2px 2px at 83% 11%, #ffd23f 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 67% 24%, #fff 50%, transparent 52%),
-    radial-gradient(2.5px 2.5px at 27% 34%, #fff3c4 50%, transparent 52%),
-    radial-gradient(2px 2px at 91% 43%, #fff 50%, transparent 52%),
-    radial-gradient(1.5px 1.5px at 9% 61%, #ffd23f 50%, transparent 52%),
-    radial-gradient(2px 2px at 76% 70%, #fff 50%, transparent 52%),
-    repeating-conic-gradient(
-      from -8deg at 50% 15%,
-      rgba(255, 190, 60, 0.17) 0 2.6deg,
-      transparent 2.6deg 9deg
-    ),
-    radial-gradient(
-      circle at 50% 15%,
-      rgba(255, 210, 63, 0.24) 0%,
-      rgba(255, 150, 20, 0.1) 22%,
-      transparent 44%
-    ),
-    linear-gradient(180deg, #0d0920 0%, #070510 55%, #0b0616 100%);
-}html.phone .done-card[data-stage="4"] .ph-done-hero-badge { background: linear-gradient(135deg, rgba(9, 7, 20, 0.96), rgba(24, 14, 42, 0.94)); box-shadow: 0 0 28px rgba(255, 226, 150, 0.45), 5px 5px 0 var(--ph-end-accent-2); }html.phone .done-card[data-stage="4"] .ph-done-fever-share { background: rgba(9, 7, 20, 0.92); }html.phone .done-card[data-stage="4"] .ph-done-hero-jp ruby { font-size: clamp(30px, 8.4vw, 38px); }html.phone .done-card[data-stage="4"] h2 { font-size: clamp(31px, 8.8vw, 40px); }html.phone .done-card .glow { left: 50%; top: 16%; width: min(520px, 100vw); height: min(520px, 100vw); transform: translateX(-50%); background: radial-gradient(circle, var(--ph-end-glow) 0%, transparent 70%); }html.phone .done-card.ph-done-leveled .glow { background: radial-gradient(circle, var(--ph-end-glow-strong) 0%, transparent 70%); }html.phone .done-card[data-stage="3"] .glow { width: min(640px, 130vw); height: min(640px, 130vw); }html.phone .done-card[data-stage="4"] .glow { width: min(720px, 145vw); height: min(720px, 145vw); top: 12%; }
-html.phone .done-card .ph-done-main {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  justify-content: safe center;
-  gap: clamp(8px, 1.5vh, 12px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-html.phone .done-card .leaf {
-  font-size: 38px;
-  line-height: 1;
-  margin-bottom: -3px;
-}html.phone .done-card h2 { position: relative; font-size: 34px; line-height: 1.05; color: var(--ph-end-ink); }html.phone .done-card[data-stage="1"] h2,
-html.phone .done-card[data-stage="2"] h2,
-html.phone .done-card[data-stage="3"] h2,
-html.phone .done-card[data-stage="4"] h2 { font-size: clamp(28px, 8.2vw, 36px); letter-spacing: -0.02em; text-shadow: 0 3px 0 var(--ph-end-shadow); }html.phone .done-card[data-stage="3"] h2 { color: var(--ph-end-accent); }html.phone .done-card[data-stage="4"] h2 { color: var(--ph-end-accent); text-shadow: 0 0 18px rgba(255, 210, 63, 0.45), 0 3px 0 #2a0a1d; }html.phone .done-card p { max-width: 32em; font-size: 14.5px; font-weight: 500; line-height: 1.4; color: var(--ph-end-muted); margin-top: -3px; }
-
-html.phone .done-card .ph-done-xp {
-  position: relative;
-  display: flex;
-  align-items: baseline;
-  justify-content: center;
-  line-height: 1;
-  margin: 10px 0 6px;
-}
-html.phone .done-card .ph-done-xp-value {
-  display: inline-block;
-  font-family: var(--disp);
-  font-size: clamp(38px, 11.5vw, 58px);
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  color: var(--ph-end-accent);
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-  text-shadow: 0 3px 0 var(--ph-end-shadow);
-}
-
-html.phone .done-card .ph-done-xp-value.ph-done-xp-landed {
-  animation: ph-done-xp-land 300ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}
-html.phone .done-card .ph-done-level {
-  position: relative;
-  width: 100%;
-  padding: 11px 14px 12px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 14px;
-  background: var(--ph-end-surface);
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  text-align: left;
-}html.phone .done-card .ph-done-level[data-beat="true"] { border-color: var(--ph-end-accent); background: linear-gradient(135deg, rgba(255, 255, 255, 0.08), var(--ph-end-surface) 65%); box-shadow:
-    0 0 28px var(--ph-end-glow-strong),
-    0 0 0 2px var(--ph-end-border); }html.phone .done-card.ph-done-leveled .ph-done-level:not([data-beat="true"]) { border-color: var(--ph-end-accent); background: linear-gradient(135deg, rgba(255, 255, 255, 0.06) 0%, var(--ph-end-surface) 60%); }html.phone .done-card .ph-done-level[data-settled-levelup="true"] { box-shadow: 0 0 26px var(--ph-end-glow-strong), 0 0 0 1px var(--ph-end-accent); }
-html.phone .done-card .ph-done-level-reached {
-  display: inline-flex;
-  align-items: center;
-  padding: 5px 11px 4px;
-  border-radius: 999px;
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  font-family: var(--disp);
-  font-size: clamp(15px, 4.4vw, 19px);
-  font-weight: 900;
-  line-height: 1;
-  letter-spacing: 0.02em;
-  box-shadow: 0 0 18px var(--ph-end-glow-strong), 2px 2px 0 var(--ph-end-accent-2);
-  animation: ph-done-pop 360ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
-}
-
-html.phone .done-card .ph-done-level-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 4px 8px;
-  min-height: 22px;
-  min-width: 0;
-}
-
-html.phone .done-card .ph-done-level-title {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}html.phone .done-card .ph-done-level-num { font-family: var(--disp); font-size: 16px; font-weight: 800; line-height: 1; color: var(--ph-end-ink); letter-spacing: -0.01em; white-space: nowrap; }
-html.phone .done-card .ph-done-levelup {
-  padding: 5px 10px 4px;
-  border-radius: 999px;
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  box-shadow: 0 0 14px var(--ph-end-glow-strong);
-  font-family: var(--disp);
-  font-size: 12.5px;
-  font-weight: 800;
-  line-height: 1;
-  white-space: nowrap;
-  animation: ph-done-pop 320ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
-}
-
-html.phone .done-card .ph-done-bar {
-  width: 100%;
-  height: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  border-radius: 999px;
-  background: rgba(4, 21, 12, 0.52);
-  overflow: hidden;
-}html.phone .done-card .ph-done-bar-fill { display: block; min-width: 6px; height: 100%; border-radius: 999px; background: var(--ph-end-progress); box-shadow: 0 0 10px var(--ph-end-glow); }
-
-html.phone .done-card .ph-done-level[data-beat="true"] .ph-done-bar-fill {
-  filter: brightness(1.12);
-}
-html.phone .done-card .ph-done-level-next {
-  font-family: var(--mono);
-  font-size: clamp(9.5px, 2.3vw, 11px);
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: 0.02em;
-  color: var(--ph-end-muted);
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-html.phone .done-card .tiles {
-  gap: 8px;
-  align-items: stretch;
-}
-
-html.phone .done-card .tiles:has(> :nth-child(4)) {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
-}
-html.phone .done-card .tiles > div {
-  min-width: 0;
-  padding: 12px 8px 11px;
-  border: 1px solid var(--ph-end-border);
   border-radius: 12px;
-  background: var(--ph-end-surface);
+  font-size: 15px;
+  --on: #5b7567;
+}
+
+.ph-review .ph-peek[aria-pressed="true"] {
+  --fill: #0b2e1c;
+  --on: var(--show-lime);
+}
+
+.ph-target {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: flex-start;
-}html.phone .done-card .tiles .value { font-size: clamp(22px, 5.6vw, 28px); line-height: 1; color: var(--ph-end-accent); font-variant-numeric: tabular-nums; }html.phone .done-card .tiles .value.plain { color: var(--ph-end-ink); }html.phone .done-card .tiles .value.is-zero { color: var(--ph-end-muted); opacity: 0.5; }
-html.phone .done-card .tiles .label {
-  margin-top: 5px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  line-height: 1.15;
-  letter-spacing: 0.06em;
-  color: var(--ph-end-muted);
-  opacity: 0.92;
-  white-space: normal;
+  justify-content: center;
+  min-height: 138px;
+  padding: 0 20px 6px;
+  font-weight: 700;
+  line-height: 1.12;
   text-align: center;
+}
+
+.ph-target[data-size="xl"] { font-size: min(92px, 19vw); }
+.ph-target[data-size="l"] { font-size: min(76px, 15.6vw); }
+.ph-target[data-size="m"] { font-size: min(56px, 11.5vw); }
+.ph-target[data-size="s"] { font-size: min(37px, 7.6vw); line-height: 1.3; }
+.ph-target[data-size="xs"] { font-size: min(29px, 6.4vw); line-height: 1.35; }
+
+.ph-target rt {
+  font-size: clamp(15px, 0.27em, 25px);
+}
+
+.ph-target-en {
+  font-weight: 800;
+  letter-spacing: -0.035em;
   text-wrap: balance;
 }
 
-html.phone .done-card .tiles:has(> :nth-child(4)) .label {
-  font-size: 10px;
+.ph-target-en[data-size] {
+  font-size: min(40px, 8.4vw);
+  line-height: 1.12;
 }
 
-html.phone .done-card .ph-done-jackpots {
-  border-color: rgba(255, 210, 63, 0.3);
+.ph-review .ph-romaji {
+  margin: 0;
+  color: #5b7567;
+  font: 500 17px/1.3 var(--mono);
+  letter-spacing: -0.03em;
 }
 
-html.phone .done-card .ph-done-jackpots .value {
-  color: #ffd23f;
-}
-html.phone .done-card .ph-done-best-record {
-  margin-top: 4px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1.15;
-  letter-spacing: 0.01em;
-  color: var(--ph-end-muted);
-  text-align: center;
-}html.phone .done-card .unlocked { padding: 12px 13px; gap: 6px; border: 1.5px solid var(--ph-end-border); border-radius: 14px; background: var(--ph-end-surface); }html.phone .done-card .unlocked .cap { font-size: 9.5px; font-weight: 800; letter-spacing: 0.1em; color: var(--ph-end-accent); }
-
-html.phone .done-card .unlocked .row {
-  gap: 10px !important;
-  align-items: center;
-}html.phone .done-card .unlocked .icon { width: 34px; height: 34px; border-radius: 10px; background: var(--ph-end-accent); color: var(--ph-end-button-ink); font-size: 17px; }
-
-html.phone .done-card .unlocked .row > div > div:first-child {
-  font-size: 14px !important;
+.ph-target.ph-clip {
+  flex-direction: row;
+  gap: 18px;
 }
 
-html.phone .done-card .unlocked .row > div > div:last-child {
-  font-size: 12px !important;
-  line-height: 1.3;
-}
-
-html.phone .done-card .actions {
-  flex-shrink: 0;
-  width: 100%;
-  gap: 8px;
-  margin-top: 8px;
-  padding-top: 4px;
-}html.phone .done-card .actions .take { min-height: 52px; padding: 12px 16px; border-radius: 14px; background: var(--ph-end-button); color: var(--ph-end-button-ink); font-size: 16.5px; box-shadow: var(--ph-end-cta-shadow); }
-
-html.phone .done-card .actions .row {
-  gap: 8px !important;
-}
-html.phone .done-card .actions .forest {
-  min-width: 0;
-  min-height: 46px;
-  padding: 10px 12px;
+.ph-clip .yt-frame {
+  width: min(232px, 52vw);
+  overflow: hidden;
   border-radius: 12px;
-  border-color: var(--ph-end-border);
-  background: var(--ph-end-surface);
-  color: var(--ph-end-accent);
-  font-size: 14.5px;
-  font-weight: 700;
-}html.phone .done-card .actions .forest.quiet { background: transparent; border-color: var(--ph-end-border); color: var(--ph-end-muted); font-weight: 600; }html.phone .done-card .actions .ph-done-secondary-row { display: flex; align-items: flex-end; gap: 9px; width: 100%; }html.phone .done-card .actions .ph-done-secondary-again { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }html.phone .done-card .actions .ph-done-secondary-again .ph-done-again { width: 100%; flex: none; }html.phone .done-card .actions .ph-done-secondary-row > .forest.quiet { flex: 1; min-width: 0; }/* Stage hero badge, record moment, fever share, dare and entry effects. */
-html.phone .done-card .ph-done-hero { position: relative; display: flex; align-items: center; justify-content: center; }
-html.phone .done-card .ph-done-hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 11px;
-  padding: 9px 19px 10px;
-  border: 2.5px solid var(--ph-end-accent);
-  border-radius: 18px;
-  background: linear-gradient(135deg, rgba(0, 0, 0, 0.36), rgba(255, 255, 255, 0.08));
-  box-shadow: 4px 4px 0 var(--ph-end-accent-2), 0 0 22px var(--ph-end-glow);
-  animation: ph-done-badge-pop 460ms cubic-bezier(0.2, 1.4, 0.4, 1) both;
-}html.phone .done-card .ph-done-hero-jp { display: inline-flex; align-items: center; }html.phone .done-card .ph-done-hero-jp ruby { font-family: var(--jp); font-size: clamp(27px, 7.8vw, 35px); font-weight: 900; line-height: 1.12; color: var(--ph-end-accent); ruby-position: over; ruby-align: center; }html.phone .done-card .ph-done-hero-jp rt { font-family: var(--jp); font-size: 12px; font-weight: 800; line-height: 1.1; letter-spacing: 0; color: var(--ph-end-ink); text-align: center; }html.phone .done-card .ph-done-hero-en { font-family: var(--disp); font-size: clamp(18px, 5.2vw, 24px); font-weight: 900; line-height: 1; letter-spacing: 0.04em; color: var(--ph-end-ink); white-space: nowrap; }
-html.phone .done-card .ph-done-record {
-  position: relative;
-  padding: 4px 10px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.22);
-  font-family: var(--mono);
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  line-height: 1;
-  color: var(--ph-end-muted);
 }
-html.phone .done-card .ph-done-record-new {
-  padding: 7px 14px 6px;
-  border: 2px solid var(--ph-end-accent);
-  background: var(--ph-end-accent);
-  color: var(--ph-end-button-ink);
-  box-shadow: 0 0 22px var(--ph-end-glow-strong), 3px 3px 0 var(--ph-end-accent-2);
-  font-family: var(--disp);
-  font-size: clamp(17px, 4.8vw, 20px);
-  letter-spacing: 0.02em;
-  animation: ph-done-record-pop 520ms cubic-bezier(0.2, 1.55, 0.4, 1) both;
+
+.ph-review .ph-replay {
+  width: 76px;
+  height: 76px;
+  font-size: 32px;
+  --fill: var(--show-lime);
+  --on: var(--show-ink);
+  box-shadow: inset 0 -5px #a0ca2e;
 }
-html.phone .done-card .ph-done-fever-share {
+
+/* The answer lives below the question and scrolls there. */
+.ph-answer {
+  flex: 1 1 0;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
-  margin-top: -4px;
-  padding: 6px 13px;
-  border: 1px solid var(--ph-end-border);
-  border-radius: 999px;
-  background: rgba(0, 0, 0, 0.34);
-  box-shadow: 0 0 16px var(--ph-end-glow);
-  animation: ph-done-fever-in 320ms ease-out 1120ms both;
-}html.phone .done-card .ph-done-fever-line { font-family: var(--mono); font-size: 11px; font-weight: 700; line-height: 1.25; letter-spacing: 0.01em; color: var(--ph-end-ink); text-align: center; }html.phone .done-card .ph-done-fever-amt { font-size: 13px; font-weight: 900; color: var(--ph-end-accent); }html.phone .done-card .ph-done-jackpot-line .ph-done-fever-amt { color: var(--ph-gold); }
-html.phone .done-card .actions .ph-done-dare {
+  gap: 12px;
+  margin: 0 23px;
+  padding-bottom: 20px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  text-align: center;
+  mask-image: linear-gradient(#000 calc(100% - 20px), transparent);
+}
+
+.ph-answer:not(:empty) {
+  border-top: 2px dashed #cad2c8;
+}
+
+.ph-answer > * {
+  flex: none;
+}
+
+.ph-answer > :first-child {
+  padding-top: 16px;
+}
+
+.ph-answer p {
+  margin: 0;
+}
+
+.ph-lyric {
+  width: 100%;
+}
+
+.ph-lyric [lang="ja"] {
+  font-size: min(25px, 5.4vw);
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.ph-lyric rt {
+  font-size: 13px;
+}
+
+.ph-lyric mark {
+  background: none;
+  color: #0c6438;
+  text-decoration: underline 4px #85d786;
+  text-underline-offset: 4px;
+}
+
+.ph-lyric p {
+  margin-top: 8px;
+  color: #405248;
+  font-size: 18px;
+  line-height: 1.2;
+}
+
+.ph-gloss {
+  color: #0c6438;
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.ph-note {
+  color: #405248;
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.ph-answer .reason-row {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 17px;
+}
+
+.ph-answer .reason-row div div {
+  font-size: 16px !important;
+}
+
+.ph-answer .chips,
+.ph-answer .ph-ghosts {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 7px;
+}
+
+.ph-review .ph-answer .chips button,
+.ph-review .ph-answer .ph-ghosts button {
+  min-height: 42px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 13px;
+  font-size: 15px;
+  font-weight: 600;
+  background: #e0e8dc;
+  color: #23402f;
+}
+
+.ph-review .ph-answer .chips button.on {
+  background: #0b2e1c;
+  color: var(--show-lime);
+}
+
+/* ── Dock ──────────────────────────────────────────────────────────────── */
+
+.ph-dock {
+  flex: none;
+  height: calc(222px + env(safe-area-inset-bottom));
+  padding: 24px 18px calc(20px + env(safe-area-inset-bottom));
+}
+
+.ph-picks {
+  display: grid;
+  grid-template: 1fr 1fr / 1fr 1fr;
+  gap: 10px;
+}
+
+.ph-review .ph-picks button {
+  padding: 4px 12px;
+  overflow: hidden;
+  border-radius: 16px;
+  line-height: 1.16;
+  text-wrap: balance;
+  --fill: var(--show-tile);
+  box-shadow: inset 0 -4px #ffffff0b;
+}
+
+.ph-review .ph-picks button[data-size="l"] { font-size: 22px; }
+.ph-review .ph-picks button[data-size="m"] { font-size: 18px; }
+.ph-review .ph-picks button[data-size="s"] { font-size: 16px; }
+
+.ph-picks span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.ph-review .ph-lime {
+  border-radius: 17px;
+  font-size: 23px;
+  --fill: var(--show-lime);
+  --on: var(--show-ink);
+  box-shadow: inset 0 -5px #a0ca2e;
+}
+
+.ph-review .ph-show {
+  width: 100%;
+  height: 87px;
+  margin-top: 45px;
+}
+
+.ph-result {
   display: flex;
   align-items: center;
+  gap: 13px;
+  height: 77px;
+  margin: 0;
+  padding: 0 10px 8px;
+}
+
+.ph-self {
   justify-content: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-bottom: 1px;
-  font-family: var(--mono);
-  font-size: 10.5px;
+  color: var(--show-soft);
+  font-size: 20px;
   font-weight: 700;
-  line-height: 1.25;
-  color: var(--ph-end-muted);
-  text-align: center;
-}html.phone .done-card .ph-done-dare-cap { padding: 3px 6px 2.5px; border-radius: 999px; background: var(--ph-end-accent); color: var(--ph-end-button-ink); font-size: 8.5px; font-weight: 800; letter-spacing: 0.1em; }html.phone .done-card .ph-done-dare-text { color: var(--ph-end-ink); font-weight: 800; }html.phone .done-card .ph-done-burst { position: absolute; inset: 0; z-index: 2; overflow: hidden; pointer-events: none; }
-html.phone .done-card .ph-done-burst span {
+}
+
+.ph-status {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 45px;
+  height: 45px;
+  border-radius: 50%;
+  background: #7fd9a2;
+  color: var(--show-ink);
+  font-size: 23px;
+}
+
+.ph-status .ph-icon {
+  stroke-width: 3.4;
+}
+
+.ph-wrong .ph-status {
+  background: #ff6b5a;
+}
+
+.ph-said {
+  min-width: 0;
+}
+
+.ph-said b {
+  display: -webkit-box;
+  overflow: hidden;
+  font-weight: 700;
+  line-height: 1.12;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.ph-said b[data-size="l"] { font-size: 28px; }
+.ph-said b[data-size="m"] { font-size: 21px; }
+.ph-said b[data-size="s"] { font-size: 18.5px; }
+
+.ph-said b:has(ruby) {
+  display: block;
+  white-space: nowrap;
+}
+
+.ph-said rt {
+  color: var(--show-soft);
+  font-size: 13px;
+}
+
+.ph-said small {
+  display: block;
+  margin-top: 4px;
+  overflow: hidden;
+  color: var(--show-soft);
+  font-size: 16px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ph-said s,
+.ph-said .wrong {
+  color: #f99c8e;
+}
+
+.ph-said .wrong {
+  font-weight: 800;
+}
+
+.ph-xp {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  color: var(--show-color);
+  font: 400 27px/1 var(--heavy);
+  letter-spacing: -0.05em;
+  white-space: nowrap;
+  transform: skewX(-8deg);
+  animation: ph-xp-pop 0.44s cubic-bezier(0.2, 0.95, 0.24, 1.5);
+}
+
+.ph-grades {
+  display: flex;
+  gap: 8px;
+  height: 90px;
+  margin-top: 11px;
+}
+
+.ph-review .ph-grades button {
+  flex: 1;
+  flex-direction: column;
+  gap: 7px;
+  border-radius: 15px;
+  --fill: var(--show-tile);
+  box-shadow: inset 0 -4px #ffffff0b;
+}
+
+.ph-grades small {
+  color: #d0e1d4;
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.ph-review .ph-grades .ph-again { --on: var(--show-coral); }
+.ph-review .ph-grades .ph-hard { --on: #ffd080; }
+.ph-review .ph-grades .ph-easy { --on: #97e5bc; }
+
+.ph-review .ph-grades .ph-good {
+  --fill: var(--show-lime);
+  --on: var(--show-ink);
+  box-shadow: inset 0 -5px #a0ca2e;
+}
+
+.ph-good small {
+  color: #335022;
+}
+
+.ph-review .ph-next {
+  justify-content: space-between;
+  width: 100%;
+  height: 90px;
+  margin-top: 11px;
+  padding: 0 23px;
+  border-radius: 17px;
+  font-size: 23px;
+  --fill: var(--show-paper);
+  --on: var(--show-ink);
+}
+
+.ph-next span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Typing: the field, what it turns into, and Check. */
+.ph-typing .typed-row {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+}
+
+.ph-review .ph-typing input {
+  width: 100%;
+  height: 80px;
+  padding: 0 19px;
+  border: 2px solid #466e58;
+  border-radius: 16px;
+  background: #112e20;
+  color: var(--show-paper);
+  font: 500 24px/1 var(--plain);
+  text-align: left;
+  box-shadow: none;
+}
+
+.ph-typing input::placeholder {
+  color: var(--show-soft);
+}
+
+.ph-typing .typed-preview {
   position: absolute;
-  left: 50%;
-  top: 38%;
-  width: var(--ph-ps);
-  height: var(--ph-ps);
-  border-radius: 2px;
-  background: var(--ph-end-accent);
-  opacity: 0;
-  animation: ph-done-particle var(--ph-pdur) cubic-bezier(0.16, 0.7, 0.3, 1) var(--ph-pd) both;
-}html.phone .done-card .ph-done-burst span:nth-child(3n + 2) { background: var(--ph-end-accent-2); }html.phone .done-card .ph-done-burst span:nth-child(4n + 3) { background: var(--ph-end-spark); border-radius: 50%; }html.phone .done-card .ph-done-flash { position: absolute; inset: 0; z-index: 1; pointer-events: none; background: var(--ph-end-accent); opacity: 0; animation: ph-done-flash 460ms ease-out both; }html.phone .done-card.ph-done-shake { animation: ph-done-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97) both; }
-@keyframes ph-done-badge-pop {0% { opacity: 0; transform: scale(0.62); }65% { opacity: 1; transform: scale(1.07); }
-  100% {
-    opacity: 1;
-    transform: scale(1);
+  right: 19px;
+  top: 0;
+  width: auto;
+  height: 80px;
+  color: var(--show-lime);
+  font: 700 21px/80px "Noto Sans JP", sans-serif;
+  text-align: right;
+  pointer-events: none;
+}
+
+.ph-review .ph-typing button {
+  height: 82px;
+  border-radius: 17px;
+  font-size: 23px;
+  --fill: var(--show-lime);
+  --on: var(--show-ink);
+  box-shadow: inset 0 -5px #a0ca2e;
+}
+
+.ph-review .ph-typing button:disabled {
+  opacity: 1;
+  box-shadow: none;
+  --fill: #183c29;
+  --on: var(--show-soft);
+}
+
+/* A shorter phone: tighter rows, so the lyric still fits under the word. */
+@media (max-height: 800px) {
+  .ph-ask {
+    min-height: 44px;
+    padding-top: 4px;
+  }
+
+  .ph-target {
+    min-height: 116px;
+  }
+
+  .ph-dock {
+    height: calc(196px + env(safe-area-inset-bottom));
+    padding-block: 16px calc(14px + env(safe-area-inset-bottom));
+  }
+
+  .ph-result {
+    height: 66px;
+  }
+
+  .ph-review .ph-show {
+    margin-top: 36px;
+  }
+
+  .ph-review .ph-next,
+  .ph-grades {
+    height: 86px;
+  }
+
+  .ph-review .ph-typing input,
+  .ph-review .ph-typing button {
+    height: 77px;
   }
 }
-@keyframes ph-done-record-pop {0% { opacity: 0; transform: scale(0.6) rotate(-3deg); }60% { opacity: 1; transform: scale(1.12) rotate(1deg); }100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-@keyframes ph-done-particle {0% { opacity: 0; transform: translate3d(-50%, -50%, 0) rotate(0deg) scale(0.35); }10% { opacity: 1; }70% { opacity: 1; }100% { opacity: 0; transform: translate3d(
-        calc(-50% + var(--ph-px)),
-        calc(-50% + var(--ph-py) + 12vh),
-        0
-      )
-      rotate(var(--ph-pr))
-      scale(1); }
-}
-@keyframes ph-done-fever-in {0% { opacity: 0; transform: translateY(4px); }100% { opacity: 1; transform: translateY(0); }
-}
-@keyframes ph-done-flash {0% { opacity: 0.36; }100% { opacity: 0; }
-}
-@keyframes ph-done-shake {0% { transform: translate3d(0, 0, 0) scale(1.02); }18% { transform: translate3d(-6px, 3px, 0) scale(1.02); }36% { transform: translate3d(5px, -3px, 0) scale(1.02); }54% { transform: translate3d(-4px, 2px, 0) scale(1.02); }72% { transform: translate3d(3px, -1px, 0) scale(1.02); }100% { transform: translate3d(0, 0, 0) scale(1); }
-}
-@keyframes ph-done-pop {
-  0% {
-    opacity: 0;
-    transform: scale(0.72);
+
+/* The keyboard is up: one row, and the card gets what is left. */
+@media (max-height: 700px) {
+  .ph-dock.ph-typing {
+    height: auto;
+    padding-block: 16px 12px;
   }
-  60% {
-    opacity: 1;
-    transform: scale(1.08);
+
+  .ph-typing .typed-row {
+    grid-template-columns: 1fr 108px;
   }
-  100% {
-    opacity: 1;
-    transform: scale(1);
+
+  .ph-review .ph-typing input,
+  .ph-review .ph-typing button {
+    height: 62px;
+  }
+
+  .ph-typing .typed-preview {
+    right: 135px;
+    height: 62px;
+    line-height: 62px;
+  }
+
+  .ph-stage-low + .ph-card .ph-target {
+    min-height: 100px;
   }
 }
-@keyframes ph-done-xp-land {
-  0% {
-    transform: scale(1);
-  }
-  45% {
-    transform: scale(1.06);
-  }
-  100% {
-    transform: scale(1);
-  }
+
+@keyframes ph-xp-pop {
+  0% { scale: 0.82; }
+  60% { scale: 1.06; }
+  100% { scale: 1; }
 }
+
 @media (prefers-reduced-motion: reduce) {
-  html.phone .done-card .leaf,
-  html.phone .done-card .ph-done-levelup,
-  html.phone .done-card .ph-done-xp-value.ph-done-xp-landed,
-  html.phone .done-card .ph-done-hero-badge,
-  html.phone .done-card .ph-done-level-reached,
-  html.phone .done-card .ph-done-record-new,
-  html.phone .done-card .ph-done-fever-share,
-  html.phone .done-card .ph-done-burst,
-  html.phone .done-card .ph-done-flash,
-  html.phone .done-card.ph-done-shake {
+  .ph-xp {
     animation: none;
-  }
-
-  html.phone .review-head {
-    transition: none;
-  }
-
-  html.phone .ph-xp-float {
-    bottom: calc(var(--ph-dock-h) + 34px + env(safe-area-inset-bottom));
-    transform: translateX(-50%);
-    animation: ph-fade-out-static 1000ms linear forwards;
   }
 }

@@ -133,7 +133,7 @@ export function JackpotCard({ data, onDismiss }: JackpotCardProps) {
           return;
         }
         const fallback =
-          document.querySelector<HTMLElement>(".review-page") ??
+          document.querySelector<HTMLElement>(".ph-review") ??
           document.querySelector<HTMLElement>(".done-card button") ??
           document.body;
         fallback.focus();

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { JuiceStage } from '../../lib/juice';
 
 /** Colours of the painted set at each combo stage. */
@@ -29,3 +30,9 @@ export const STAGE_PALETTE: Readonly<Record<JuiceStage, StagePalette>> = {
 export const REST_PALETTE: StagePalette = {
   sky: '#19524c', dark: '#0a3330', color: '#b5e1d6', shadow: '#216f61', ray: '#80bfb1', lights: ['#8dffb4'],
 };
+
+/** The palette as CSS variables, for everything drawn around the set. */
+export function stageTheme(stage: JuiceStage, resting = false): CSSProperties {
+  const { color, dark, shadow, sky } = resting ? REST_PALETTE : STAGE_PALETTE[stage];
+  return { '--show-color': color, '--show-dark': dark, '--show-shadow': shadow, '--show-sky': sky } as CSSProperties;
+}
