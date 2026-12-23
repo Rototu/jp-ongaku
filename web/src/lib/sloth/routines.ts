@@ -135,6 +135,16 @@ export const LIGHT_STICKS: readonly Routine[] = STAGES.map((stage) => {
   return [...four, ...four.map(mirror)];
 });
 
+/** Posing for the foil print, one hand up, with a small bob so the print looks alive. */
+export const PORTRAIT: readonly Routine[] = STAGES.map((stage) => {
+  const still = (spec: PoseSpec) =>
+    pose({
+      handL: [-0.75, 0.05, 1], handR: [1.2, 1, 0.6], headRoll: -0.1, headYaw: 0.12, curlR: 0.1,
+      eye: stage === 3 ? 'shades' : 'star', mouth: 5, ...spec,
+    });
+  return [still({}), still({ crouch: -0.05, headRoll: -0.03, chestRoll: 0.04 })];
+});
+
 export type ReactionName = 'hit' | 'miss' | 'foil' | 'stage';
 export interface Reaction {
   name: ReactionName;
