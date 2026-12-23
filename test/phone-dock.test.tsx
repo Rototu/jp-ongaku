@@ -20,7 +20,7 @@ const card: Card = {
 const dock = (props: Partial<ComponentProps<typeof PhoneDock>>): string =>
   renderToStaticMarkup(
     <PhoneDock
-      card={card} options={['sleep', 'night', 'star', 'sky']} choices={[]} correctChoice="sleep" chosen={null}
+      card={card} options={['sleep', 'night', 'star', 'sky']} correctChoice="sleep" chosen={null}
       typedCheck={null} isTypedCard={false} revealed={false} missed={false} xp={null}
       preview={{ again: 0.007, hard: 1, good: 3, easy: 7 }} armed busy={false}
       onPick={nothing} onSubmitTyped={nothing} onReveal={nothing} onGrade={nothing} {...props}

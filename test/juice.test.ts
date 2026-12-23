@@ -317,7 +317,7 @@ describe('XP persistence on grade', () => {
 });
 
 describe('queue jackpot words', () => {
-  test('every word_id card is eligible — vocab, cloze, recall and kana-only — but kana, listening and grammar are not', async () => {
+  test('every word_id card is eligible — vocab, recall and kana-only — but kana, listening and grammar are not', async () => {
     const wordId = addWord({
       lemma: '沈む',
       reading: 'しずむ',
@@ -336,7 +336,6 @@ describe('queue jackpot words', () => {
       glosses: ['sparkling'],
     });
     const vocab = addCard({ kind: 'vocab', wordId });
-    const cloze = addCard({ kind: 'cloze', wordId });
     const recall = addCard({ kind: 'recall', wordId });
     const kanaOnlyWord = addCard({ kind: 'vocab', wordId: kanaWordId });
     const kana = addCard({ kind: 'kana' });
@@ -349,7 +348,7 @@ describe('queue jackpot words', () => {
     const body = await res.json();
 
     expect(Object.keys(body.jackpots).map(Number).sort((a, b) => a - b)).toEqual(
-      [vocab, cloze, recall, kanaOnlyWord].sort((a, b) => a - b),
+      [vocab, recall, kanaOnlyWord].sort((a, b) => a - b),
     );
     for (const ineligible of [kana, listening, grammar, wordlessVocab]) {
       expect(body.jackpots[ineligible]).toBeUndefined();
@@ -426,7 +425,7 @@ describe('queue jackpot words', () => {
     addWordSong(wordId, songB, ownLine, '沈む');
 
     const ownCard = addCard({
-      kind: 'cloze',
+      kind: 'vocab',
       wordId,
       lineId: ownLine,
       songId: songB,
@@ -513,7 +512,7 @@ describe('queue jackpot words', () => {
 
     const noTranslationCard = addCard({ kind: 'vocab', wordId: translatedWord });
     const blankTranslationCard = addCard({
-      kind: 'cloze',
+      kind: 'vocab',
       wordId: blankTranslationWord,
     });
     const noLineCard = addCard({ kind: 'recall', wordId: noLineWord });

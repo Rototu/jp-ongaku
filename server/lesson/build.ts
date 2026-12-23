@@ -3,7 +3,7 @@ import type { AnalyzedToken } from '../nlp/tokenize';
 import { tokenizeLine, lineRomaji, lineKana } from '../nlp/tokenize';
 import { shouldEnroll } from '../nlp/priority';
 import { isLoanword, toRomaji } from '../nlp/kana';
-import { glossesFor, isNegated } from '../nlp/polarity';
+import { isNegated } from '../nlp/polarity';
 import { alignFurigana } from '../nlp/furigana';
 import { getDb, nowIso } from '../db';
 import { freshState } from '../srs/sm2';
@@ -49,33 +49,17 @@ export interface BuildResult {
   cardsPruned: number;
 }
 
-/** Max cloze cards per line — more than this and one song floods the queue. */
-const CLOZE_PER_LINE = 1;
-
-/** Placeholder shown in place of the word a cloze card is asking for. */
-export const CLOZE_BLANK = '＿＿＿';
-
 /**
  * Ruby for a whole line, built by concatenating its tokens' aligned furigana.
- *
- * Pass `blankIdx` to replace one token with the cloze placeholder; the blank
- * carries no ruby, since a reading above the gap would give away the answer.
  */
-export function lineFurigana(
-  tokens: AnalyzedToken[],
-  blankIdx?: number,
-): FuriganaSegment[] {
+export function lineFurigana(tokens: AnalyzedToken[]): FuriganaSegment[] {
   const out: FuriganaSegment[] = [];
-  tokens.forEach((token, i) => {
-    const segments =
-      i === blankIdx ? [{ text: CLOZE_BLANK, ruby: '' }] : token.furigana;
-    for (const seg of segments) {
-      const last = out[out.length - 1];
-      // Merge runs with no ruby so the markup stays compact.
-      if (last && !last.ruby && !seg.ruby) last.text += seg.text;
-      else out.push({ ...seg });
-    }
-  });
+  for (const seg of tokens.flatMap((token) => token.furigana)) {
+    const last = out[out.length - 1];
+    // Merge runs with no ruby so the markup stays compact.
+    if (last && !last.ruby && !seg.ruby) last.text += seg.text;
+    else out.push({ ...seg });
+  }
   return out;
 }
 
@@ -408,7 +392,6 @@ function materialize(
 
     // --- vocabulary ---------------------------------------------------------
     const studyable = tokens.filter((t) => !t.filler && t.entry && t.priority > 0);
-    const enrolledHere: { token: AnalyzedToken; wordId: number }[] = [];
 
     for (const token of studyable) {
       const entry = token.entry!;
@@ -440,7 +423,6 @@ function materialize(
       wordLinks.add(`${row.id}:${lineId}`);
 
       if (shouldEnroll(token.priority)) {
-        enrolledHere.push({ token, wordId: row.id });
         addCard(
           'vocab',
           `vocab:${row.id}`,
@@ -500,49 +482,6 @@ function materialize(
       grammarPoints++;
     }
 
-    // --- cloze --------------------------------------------------------------
-    const clozeTargets = [...enrolledHere]
-      .sort((a, b) => b.token.priority - a.token.priority)
-      .slice(0, CLOZE_PER_LINE);
-
-    for (const { token, wordId } of clozeTargets) {
-      const blanked = tokens
-        .map((t, i) => (i === token.idx ? '＿＿＿' : t.surface))
-        .join('');
-      addCard(
-        'cloze',
-        `cloze:${lineId}:${token.idx}`,
-        {
-          prompt: 'Which word fills the blank?',
-          jp: blanked,
-          // Ruby on the surrounding words, with the blank left unannotated —
-          // otherwise the reading above the gap gives the answer away.
-          furigana: lineFurigana(tokens, token.idx),
-          romaji: tokens
-            .map((t, i) => {
-              if (i === token.idx) return '___';
-              return t.filler ? t.surface : t.romaji;
-            })
-            .join(' ')
-            .replace(/\s{2,}/g, ' ')
-            .trim(),
-          blankIdx: token.idx,
-          choices: [],
-        },
-        {
-          answer: token.surface,
-          reading: token.reading,
-          romaji: token.romaji,
-          furigana: token.furigana,
-          // The answer here is the inflected surface, so the meaning has to
-          // follow it: 見えない is not "to be visible".
-          glosses: glossesFor(token),
-          note: noteForSurface(token),
-        },
-        { wordId, lineId },
-      );
-    }
-
     // --- listening ----------------------------------------------------------
     // Only meaningful with both a timing and a video to play.
     const timeMs = input.lines[lineIdx].timeMs;
@@ -597,11 +536,12 @@ function pruneStale(
   // Vocabulary cards are exempt: a word below the enrolment bar gets no card
   // here, and the user can add one by hand from the song page. Judging those by
   // "did this pass produce the key" would delete every card they chose to study.
-  // Their cleanup runs through the word links below instead.
+  // Their cleanup runs through the word links below instead. Old cloze cards are
+  // kept too: they are no longer studied, but they hold review history.
   const cards = db
     .query<{ id: number; dedupe_key: string }, [number]>(
       `SELECT id, dedupe_key FROM cards
-       WHERE song_id = ? AND kind IN ('cloze', 'grammar', 'listening')`,
+       WHERE song_id = ? AND kind IN ('grammar', 'listening')`,
     )
     .all(songId);
   const stale = cards.filter((c) => !produced.keys.has(c.dedupe_key));

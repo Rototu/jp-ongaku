@@ -48,7 +48,7 @@ void backfillTitles()
   })
   .catch((err) => console.error('[titles] backfill failed:', err));
 
-// Cards made before grammar/cloze/listening carried ruby get it added, so old
+// Cards made before grammar/listening carried ruby get it added, so old
 // decks stop showing bare kanji.
 try {
   const fixed = backfillCardReadings();

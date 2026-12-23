@@ -62,8 +62,8 @@ That serves the UI on <http://localhost:5273> and proxies the API to 5272.
    one per word or expression — each with its own reading, romaji, role, meaning
    and explanation, plus a translation and a literal gloss for the whole line.
    This starts automatically on import.
-4. **Cards.** Vocabulary, grammar patterns, fill-the-blank cloze on real lines, and
-   listening clips when a video is attached.
+4. **Cards.** Vocabulary, grammar patterns on real lines, and listening clips
+   when a video is attached.
 
 ### Correctness guardrails
 
@@ -113,7 +113,6 @@ re-explain the lines, re-time them, fix a title reading, toggle romaji.
   romaji or the headword itself). Unlocks once a word's vocabulary card has held
   for three days, since producing a word is harder than reading it.
 - **Grammar** — what a pattern does, shown against a real line from a song.
-- **Cloze** — a line with one word blanked, four plausible choices.
 - **Listening** — the clip for one line plays, then you reveal the text. Needs a
   YouTube link plus timings.
 - **Katakana** — 113 recognition cards including the classic look-alikes

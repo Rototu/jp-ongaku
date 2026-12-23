@@ -26,7 +26,7 @@ import { PhoneDock } from "./review/PhoneDock";
 import { PhoneHeader } from "./review/PhoneHeader";
 import { ReviewStage, type Milestone } from "./review/ReviewStage";
 import { stageTheme, type Cue } from "../components/stage";
-import { ClozeChoices, MeaningChoices } from "./review/Choices";
+import { MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
@@ -437,11 +437,6 @@ export function Review({
     }
   };
 
-  const choices = useMemo(
-    () => (card && session ? (session.cloze[card.id] ?? []) : []),
-    [card, session],
-  );
-
   /**
    * A listening card's four meanings, and which of them is right.
    *
@@ -489,16 +484,12 @@ export function Review({
   );
 
   /**
-   * Cards whose answer is a reading, typed rather than picked.
-   *
-   * Cloze asks for the missing word and recall asks for the word itself; both
-   * type the reading. A card without a reading on its back (an older cloze, say)
-   * falls back to the old behaviour untouched.
+   * Recall asks for the word itself, and its reading is typed rather than
+   * picked. Without a reading on its back the card falls back to a plain reveal.
    */
   const typedReading = card?.back.reading ?? null;
   const isRecall = card?.kind === "recall";
-  const isTypedCard =
-    (card?.kind === "cloze" || isRecall) && typedReading !== null;
+  const isTypedCard = isRecall && typedReading !== null;
 
   /**
    * A multiple-choice card the user got wrong, which grades itself.
@@ -510,7 +501,6 @@ export function Review({
    * negotiation over an answer the card already marked wrong.
    */
   const isMultipleChoice =
-    (card?.kind === "cloze" && choices.length > 0 && !isTypedCard) ||
     (card?.kind === "listening" && heardChoices.length > 0) ||
     (card?.kind === "kana" && kanaOptions.length > 0) ||
     (card?.kind === "vocab" && vocabOptions.length > 0);
@@ -518,9 +508,8 @@ export function Review({
     if (!isMultipleChoice) return [];
     if (card?.kind === "listening") return heardChoices;
     if (card?.kind === "kana") return kanaOptions;
-    if (card?.kind === "vocab") return vocabOptions;
-    return choices.map((choice) => choice.text);
-  }, [card, isMultipleChoice, choices, heardChoices, kanaOptions, vocabOptions]);
+    return vocabOptions;
+  }, [card, isMultipleChoice, heardChoices, kanaOptions, vocabOptions]);
   let correctChoice = card?.back.answer ?? "";
   if (card?.kind === "listening") correctChoice = heardAnswer;
   else if (card?.kind === "kana")
@@ -725,9 +714,8 @@ export function Review({
    * Meanings worth printing under the answer.
    *
    * A vocab card's answer already *is* its glosses joined together, so repeating
-   * them is noise. A cloze card's answer is Japanese, so its meanings are the
-   * only translation on the card — and dropping them when there is just one, as
-   * this used to, left cards like 聞いて with no meaning shown at all.
+   * them is noise. A recall card's answer is Japanese, so its meanings belong
+   * there even when there is just one.
    */
   const extraGlosses = useMemo(() => {
     const glosses = card?.back.glosses ?? [];
@@ -793,7 +781,7 @@ export function Review({
   const comboStage = stageFor(shownCombo);
   const displayStage: JuiceStage =
     comboBroken && comboStage >= 1 ? comboStage : stage;
-  const prompt = promptForCard(card, isTypedCard);
+  const prompt = promptForCard(card);
   const cardMastery = masteryOf(card.srs);
   // "What's going wrong?" follows a miss. A pick or typed answer the app just
   // marked right is not one, however often the card failed before.
@@ -871,7 +859,6 @@ export function Review({
           <PhoneDock
             card={card}
             options={picks}
-            choices={choices}
             correctChoice={correctChoice}
             chosen={chosen}
             typedCheck={typedCheck}
@@ -1044,16 +1031,7 @@ export function Review({
 
           <CardQuestion card={card} prompt={prompt} />
 
-          {card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
-            <ClozeChoices
-              choices={choices}
-              chosen={chosen}
-              answer={card.back.answer}
-              pick={pick}
-            />
-          )}
-
-          {card.kind !== "cloze" && picks.length > 0 && (
+          {picks.length > 0 && (
             <MeaningChoices
               heardChoices={picks}
               chosen={chosen}

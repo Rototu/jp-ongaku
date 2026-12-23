@@ -8,18 +8,14 @@ const LEGACY_VOCAB_PROMPT = "How do you read this word?";
  * The question a review card asks.
  *
  * Vocabulary cards ask for the meaning, never the reading: the word is shown
- * with its furigana and the user picks an English meaning. A cloze card without
- * a visible word is answered by typing the missing word, so its question says
- * so rather than asking for a reading. Recall keeps its own prompt.
+ * with its furigana and the user picks an English meaning. Every other
+ * kind keeps its own prompt.
  */
-export function promptForCard(card: Card, isTypedCard: boolean): string {
+export function promptForCard(card: Card): string {
   if (card.kind === "vocab") {
     const stored = card.front.prompt?.trim();
     if (!stored || stored === LEGACY_VOCAB_PROMPT) return VOCAB_PROMPT;
     return stored;
-  }
-  if (isTypedCard && card.kind === "cloze") {
-    return "Which word fills the blank? Type it.";
   }
   return card.front.prompt;
 }

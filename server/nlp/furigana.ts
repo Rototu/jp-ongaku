@@ -105,7 +105,7 @@ function kanaAnchoredAlign(surface: string, reading: string): FuriganaSegment[] 
   return segments;
 }
 
-/** Renders segments back to plain kana — used for cloze answers and audio hints. */
+/** Renders segments back to plain kana — used for audio hints. */
 export function segmentsToReading(segments: FuriganaSegment[]): string {
   return segments.map((s) => (s.ruby ? s.ruby : hiragana(s.text))).join('');
 }

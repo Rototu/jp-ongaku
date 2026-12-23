@@ -4,11 +4,10 @@ import { rebuildLesson } from './build';
 /**
  * Re-runs the lesson builder over songs imported before its current behaviour.
  *
- * Card faces are derived data — the dictionary entry a word resolves to, the
- * meaning printed under a cloze answer, whether a negative form is marked as one
- * — and every fix to that derivation used to reach only songs imported after it.
- * A library imported last week kept asking about 菊 "chrysanthemum" for きいて and
- * glossing 見えない as "to be visible".
+ * Card faces are derived data — the dictionary entry a word resolves to,
+ * whether a negative form is marked as one — and every fix to that derivation
+ * used to reach only songs imported after it. A library imported last week kept
+ * asking about 菊 "chrysanthemum" for きいて.
  *
  * The pass is gated on a recorded generation, so it runs once per change rather
  * than on every boot. Bump `BUILD_GENERATION` whenever the builder's output

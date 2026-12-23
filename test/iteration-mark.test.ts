@@ -3,7 +3,7 @@ import { Db } from '../server/sqlite';
 import { _setDbForTests, getDb } from '../server/db';
 import { tokenizeLine, lineRomaji, lineKana } from '../server/nlp/tokenize';
 import { isKanjiChar } from '../server/nlp/kana';
-import { lineFurigana, CLOZE_BLANK } from '../server/lesson/build';
+import { lineFurigana } from '../server/lesson/build';
 import { repairIterationMarks } from '../server/lesson/backfill-cards';
 import type { AnalyzedToken } from '../server/nlp/tokenize';
 import type { CardBack, CardFront, FuriganaSegment } from '../shared/types';
@@ -145,15 +145,6 @@ describe('repair of stored iteration-mark lines and cards', () => {
 
     const oldLineFuri = lineFurigana(old);
     const oldLineRomaji = lineRomaji(old);
-    const targetIdx = old.findIndex((t) => t.surface === '踊ら');
-    const blanked = old.map((t, i) => (i === targetIdx ? CLOZE_BLANK : t.surface)).join('');
-    const clozeBack: CardBack = {
-      answer: '踊ら',
-      reading: 'おどら',
-      romaji: 'odora',
-      furigana: [{ text: '踊', ruby: 'おど' }, { text: 'ら', ruby: '' }],
-      glosses: ['to dance'],
-    };
 
     db.prepare(
       `INSERT INTO songs (id, title, artist, source, created_at)
@@ -165,24 +156,6 @@ describe('repair of stored iteration-mark lines and cards', () => {
     ).run(LINE, JSON.stringify(old));
 
     const cards: { id: number; kind: string; dedupe_key: string; front: CardFront; back: CardBack }[] = [
-      {
-        id: 100,
-        kind: 'cloze',
-        dedupe_key: `cloze:1:${targetIdx}`,
-        front: {
-          prompt: 'Which word fills the blank?',
-          jp: blanked,
-          furigana: lineFurigana(old, targetIdx),
-          romaji: old
-            .map((t, i) => (i === targetIdx ? '___' : t.filler ? t.surface : t.romaji))
-            .join(' ')
-            .replace(/\s{2,}/g, ' ')
-            .trim(),
-          blankIdx: targetIdx,
-          choices: [],
-        },
-        back: clozeBack,
-      },
       {
         id: 101,
         kind: 'grammar',
@@ -241,10 +214,10 @@ describe('repair of stored iteration-mark lines and cards', () => {
     }
     db.prepare(
       `INSERT INTO reviews (id, card_id, ts, quality, ms, given)
-       VALUES (1, 100, '2024-01-02T00:00:00.000Z', 5, 1200, NULL)`,
+       VALUES (1, 101, '2024-01-02T00:00:00.000Z', 5, 1200, NULL)`,
     ).run();
 
-    return { old, targetIdx };
+    return { old };
   }
 
   function snapshot() {
@@ -258,7 +231,7 @@ describe('repair of stored iteration-mark lines and cards', () => {
   }
 
   test('repairs tokens and card faces, preserves history, and is idempotent', async () => {
-    const { old, targetIdx } = await seedBrokenLesson();
+    const { old } = await seedBrokenLesson();
     const db = getDb();
     const before = snapshot();
     const vocabBefore = db.query<{ front: string; back: string }, []>(
@@ -267,7 +240,7 @@ describe('repair of stored iteration-mark lines and cards', () => {
 
     const first = await repairIterationMarks();
     expect(first.lines).toBe(1);
-    expect(first.cards).toBe(3);
+    expect(first.cards).toBe(2);
 
     const tokens = JSON.parse(
       db.query<{ tokens: string }, []>('SELECT tokens FROM lines WHERE id = 1').get()!.tokens,
@@ -289,23 +262,6 @@ describe('repair of stored iteration-mark lines and cards', () => {
       return { front: JSON.parse(row.front) as CardFront, back: JSON.parse(row.back) as CardBack };
     };
 
-    const cloze = readCard(100);
-    expect(cloze.front.jp).toBe(old.map((t, i) => (i === targetIdx ? CLOZE_BLANK : t.surface)).join(''));
-    expect(cloze.front.furigana?.map((s) => s.text).join('')).toBe(cloze.front.jp);
-    expect(cloze.front.furigana?.some((s) => s.text.includes(CLOZE_BLANK) && !s.ruby)).toBe(true);
-    expect(cloze.front.romaji).toContain('___');
-    expect(cloze.front.romaji).toContain('hibi');
-    expect(cloze.front.romaji).not.toContain('々');
-    expectKanjiUnderRuby(cloze.front.furigana ?? []);
-    // The cloze answer is not about the iteration mark and stays intact.
-    expect(cloze.back).toEqual({
-      answer: '踊ら',
-      reading: 'おどら',
-      romaji: 'odora',
-      furigana: [{ text: '踊', ruby: 'おど' }, { text: 'ら', ruby: '' }],
-      glosses: ['to dance'],
-    });
-
     const grammar = readCard(101);
     expect(grammar.front.jp).toBe(LINE);
     expect(grammar.front.furigana?.map((s) => s.text).join('')).toBe(LINE);
@@ -323,7 +279,7 @@ describe('repair of stored iteration-mark lines and cards', () => {
     expectKanjiUnderRuby(listening.back.furigana ?? []);
 
     // Card ids, schedules, reviews and unrelated cards are untouched.
-    for (const card of [100, 101, 102, 103]) {
+    for (const card of [101, 102, 103]) {
       expect(db.query('SELECT id FROM cards WHERE id = ?').get(card)).toEqual({ id: card });
     }
     expect(db.query('SELECT * FROM srs ORDER BY card_id').all()).toEqual(

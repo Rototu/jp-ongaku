@@ -217,11 +217,11 @@ describe('lesson rebuild', () => {
     const song = await importSong();
     const db = getDb();
 
-    // A card left over from an earlier build of the same song: a cloze on a line
-    // that no longer has a blank at that index.
+    // A card left over from an earlier build of the same song: a pattern the line
+    // is no longer read as using.
     db.prepare(
       `INSERT INTO cards (kind, song_id, line_id, dedupe_key, front, back, created_at)
-       VALUES ('cloze', ?, (SELECT id FROM lines WHERE song_id = ? AND idx = 0), 'cloze:stale:9',
+       VALUES ('grammar', ?, (SELECT id FROM lines WHERE song_id = ? AND idx = 0), 'grammar:stale:9',
                '{"prompt":"gone"}', '{"answer":"gone"}', ?)`,
     ).run(song.songId, song.songId, new Date().toISOString());
 
@@ -229,7 +229,7 @@ describe('lesson rebuild', () => {
     expect(res!.cardsPruned).toBeGreaterThan(0);
     expect(
       db
-        .query<{ n: number }, []>("SELECT COUNT(*) AS n FROM cards WHERE dedupe_key = 'cloze:stale:9'")
+        .query<{ n: number }, []>("SELECT COUNT(*) AS n FROM cards WHERE dedupe_key = 'grammar:stale:9'")
         .get()?.n,
     ).toBe(0);
   });

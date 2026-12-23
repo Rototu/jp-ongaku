@@ -5,16 +5,16 @@ import { buildLesson } from '../server/lesson/build';
 import { parsePlain } from '../server/lyrics/lrc';
 import * as srs from '../server/srs/store';
 import { tokenizeLine } from '../server/nlp/tokenize';
-import { glossesFor, isNegated, negateGloss } from '../server/nlp/polarity';
+import { isNegated } from '../server/nlp/polarity';
 import type { Card } from '../shared/types';
 
 /**
  * What a card says a word means.
  *
  * Two failures behind these: a kana-written verb resolving to a homophonous noun
- * (きいて glossed "chrysanthemum", from 菊), and an inflected negative carrying
- * its positive dictionary meaning (見えない glossed "to be visible"). All Japanese
- * here is written by hand for the test.
+ * (きいて glossed "chrysanthemum", from 菊), and an inflected negative saying
+ * nothing about being one (見えない shown as plain 見える). All Japanese here is
+ * written by hand for the test.
  */
 
 beforeEach(() => {
@@ -52,30 +52,14 @@ describe('word class', () => {
 });
 
 describe('negation', () => {
-  test('a negated chunk is recognised and its gloss flipped', async () => {
+  test('a negated chunk is recognised', async () => {
     const tokens = await tokenizeLine('見えない');
-    const token = tokens[0]!;
-    expect(isNegated(token)).toBe(true);
-    expect(glossesFor(token)?.[0]).toBe('not to be seen');
+    expect(isNegated(tokens[0]!)).toBe(true);
   });
 
-  test('an affirmative chunk keeps the dictionary gloss', async () => {
+  test('an affirmative chunk is not', async () => {
     const tokens = await tokenizeLine('見える');
     expect(isNegated(tokens[0]!)).toBe(false);
-    expect(glossesFor(tokens[0]!)?.[0]).toBe('to be seen');
-  });
-
-  test('negateGloss reads correctly for verbs and adjectives', () => {
-    expect(negateGloss('to be visible')).toBe('not to be visible');
-    expect(negateGloss('warm')).toBe('not warm');
-  });
-
-  test('a cloze card on a negative surface says so on its back', async () => {
-    const cards = await cardsFor('見えない星を探している');
-    const cloze = cards.find((c) => c.kind === 'cloze' && c.back.answer === '見えない');
-    expect(cloze).toBeTruthy();
-    expect(cloze!.back.glosses?.[0]?.startsWith('not ')).toBe(true);
-    expect(cloze!.back.note).toContain('Negative form of 見える');
   });
 
   test('a vocab card still asks about the dictionary form', async () => {

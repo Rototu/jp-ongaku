@@ -465,10 +465,6 @@ describe('/review/queue vocab options', () => {
     // The old reading is not offered as a second "word" beside 眠り.
     expect(items).not.toContain('ねむり');
     expect(items).not.toContain('to sleep');
-
-    // Vocab rows do not become cloze word-confusion patterns.
-    const patterns = srs.mistakePatterns();
-    expect(patterns.some((p) => p.kind === 'confusion')).toBe(false);
   });
 
   test('every queued card whose front has kanji carries furigana covering it', async () => {
@@ -517,23 +513,6 @@ describe('/review/queue vocab options', () => {
         romaji: 'hoshi ga hikatte iru',
       },
       back: { answer: '〜ている' },
-    });
-    insertCard({
-      kind: 'cloze',
-      dedupeKey: 'cloze:guard',
-      songId: song,
-      front: {
-        prompt: 'Which word fills the blank?',
-        jp: '夜空に＿＿＿が光っている',
-        furigana: [
-          { text: '夜空', ruby: 'よぞら' },
-          { text: 'に＿＿＿が', ruby: '' },
-          { text: '光', ruby: 'ひか' },
-          { text: 'っている', ruby: '' },
-        ],
-        romaji: 'yozora ni ___ ga hikatte iru',
-      },
-      back: { answer: '星', reading: 'ほし', romaji: 'hoshi', furigana: furigana('星', 'ほし') },
     });
     insertCard({
       kind: 'kanji',

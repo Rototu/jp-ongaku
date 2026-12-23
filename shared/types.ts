@@ -6,7 +6,6 @@ export type CardKind =
   | 'vocab'
   | 'recall'
   | 'grammar'
-  | 'cloze'
   | 'listening'
   | 'kana'
   | 'kanji';
@@ -189,22 +188,7 @@ export interface CardFront {
   romaji?: string;
   /** Recall: the English meaning the user answers in Japanese. */
   meaning?: string;
-  /** Cloze: the line with the target replaced by a blank. */
-  blankIdx?: number;
   audio?: { youtubeId: string; startMs: number; endMs: number } | null;
-  choices?: string[];
-}
-
-/**
- * One multiple-choice option on a cloze card.
- *
- * Carries its own reading: the options are Japanese the user has to read in
- * order to answer, so bare kanji makes the card unanswerable rather than harder.
- */
-export interface ClozeChoice {
-  text: string;
-  furigana: FuriganaSegment[];
-  romaji: string;
 }
 
 export interface CardBack {
@@ -244,7 +228,6 @@ export interface GradePreview {
  */
 export interface ReviewQueue {
   cards: Card[];
-  cloze: Record<number, ClozeChoice[]>;
   listening: Record<number, string[]>;
   /** Kana: romaji look-alikes on offer, the right one among them. */
   kana?: Record<number, string[]>;

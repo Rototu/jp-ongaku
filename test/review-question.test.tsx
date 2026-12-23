@@ -42,10 +42,9 @@ const FURIGANA = [
 ];
 
 /** One realistic card of every kind; every Japanese front carries ruby. */
-const CASES: { kind: CardKind; card: Card; typed: boolean; prompt: string }[] = [
+const CASES: { kind: CardKind; card: Card; prompt: string }[] = [
   {
     kind: 'vocab',
-    typed: false,
     prompt: 'What does this word mean?',
     card: card('vocab', {
       prompt: 'What does this word mean?',
@@ -55,29 +54,7 @@ const CASES: { kind: CardKind; card: Card; typed: boolean; prompt: string }[] = 
     }, { answer: 'to sleep; sleeping' }),
   },
   {
-    kind: 'cloze',
-    typed: true,
-    prompt: 'Which word fills the blank? Type it.',
-    card: card('cloze', {
-      prompt: 'Which word fills the blank?',
-      jp: '夜空に＿＿＿が光っている',
-      furigana: [
-        { text: '夜空', ruby: 'よぞら' },
-        { text: 'に＿＿＿が', ruby: '' },
-        { text: '光', ruby: 'ひか' },
-        { text: 'っている', ruby: '' },
-      ],
-      romaji: 'yozora ni ___ ga hikatte iru',
-    }, {
-      answer: '星',
-      reading: 'ほし',
-      romaji: 'hoshi',
-      furigana: [{ text: '星', ruby: 'ほし' }],
-    }),
-  },
-  {
     kind: 'recall',
-    typed: true,
     prompt: 'How do you say this in Japanese?',
     card: card('recall', {
       prompt: 'How do you say this in Japanese?',
@@ -91,7 +68,6 @@ const CASES: { kind: CardKind; card: Card; typed: boolean; prompt: string }[] = 
   },
   {
     kind: 'grammar',
-    typed: false,
     prompt: 'What does 〜ている do?',
     card: card('grammar', {
       prompt: 'What does 〜ている do?',
@@ -107,19 +83,16 @@ const CASES: { kind: CardKind; card: Card; typed: boolean; prompt: string }[] = 
   },
   {
     kind: 'listening',
-    typed: false,
     prompt: 'What is this line saying?',
     card: card('listening', { prompt: 'What is this line saying?' }),
   },
   {
     kind: 'kana',
-    typed: false,
     prompt: 'Which romaji is this?',
     card: card('kana', { prompt: 'Which romaji is this?', jp: 'シ' }, { answer: 'shi' }),
   },
   {
     kind: 'kanji',
-    typed: false,
     prompt: 'What is this kanji?',
     card: card('kanji', {
       prompt: 'What is this kanji?',
@@ -133,27 +106,26 @@ const CASES: { kind: CardKind; card: Card; typed: boolean; prompt: string }[] = 
 describe('review question guard', () => {
   test('every card kind has a case (no kind is left untested)', () => {
     const kinds = new Set(CASES.map((c) => c.kind));
-    expect(kinds.size).toBe(7);
+    expect(kinds.size).toBe(6);
   });
 
-  test('prompts never ask how to read a word: vocab asks the meaning, cloze the blank', () => {
+  test('prompts never ask how to read a word: vocab asks the meaning', () => {
     for (const c of CASES) {
-      const prompt = promptForCard(c.card, c.typed);
+      const prompt = promptForCard(c.card);
       expect(prompt).toBe(c.prompt);
       expect(prompt).not.toContain('How do you read');
-      expect(prompt).not.toContain('read the missing word');
     }
     const legacyVocab = card('vocab', {
       prompt: 'How do you read this word?',
       jp: '眠り',
       furigana: FURIGANA,
     }, { answer: 'to sleep' });
-    expect(promptForCard(legacyVocab, false)).toBe('What does this word mean?');
+    expect(promptForCard(legacyVocab)).toBe('What does this word mean?');
   });
 
   test('a front containing kanji is never shown without furigana', () => {
     for (const c of CASES) {
-      const prompt = promptForCard(c.card, c.typed);
+      const prompt = promptForCard(c.card);
       if (c.card.front.jp && HAS_KANJI.test(c.card.front.jp)) {
         const segments = c.card.front.furigana ?? [];
         // If this fails, the fixture itself is unsafe: add the ruby.
@@ -186,7 +158,7 @@ describe('review question guard', () => {
 
   test('the phone asks what a word means, with its furigana', () => {
     const vocab = CASES.find((c) => c.kind === 'vocab')!;
-    const html = phoneCard(vocab.card, promptForCard(vocab.card, false));
+    const html = phoneCard(vocab.card, promptForCard(vocab.card));
     expect(html).toContain('<rt>ねむ</rt>');
     expect(html).toContain('What does it mean?');
     expect(html).not.toContain('read');
@@ -218,8 +190,8 @@ describe('the lyric on the phone card', () => {
     expect(show('vocab', true)).toContain('From sleep');
   });
 
-  test.each(['recall', 'cloze'] as const)('a %s card hides the lyric until it is answered', (kind) => {
-    expect(show(kind, false)).not.toContain('<mark>');
-    expect(show(kind, true)).toContain('<mark>');
+  test('a recall card hides the lyric until it is answered', () => {
+    expect(show('recall', false)).not.toContain('<mark>');
+    expect(show('recall', true)).toContain('<mark>');
   });
 });

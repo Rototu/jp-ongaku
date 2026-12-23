@@ -20,7 +20,6 @@ export function kindLabel(kind: CardKind): string {
     vocab: 'vocabulary',
     recall: 'say it in Japanese',
     grammar: 'grammar',
-    cloze: 'fill the blank',
     listening: 'listening',
     kana: 'katakana',
     kanji: 'kanji',
