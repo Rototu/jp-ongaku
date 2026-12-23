@@ -411,6 +411,13 @@ export function Review({
     advance();
   }, [advance]);
 
+  // The jackpot card is phone-only. Rotating past the phone breakpoint while it
+  // is open unmounts it, so close it the same way "Keep it" would rather than
+  // leaving the review blocked behind a card that is no longer drawn.
+  useEffect(() => {
+    if (jackpot && !phone) dismissJackpot();
+  }, [jackpot, phone, dismissJackpot]);
+
   const playClip = useCallback(() => {
     if (card?.front.audio && player) {
       player.playClip(card.front.audio.startMs, card.front.audio.endMs);
