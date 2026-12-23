@@ -1,12 +1,10 @@
 import "./review/phone-review.css";
 import {
-  Fragment,
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
-  type CSSProperties,
 } from "react";
 import { api } from "../lib/api";
 import { usePhone } from "../lib/usePhone";
@@ -27,6 +25,8 @@ import {
   PhoneAnswerDetails,
   PhoneChoiceResult,
 } from "./review/AnswerZone";
+import { ReviewStage, type Milestone } from "./review/ReviewStage";
+import type { Cue } from "../components/stage";
 import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
@@ -34,13 +34,14 @@ import { checkReading, type ReadingCheck } from "../../../shared/kana";
 import { CardQuestion, promptForCard } from "./review/question";
 import type { XpFacts, XpGradeResult } from "../../../shared/xp";
 import {
+  beatClock,
   haptic,
   initialJuice,
   isMilestone,
   JackpotRolls,
+  now,
   setMuted,
   sound,
-  STAGE_INFO,
   stageFor,
   useMuted,
   verdictFor,
@@ -78,59 +79,11 @@ export interface ReviewOptions {
 /** Cards a session asks for when the caller has no opinion — about four minutes. */
 const DEFAULT_LIMIT = 30;
 
-interface MilestoneBurstState {
-  id: number;
-  combo: number;
-  stage: JuiceStage;
-}
+/** How long a milestone banner stays, its fade included. */
+const BANNER_MS = 1700;
 
-/** Stage name with per-kanji furigana; ruby stays inside its own inline span. */
-function StageRuby({ stage, className }: { stage: JuiceStage; className: string }) {
-  const info = STAGE_INFO[stage];
-  if (info.segments.length === 0) return null;
-  return (
-    <span className={className}>
-      <ruby>
-        {info.segments.map((segment, index) => (
-          <Fragment key={index}>
-            {segment.text}
-            <rt>{segment.rt}</rt>
-          </Fragment>
-        ))}
-      </ruby>
-    </span>
-  );
-}
-
-/** Brief phone-only milestone stamp in the existing .ph-fx overlay. */
-function MilestoneBurst({ burst }: { burst: MilestoneBurstState }) {
-  const info = STAGE_INFO[burst.stage];
-  let angles = [0, 45, 90, 135, 180, 225, 270, 315];
-  if (burst.stage === 1) angles = [0, 90, 180, 270];
-  else if (burst.stage === 2) angles = [0, 60, 120, 180, 240, 300];
-  return (
-    <div className="ph-milestone" data-stage={burst.stage}>
-      <span className="ph-milestone-ring ph-milestone-ring-1" />
-      {burst.stage >= 2 && <span className="ph-milestone-ring ph-milestone-ring-2" />}
-      <div className="ph-milestone-sparks">
-        {angles.map((angle) => (
-          <span
-            key={angle}
-            className="ph-milestone-spark"
-            style={{ "--ph-angle": `${angle}deg` } as CSSProperties}
-          />
-        ))}
-      </div>
-      <div className="ph-milestone-card">
-        <div className="ph-milestone-num">×{burst.combo}</div>
-        <div className="ph-milestone-meta">
-          <StageRuby stage={burst.stage} className="ph-milestone-jp" />
-          <span className="ph-milestone-en">{info.en}</span>
-        </div>
-      </div>
-    </div>
-  );
-}
+/** Below this many pixels of screen the full stage would push the answer off the card. */
+const FULL_STAGE_MIN_HEIGHT = 820;
 
 /** Dev-only deterministic jackpot override (`?jackpot=1`); folded away in builds. */
 function devForcedJackpot(): boolean {
@@ -153,6 +106,7 @@ export function Review({
 }) {
   const phone = usePhone();
   const muted = useMuted();
+  const [shortScreen] = useState(() => window.innerHeight < FULL_STAGE_MIN_HEIGHT);
   const [session, setSession] = useState<Session | null>(null);
   const [pos, setPos] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -173,7 +127,9 @@ export function Review({
   const [juice, setJuice] = useState<JuiceState>(() => initialJuice());
   const [comboBrokenFrom, setComboBrokenFrom] = useState<number | null>(null);
   const [comboPop, setComboPop] = useState(0);
-  const [milestone, setMilestone] = useState<MilestoneBurstState | null>(null);
+  const [milestone, setMilestone] = useState<Milestone | null>(null);
+  /** What the sloth reacts to. A miss holds until the next card. */
+  const [cue, setCue] = useState<Cue | null>(null);
   const [xpFloats, setXpFloats] = useState<
     { id: number; amount: number; fever: boolean }[]
   >([]);
@@ -239,6 +195,7 @@ export function Review({
         milestoneTimer.current = null;
       }
       setMilestone(null);
+      setCue(null);
       for (const timer of floatTimers.current.values()) clearTimeout(timer);
       floatTimers.current.clear();
       setXpFloats([]);
@@ -369,7 +326,7 @@ export function Review({
           milestoneTimer.current = setTimeout(() => {
             setMilestone(null);
             milestoneTimer.current = null;
-          }, 1200);
+          }, BANNER_MS);
         }
       }
       if (outcome.result.comboBroken) {
@@ -382,9 +339,15 @@ export function Review({
         setComboBrokenFrom(previousCombo);
         breakTimer.current = setTimeout(() => setComboBrokenFrom(null), 650);
       }
+      if (correct) {
+        const { combo } = outcome.result.state;
+        const climbed = combo > previousCombo && isMilestone(combo);
+        beatClock.hit(stageFor(combo), now());
+        setCue({ name: climbed ? "stage" : "hit" });
+      } else {
+        setCue({ name: "miss" });
+      }
       if (feedback) {
-        const correct =
-          source.kind === "self" ? source.quality >= 3 : source.correct;
         if (correct) {
           sound.correct(outcome.result.state.combo);
           haptic("correct", undefined, {
@@ -421,6 +384,7 @@ export function Review({
   const advance = useCallback(() => {
     setRevealed(false);
     setChosen(null);
+    setCue((last) => (last?.name === "miss" ? null : last));
     setPos((p) => p + 1);
   }, []);
 
@@ -843,8 +807,6 @@ export function Review({
   const comboStage = stageFor(shownCombo);
   const displayStage: JuiceStage =
     comboBroken && comboStage >= 1 ? comboStage : stage;
-  const stripStage: JuiceStage = displayStage === 0 ? 1 : displayStage;
-  const stripInfo = STAGE_INFO[stripStage];
   const prompt = promptForCard(card, isTypedCard);
   const cardMastery = masteryOf(card.srs);
   // "What's going wrong?" follows a miss. A pick or typed answer the app just
@@ -992,28 +954,6 @@ export function Review({
                 {kindLabel(card.kind)}
               </div>
             </div>
-            <div className="ph-combo-slot" aria-live="polite">
-              {(juice.combo >= 2 || comboBroken) && (
-                <span
-                  key={comboBroken ? `brk-${comboPop}` : `c-${comboPop}`}
-                  className={`ph-combo${comboBroken ? " ph-combo-broken" : ""}${
-                    !comboBroken && isMilestone(shownCombo)
-                      ? " ph-combo-milestone"
-                      : ""
-                  }`}
-                  data-stage={comboStage}
-                  data-sub={comboStage === 0 ? shownCombo : undefined}
-                  aria-label={
-                    comboBroken ? "Combo broken" : `Combo ${shownCombo}`
-                  }
-                >
-                  <span className="ph-combo-x" aria-hidden="true">
-                    ×
-                  </span>
-                  {shownCombo}
-                </span>
-              )}
-            </div>
             <button
               type="button"
               className="ph-mute"
@@ -1080,35 +1020,16 @@ export function Review({
       </div>
 
       {phone && (
-        <div
-          className={`ph-fever-slot${juice.fever ? " ph-slot-on" : ""}`}
-          aria-hidden={!juice.fever}
-        >
-          <div className="ph-fever-strip" role={juice.fever ? "status" : undefined}>
-            <div className="ph-fever-track">
-              {[0, 1].map((half) => (
-                <div
-                  className="ph-fever-group"
-                  key={half}
-                  aria-hidden={half === 1 || undefined}
-                >
-                  {[0, 1, 2, 3].map((idx) => (
-                    <span className="ph-fever-item" key={idx}>
-                      {stripStage >= 3 && (
-                        <span className="ph-fever-sep" aria-hidden="true">
-                          {stripStage >= 4 ? "★" : "✦"}
-                        </span>
-                      )}
-                      <StageRuby stage={stripStage} className="ph-fever-jp" />
-                      <span className="ph-fever-en">{stripInfo.en}</span>
-                      <b className="ph-fever-mult">XP ×2</b>
-                    </span>
-                  ))}
-                </div>
-              ))}
-            </div>
-          </div>
-        </div>
+        <ReviewStage
+          combo={shownCombo}
+          stage={displayStage}
+          broken={comboBroken}
+          resting={cue?.name === "miss"}
+          cue={cue}
+          compact={isTypedCard || card.kind === "listening" || shortScreen}
+          milestone={milestone}
+          beat={comboPop}
+        />
       )}
 
       <div className="review-body">
@@ -1255,7 +1176,6 @@ export function Review({
 
       {phone && (
         <div className="ph-fx" aria-hidden="true">
-          {milestone && <MilestoneBurst key={milestone.id} burst={milestone} />}
           {xpFloats.map((float) => (
             <span
               key={float.id}
