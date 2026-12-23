@@ -1,5 +1,5 @@
 import { getDb, nowIso } from '../db';
-import { schedule, daysUntil, LEECH_THRESHOLD, MATURE_DAYS, freshState } from './sm2';
+import { schedule, previewOf, daysUntil, LEECH_THRESHOLD, MATURE_DAYS, freshState } from '../../shared/sm2';
 import { lineFurigana } from '../lesson/build';
 import { unlockRecallCards } from './recall';
 import { lineRomaji, type AnalyzedToken } from '../nlp/tokenize';
@@ -16,7 +16,7 @@ import type {
   TroubleCluster,
   GradePreview,
 } from '../../shared/types';
-import { levelFor, xpFor, type XpFacts, type XpGradeResult } from '../../shared/xp';
+import { levelFor, selfFacts, xpFor, type XpFacts, type XpGradeResult } from '../../shared/xp';
 
 /** A cached JSON column this server wrote itself; a bad row degrades, not 500s. */
 function parseCached<T>(text: string, fallback: T): T {
@@ -285,14 +285,7 @@ export function grade(
   // Desktop and old clients send no juice facts. They still earn flat XP so a
   // card graded anywhere counts, and the guardrail holds: self-grades never
   // build combo or drops.
-  const facts: XpFacts = juice ?? {
-    mode: 'self',
-    correct: quality >= 3,
-    peeked: false,
-    combo: 0,
-    fever: false,
-    jackpot: false,
-  };
+  const facts = juice ?? selfFacts(quality);
 
   const xp = db.transaction(() => {
     db.prepare(
@@ -884,11 +877,7 @@ export function previewIntervals(cardId: number): GradePreview {
     ? { ease: row.ease, intervalDays: row.interval_days, reps: row.reps, lapses: row.lapses }
     : { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0 };
 
-  return {
-    hard: schedule(state, 3).intervalDays,
-    good: schedule(state, 4).intervalDays,
-    easy: schedule(state, 5).intervalDays,
-  };
+  return previewOf(state);
 }
 
 /**

@@ -1,5 +1,5 @@
 import { getDb, nowIso } from '../db';
-import { freshState } from './sm2';
+import { freshState } from '../../shared/sm2';
 import { normalizeReading, typedToKana } from '../../shared/kana';
 import type { CardBack, CardFront, FuriganaSegment } from '../../shared/types';
 

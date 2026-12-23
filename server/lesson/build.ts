@@ -6,7 +6,7 @@ import { isLoanword, toRomaji } from '../nlp/kana';
 import { isNegated } from '../nlp/polarity';
 import { alignFurigana } from '../nlp/furigana';
 import { getDb, nowIso } from '../db';
-import { freshState } from '../srs/sm2';
+import { freshState } from '../../shared/sm2';
 import type { ParsedLine } from '../lyrics/lrc';
 import { groupVerses } from '../lyrics/lrc';
 import { annotate } from './titles';
