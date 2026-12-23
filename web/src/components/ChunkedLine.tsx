@@ -106,14 +106,18 @@ export function ChunkedLine({
   );
 }
 
-function ChunkDetail({
+/** Everything about one word: what it means, why it is in this form, and where to ask more. */
+export function ChunkDetail({
   chunk,
   lineText,
   songId,
+  children,
 }: {
   chunk: AiChunk;
   lineText: string;
   songId: number;
+  /** Shown between the explanation and the examples. */
+  children?: React.ReactNode;
 }) {
   return (
     <div className={`chunk-detail c${roleColorIdx(chunk.role)}`}>
@@ -148,6 +152,7 @@ function ChunkDetail({
           <RubyText text={chunk.explanation} />
         </div>
       )}
+      {children}
       <WordExtras
         word={{
           term: chunk.text,

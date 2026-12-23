@@ -534,3 +534,33 @@ describe('queue jackpot words', () => {
     expect(noLine.line).toBeNull();
   });
 });
+
+describe('queue line breakdowns', () => {
+  test('each analysed line is sent once, for word cards and line cards alike', async () => {
+    const songId = addSong('Breakdown');
+    const wordId = addWord({
+      lemma: '光る',
+      reading: 'ひかる',
+      romaji: 'hikaru',
+      furigana: [{ text: '光', ruby: 'ひか' }, { text: 'る', ruby: '' }],
+      glosses: ['to shine'],
+    });
+    const read = addLine({ songId, text: '星が光る', translation: 'Stars shine' });
+    const unread = addLine({ songId, text: '夜が来る' });
+    getDb()
+      .prepare('UPDATE line_analysis SET chunks = ?, literal = ? WHERE line_id = ?')
+      .run(JSON.stringify([{ text: '星が光る', role: 'expression' }]), 'star shine', read);
+    addWordSong(wordId, songId, read, '光る');
+    addCard({ kind: 'vocab', wordId });
+    addCard({ kind: 'listening', songId, lineId: read });
+    addCard({ kind: 'listening', songId, lineId: unread });
+
+    const { lines } = await (await api.request('/review/queue?limit=50')).json();
+    expect(Object.keys(lines)).toEqual([String(read)]);
+    expect(lines[read]).toMatchObject({
+      songId,
+      text: '星が光る',
+      analysis: { translation: 'Stars shine', literal: 'star shine', notes: [], chunks: [{ text: '星が光る' }] },
+    });
+  });
+});

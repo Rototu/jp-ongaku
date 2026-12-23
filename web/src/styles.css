@@ -652,6 +652,22 @@ h3 {
  white-space: nowrap;
 }
 
+.kanji-row {
+ display: flex;
+ gap: 12px;
+ align-items: flex-start;
+}
+
+.kanji-row .glyph {
+ font-family: var(--jp);
+ font-size: 40px;
+ font-weight: 700;
+ line-height: 1;
+ width: 44px;
+ text-align: center;
+ flex-shrink: 0;
+}
+
 /* Hooks are prose among data — the rule stops them reading as another field. */
 .mnemo {
  margin-top: 7px;
@@ -2580,6 +2596,7 @@ rt {
  * thing to watch.
  */
 .stage .working,
+.mnemo.waiting,
 .stage-pop .mnemo.waiting {
  display: flex;
  align-items: center;
@@ -2593,7 +2610,7 @@ rt {
 }
 
 .stage .working .blip,
-.stage-pop .mnemo.waiting .blip {
+.mnemo.waiting .blip {
  width: 6px;
  height: 6px;
  border-radius: 50%;
@@ -2931,21 +2948,12 @@ rt {
  color: var(--sage);
 }
 
-.stage-pop .kanji-row {
- display: flex;
- gap: 12px;
- align-items: flex-start;
+.stage-pop .kanji-row .cap {
+ color: #5f8a6f;
 }
 
-.stage-pop .kanji-col .glyph {
- font-family: var(--jp);
- font-size: 40px;
- font-weight: 700;
+.stage-pop .glyph {
  color: var(--lime);
- line-height: 1;
- width: 44px;
- text-align: center;
- flex-shrink: 0;
 }
 
 .shadow-meter {

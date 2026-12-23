@@ -18,6 +18,7 @@ import { ROLE_CATEGORIES } from "../../../shared/roles";
 import { useSongWords } from "./song/useSongWords";
 import { ReadingEditor, ContextEditor, OffsetEditor } from "./song/editors";
 import { LyricLine } from "./song/LyricLine";
+import { Sheet } from "../components/Sheet";
 import { WordGarden } from "./song/WordGarden";
 
 /**
@@ -1127,51 +1128,19 @@ export function SongView({
 
         {phone && (
           <>
-            {sheetOpen && (
-              <div
-                className="ph-scrim"
-                onClick={() => closeWordSheetBack()}
-                aria-hidden="true"
-              />
-            )}
-            <div
-              className={`ph-sheet ph-word-sheet${sheetOpen ? " open" : ""}`}
-              aria-hidden={!sheetOpen}
+            <Sheet
+              open={sheetOpen}
+              onClose={() => closeWordSheetBack()}
+              closeLabel="Close word details"
             >
-              <div className="ph-sheet-top">
-                <span className="ph-grab" />
-                <button
-                  className="ph-sheet-x"
-                  onClick={() => closeWordSheetBack()}
-                  aria-label="Close word details"
-                >
-                  ✕
-                </button>
-              </div>
               <div className="ph-word-body" ref={setSheetTarget} />
-            </div>
+            </Sheet>
 
-            {sectionsOpen && (
-              <div
-                className="ph-scrim"
-                onClick={() => closeSectionsBack()}
-                aria-hidden="true"
-              />
-            )}
-            <div
-              className={`ph-sheet ph-sections-sheet${sectionsOpen ? " open" : ""}`}
-              aria-hidden={!sectionsOpen}
+            <Sheet
+              open={sectionsOpen}
+              onClose={() => closeSectionsBack()}
+              closeLabel="Close sections"
             >
-              <div className="ph-sheet-top">
-                <span className="ph-grab" />
-                <button
-                  className="ph-sheet-x"
-                  onClick={() => closeSectionsBack()}
-                  aria-label="Close sections"
-                >
-                  ✕
-                </button>
-              </div>
               <div className="ph-sheet-title">Sections</div>
               <div className="ph-sections-body">
                 <div className="ph-sections-list">
@@ -1228,7 +1197,7 @@ export function SongView({
                   })}
                 </div>
               </div>
-            </div>
+            </Sheet>
           </>
         )}
 

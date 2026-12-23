@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Card, CardBack, CardFront, CardKind, JackpotLine } from '../shared/types';
+import type { Card, CardBack, CardFront, CardKind, JackpotLine, ReviewLine } from '../shared/types';
 import { PhoneCard } from '../web/src/views/review/PhoneCard';
 import { CardQuestion, promptForCard } from '../web/src/views/review/question';
 
@@ -28,9 +28,9 @@ function card(kind: CardKind, front: CardFront, back: CardBack = { answer: 'x' }
 
 const nothing = () => {};
 
-function phoneCard(card: Card, prompt: string, { line = null, revealed = false }: { line?: JackpotLine | null; revealed?: boolean } = {}): string {
+function phoneCard(card: Card, prompt: string, { line = null, breakdown = null, revealed = false }: { line?: JackpotLine | null; breakdown?: ReviewLine | null; revealed?: boolean } = {}): string {
   return renderToStaticMarkup(
-    <PhoneCard card={card} prompt={prompt} line={line} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]}>
+    <PhoneCard card={card} prompt={prompt} line={line} breakdown={breakdown} onWord={nothing} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]} grading={null}>
       {null}
     </PhoneCard>,
   );
@@ -167,6 +167,7 @@ describe('review question guard', () => {
 
 describe('the lyric on the phone card', () => {
   const line: JackpotLine = {
+    id: 1,
     text: '眠りから',
     furigana: FURIGANA,
     parts: [
@@ -193,5 +194,87 @@ describe('the lyric on the phone card', () => {
   test('a recall card hides the lyric until it is answered', () => {
     expect(show('recall', false)).not.toContain('<mark>');
     expect(show('recall', true)).toContain('<mark>');
+  });
+});
+
+describe('the lyric word by word', () => {
+  const chunk = (text: string, ruby: string, role: string) => ({
+    text, reading: ruby || text, romaji: '', furigana: [{ text, ruby }], colorIdx: 0, role, meaning: `${role} meaning`, explanation: '', readingCheck: 'verified' as const,
+  });
+  const breakdown: ReviewLine = {
+    songId: 1,
+    text: '星が 光る',
+    analysis: {
+      translation: 'Stars shine',
+      literal: 'star [subject] shine',
+      notes: [{ key: 'ga', pattern: 'が', explanation: 'Marks the subject.', jlpt: 5 }],
+      provider: 'test',
+      chunks: [chunk('星', 'ほし', 'noun'), chunk('が', '', 'particle'), chunk('光る', 'ひかる', 'verb')],
+    },
+  };
+  const line: JackpotLine = {
+    id: 1, text: breakdown.text, furigana: [], parts: [], highlight: '光る', translation: 'Stars shine', romaji: '', songTitle: 'S', songTitleFurigana: null,
+  };
+  const words = (html: string) => html.match(/<button[^>]*ph-word.*?<\/button>/g) ?? [];
+  const vocab = CASES.find((c) => c.kind === 'vocab')!;
+  const grammar = CASES.find((c) => c.kind === 'grammar')!;
+  const listening = CASES.find((c) => c.kind === 'listening')!;
+
+  test('answering colours the words by role and makes them tappable', () => {
+    const before = phoneCard(vocab.card, vocab.prompt, { line, breakdown });
+    expect(words(before)).toHaveLength(3);
+    expect(words(before).every((w) => w.includes('disabled'))).toBe(true);
+    expect(before).not.toMatch(/class="c\d"/);
+
+    const after = phoneCard(vocab.card, vocab.prompt, { line, breakdown, revealed: true });
+    expect(words(after)).toHaveLength(3);
+    expect(words(after).some((w) => w.includes('disabled'))).toBe(false);
+    expect(after.match(/class="c\d"/g)).toEqual(['class="c0"', 'class="c2"', 'class="c1"']);
+  });
+
+  test('nothing about the line is given away before the answer', () => {
+    for (const c of [vocab, listening, grammar]) {
+      const html = phoneCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown });
+      expect(html).not.toContain('Stars shine');
+      expect(html).not.toContain('star [subject] shine');
+      expect(html).not.toContain('Marks the subject.');
+    }
+    expect(words(phoneCard(listening.card, listening.prompt, { breakdown }))).toHaveLength(0);
+  });
+
+  test('every card about a line shows its translation, literal reading and grammar', () => {
+    for (const c of [vocab, listening, grammar]) {
+      const html = phoneCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown, revealed: true });
+      expect(html).toContain('Stars shine');
+      expect(html).toContain('star [subject] shine');
+      expect(html).toContain('Marks the subject.');
+      expect(words(html)).toHaveLength(3);
+    }
+  });
+
+  test('the word asked about is marked, and the space the lyric has is kept', () => {
+    const html = phoneCard(vocab.card, vocab.prompt, { line, breakdown });
+    expect(words(html).filter((w) => w.includes('ph-asked'))).toHaveLength(1);
+    expect(words(html).find((w) => w.includes('ph-asked'))).toContain('光る');
+    expect(html).toContain('<span> <button');
+  });
+
+  test('the right word is marked when the split adds its own spaces', () => {
+    const text = '小さな肩 震える今';
+    const spaced: ReviewLine = {
+      ...breakdown,
+      text,
+      analysis: {
+        ...breakdown.analysis,
+        chunks: [chunk('小さな', '', 'adjective'), chunk('肩', 'かた', 'noun'), chunk(' ', '', 'other'), chunk('震える', 'ふるえる', 'verb'), chunk('今', 'いま', 'noun')],
+      },
+    };
+    const asked = (highlight: string) =>
+      words(phoneCard(vocab.card, vocab.prompt, { line: { ...line, text, highlight }, breakdown: spaced })).filter((w) => w.includes('ph-asked'));
+    for (const word of ['肩', '震える']) {
+      expect(asked(word)).toHaveLength(1);
+      expect(asked(word)[0]).toContain(word);
+    }
+    expect(words(phoneCard(vocab.card, vocab.prompt, { line, breakdown: spaced }))).toHaveLength(4);
   });
 });

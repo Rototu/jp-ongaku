@@ -23,6 +23,7 @@ import { SessionComplete } from "./review/SessionComplete";
 import { AnswerZone, GhostActions, ReasonPanel } from "./review/AnswerZone";
 import { PhoneCard } from "./review/PhoneCard";
 import { PhoneDock } from "./review/PhoneDock";
+import { useWordSheet } from "./review/LineBreakdown";
 import { PhoneHeader } from "./review/PhoneHeader";
 import { ReviewStage, type Milestone } from "./review/ReviewStage";
 import { stageTheme, type Cue } from "../components/stage";
@@ -634,10 +635,18 @@ export function Review({
     ],
   );
 
+  const lineId = card && (session?.jackpots?.[card.id]?.line?.id ?? card.lineId);
+  const breakdown = (lineId && session?.lines?.[lineId]) || null;
+  const {
+    openWord,
+    sheetOpen,
+    sheet: wordSheet,
+  } = useWordSheet(breakdown, revealed && !busyState && !jackpot);
+
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!card || jackpot) return;
+      if (!card || jackpot || sheetOpen) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -648,6 +657,14 @@ export function Review({
       // report only one of the two for the space bar.
       const isSpace =
         e.code === "Space" || e.key === " " || e.key === "Spacebar";
+
+      // On a word of the lyric these keys open it.
+      if (
+        (isSpace || e.key === "Enter") &&
+        e.target instanceof Element &&
+        e.target.closest(".ph-word")
+      )
+        return;
 
       // A multiple-choice card is answered, never revealed: 1-4 take the pick.
       // Space would otherwise open the answer with nothing staked on it, and the
@@ -708,6 +725,7 @@ export function Review({
     pick,
     given,
     jackpot,
+    sheetOpen,
   ]);
 
   /**
@@ -827,6 +845,8 @@ export function Review({
             card={card}
             prompt={prompt}
             line={word?.line ?? null}
+            breakdown={breakdown}
+            onWord={openWord}
             revealed={revealed}
             selfGraded={chosen === null && !typedCheck}
             peek={hasRomaji ? peek : null}
@@ -835,18 +855,22 @@ export function Review({
             playClip={playClip}
             mnemonic={mnemonic ?? card.back.mnemonic ?? null}
             glosses={extraGlosses}
+            grading={
+              <>
+                {isRecall && typedCheck && !typedCheck.correct && (
+                  <p className="ph-note">
+                    Another word with this meaning counts too. Grade yourself.
+                  </p>
+                )}
+                <ReasonPanel
+                  card={card}
+                  askReason={askReason}
+                  reason={reason}
+                  setReason={setReason}
+                />
+              </>
+            }
           >
-            {isRecall && typedCheck && !typedCheck.correct && (
-              <p className="ph-note">
-                Another word with this meaning counts too. Grade yourself.
-              </p>
-            )}
-            <ReasonPanel
-              card={card}
-              askReason={askReason}
-              reason={reason}
-              setReason={setReason}
-            />
             <GhostActions
               card={card}
               mnemonic={mnemonic}
@@ -875,6 +899,7 @@ export function Review({
             onGrade={(quality) => void grade(quality, given)}
           />
         </div>
+        {wordSheet}
         {jackpot && <JackpotCard data={jackpot} stage={displayStage} onDismiss={dismissJackpot} />}
       </>
     );

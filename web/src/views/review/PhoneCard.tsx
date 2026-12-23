@@ -1,9 +1,10 @@
 import type { ReactNode } from "react";
-import type { Card, CardKind, JackpotLine } from "../../../../shared/types";
+import type { AiChunk, Card, CardKind, JackpotLine, JackpotLinePart, ReviewLine } from "../../../../shared/types";
 import { Furigana } from "../../components/Furigana";
 import { RubyText } from "../../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../../components/YouTubePlayer";
 import { GroovesIcon, PlayIcon } from "./icons";
+import { LineNotes, WordLine, lineRomaji } from "./LineBreakdown";
 import { shortMeaning } from "./meaning";
 
 /** Shorter ways to ask what the stored prompts ask, so the question fits on one line. */
@@ -24,23 +25,25 @@ function sizeOf(text: string): "xl" | "l" | "m" | "s" | "xs" {
 }
 
 /** The lyric the word was heard in, with the word marked. */
-function Lyric({ line, translated, peek }: { line: JackpotLine; translated: boolean; peek: boolean }) {
+function Lyric({ children, romaji, translation }: { children: ReactNode; romaji?: string | null; translation?: string | null }) {
   return (
     <div className="ph-lyric">
-      <div lang="ja">
-        {line.parts.map((part, i) =>
-          part.highlight ? (
-            <mark key={i}>
-              <Furigana segments={part.furigana} />
-            </mark>
-          ) : (
-            <Furigana key={i} segments={part.furigana} />
-          ),
-        )}
-      </div>
-      {peek && <p className="ph-romaji">{line.romaji}</p>}
-      {translated && line.translation && <p>{line.translation}</p>}
+      {children && <div lang="ja">{children}</div>}
+      {romaji && <p className="ph-romaji">{romaji}</p>}
+      {translation && <p>{translation}</p>}
     </div>
+  );
+}
+
+function MarkedLine({ parts }: { parts: JackpotLinePart[] }) {
+  return parts.map((part, i) =>
+    part.highlight ? (
+      <mark key={i}>
+        <Furigana segments={part.furigana} />
+      </mark>
+    ) : (
+      <Furigana key={i} segments={part.furigana} />
+    ),
   );
 }
 
@@ -48,6 +51,9 @@ interface PhoneCardProps {
   card: Card;
   prompt: string;
   line: JackpotLine | null;
+  /** The same lyric word by word. Null until the model has read it. */
+  breakdown: ReviewLine | null;
+  onWord: (chunk: AiChunk) => void;
   revealed: boolean;
   /** Nothing was picked or typed, so the dock has no answer to show. */
   selfGraded: boolean;
@@ -58,7 +64,9 @@ interface PhoneCardProps {
   playClip: () => void;
   mnemonic: string | null;
   glosses: string[];
-  /** What to offer under the answer: why it keeps failing, a memory hook, retiring it. */
+  /** What matters for the grade: another right answer, or why it keeps failing. */
+  grading: ReactNode;
+  /** What to offer last: a memory hook, retiring the card. */
   children: ReactNode;
 }
 
@@ -67,6 +75,8 @@ export function PhoneCard({
   card,
   prompt,
   line,
+  breakdown,
+  onWord,
   revealed,
   selfGraded,
   peek,
@@ -75,12 +85,18 @@ export function PhoneCard({
   playClip,
   mnemonic,
   glosses,
+  grading,
   children,
 }: PhoneCardProps) {
   const { front, back } = card;
   const word = front.meaning ? shortMeaning(front.meaning) : (front.jp ?? "");
   // On a recall card the lyric gives the answer away.
   const showLine = line !== null && (revealed || card.kind !== "recall");
+  const words = breakdown && (
+    <WordLine line={breakdown} highlight={line?.highlight} onWord={revealed ? onWord : null} />
+  );
+  // A grammar card asks about the lyric itself, so its words are already on top.
+  const lineOnTop = card.kind === "grammar" && breakdown !== null;
   // The lyric already shows how the song uses the word.
   const note = card.kind === "vocab" && line ? null : back.note;
 
@@ -111,32 +127,40 @@ export function PhoneCard({
       ) : (
         <div className={front.meaning ? "ph-target ph-target-en" : "ph-target"} data-size={sizeOf(word)}>
           <div lang={front.meaning ? undefined : "ja"}>
-            {!front.meaning && front.furigana?.length ? <Furigana segments={front.furigana} /> : word}
+            {lineOnTop ? words : !front.meaning && front.furigana?.length ? <Furigana segments={front.furigana} /> : word}
           </div>
           {peek && front.romaji && card.kind !== "kana" && <span className="ph-romaji">{front.romaji}</span>}
         </div>
       )}
 
       <div className="ph-answer" key={card.id}>
-        {showLine && <Lyric line={line} translated={revealed} peek={!!peek && revealed} />}
+        {showLine && (
+          <Lyric
+            romaji={peek && revealed ? (breakdown ? lineRomaji(breakdown) : line.romaji) : null}
+            translation={revealed ? line.translation : null}
+          >
+            {words ?? <MarkedLine parts={line.parts} />}
+          </Lyric>
+        )}
         {revealed && (
           <>
-            {!line && back.furigana && (
-              <div className="ph-lyric">
-                <div lang="ja">
-                  <Furigana segments={back.furigana} />
-                </div>
-                {peek && back.romaji && <p className="ph-romaji">{back.romaji}</p>}
-                {back.lineTranslation && <p>{back.lineTranslation}</p>}
-              </div>
+            {!line && (breakdown || back.furigana) && (
+              <Lyric
+                romaji={peek && !lineOnTop ? (breakdown ? lineRomaji(breakdown) : back.romaji) : null}
+                translation={breakdown?.analysis.translation ?? back.lineTranslation}
+              >
+                {lineOnTop ? null : (words ?? <Furigana segments={back.furigana!} />)}
+              </Lyric>
             )}
             {selfGraded && (card.kind === "vocab" || card.kind === "kana") && <p className="ph-gloss">{back.answer}</p>}
             {card.kind !== "vocab" && glosses.length > 0 && <p className="ph-gloss">{glosses.slice(0, 3).join(" · ")}</p>}
+            {grading}
             {note && (
               <p className="ph-note">
                 <RubyText text={note} />
               </p>
             )}
+            {breakdown && <LineNotes line={breakdown} />}
             {mnemonic && (
               <p className="ph-note">
                 💡 <RubyText text={mnemonic} />
