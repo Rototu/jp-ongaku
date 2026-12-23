@@ -1,39 +1,20 @@
 import { api, type GradePreview } from "../../lib/api";
-import type {
-  Card,
-  CardReasonKind,
-  ClozeChoice,
-} from "../../../../shared/types";
+import type { Card, CardReasonKind } from "../../../../shared/types";
 import type { ReadingCheck } from "../../../../shared/kana";
-import { Furigana } from "../../components/Furigana";
 import { usePhone } from "../../lib/usePhone";
 import { GradeButton } from "./GradeButton";
 import { ReadingDiff, TypedAnswer } from "./TypedAnswer";
-import { ClozeChoices, MeaningChoices } from "./Choices";
 import { ordinal, reasonsFor } from "./labels";
-
-function gradeClassOf(armed: boolean, busy: boolean): string | undefined {
-  return (
-    [armed ? "" : "ph-unarmed", busy ? "ph-busy" : ""]
-      .filter(Boolean)
-      .join(" ") || undefined
-  );
-}
 
 function GradeSet({
   preview,
   grade,
   given,
-  armed,
-  busy,
 }: {
   preview?: GradePreview;
   grade: (quality: number, given?: string) => void | Promise<void>;
   given?: string;
-  armed: boolean;
-  busy: boolean;
 }) {
-  const gradeClass = gradeClassOf(armed, busy);
   return (
     <div className="grade-row">
       <GradeButton
@@ -42,8 +23,6 @@ function GradeSet({
         days={preview?.again}
         n={1}
         onClick={() => void grade(0, given)}
-        disabled={!armed}
-        className={gradeClass}
       />
       <GradeButton
         tone="hard"
@@ -51,8 +30,6 @@ function GradeSet({
         days={preview?.hard}
         n={2}
         onClick={() => void grade(2, given)}
-        disabled={!armed}
-        className={gradeClass}
       />
       <GradeButton
         tone="good"
@@ -60,8 +37,6 @@ function GradeSet({
         days={preview?.good}
         n={3}
         onClick={() => void grade(4, given)}
-        disabled={!armed}
-        className={gradeClass}
       />
       <GradeButton
         tone="easy"
@@ -69,14 +44,12 @@ function GradeSet({
         days={preview?.easy}
         n={4}
         onClick={() => void grade(5, given)}
-        disabled={!armed}
-        className={gradeClass}
       />
     </div>
   );
 }
 
-function ReasonPanel({
+export function ReasonPanel({
   card,
   askReason,
   reason,
@@ -120,7 +93,7 @@ function ReasonPanel({
   );
 }
 
-function GhostActions({
+export function GhostActions({
   card,
   mnemonic,
   mnemonicBusy,
@@ -160,127 +133,6 @@ function GhostActions({
   );
 }
 
-function choiceLabel(
-  card: Card,
-  choices: ClozeChoice[],
-  text: string,
-) {
-  if (card.kind === "cloze") {
-    const picked = choices.find((choice) => choice.text === text);
-    if (picked?.furigana?.length) {
-      return <Furigana segments={picked.furigana} />;
-    }
-    if (text === card.back.answer && card.back.furigana?.length) {
-      return <Furigana segments={card.back.furigana} />;
-    }
-  }
-  return text;
-}
-
-/** Phone-only: what was picked and what the right answer was, in the card. */
-export function PhoneChoiceResult({
-  card,
-  choices,
-  chosen,
-  correctChoice,
-  missed,
-}: {
-  card: Card;
-  choices: ClozeChoice[];
-  chosen: string | null;
-  correctChoice: string;
-  missed: boolean;
-}) {
-  if (chosen === null) return null;
-  const showRight = card.kind === "listening";
-  if (!showRight && !missed) {
-    return (
-      <div className="ph-choice-picked">
-        ✓ You picked {choiceLabel(card, choices, chosen)}
-      </div>
-    );
-  }
-  return (
-    <div className={`ph-choice-result${missed ? " miss" : " right"}`}>
-      {showRight && (
-        <div className="ph-choice-row">
-          <span className="ph-choice-cap">Answer</span>
-          <span className="ph-choice-right">
-            {choiceLabel(card, choices, correctChoice)}
-          </span>
-        </div>
-      )}
-      {missed && (
-        <div className="ph-choice-row">
-          <span className="ph-choice-cap">Picked</span>
-          <span className="ph-choice-wrong">
-            <s>{choiceLabel(card, choices, chosen)}</s>
-          </span>
-        </div>
-      )}
-    </div>
-  );
-}
-
-/** Phone-only: the revealed details that scroll inside the card. */
-export function PhoneAnswerDetails({
-  card,
-  isTypedCard,
-  isRecall,
-  typedCheck,
-  typedReading,
-  askReason,
-  reason,
-  setReason,
-  mnemonic,
-  mnemonicBusy,
-  playClip,
-  fetchMnemonic,
-  retire,
-}: {
-  card: Card;
-  isTypedCard: boolean;
-  isRecall: boolean;
-  typedCheck: ReadingCheck | null;
-  typedReading: string | null;
-  askReason: boolean;
-  reason: CardReasonKind | null;
-  setReason: (reason: CardReasonKind) => void;
-  mnemonic: string | null;
-  mnemonicBusy: boolean;
-  playClip: () => void;
-  fetchMnemonic: () => Promise<void>;
-  retire: () => Promise<void>;
-}) {
-  return (
-    <>
-      {isTypedCard && typedCheck && (
-        <ReadingDiff check={typedCheck} expectedReading={typedReading!} />
-      )}
-      {isRecall && typedCheck && !typedCheck.correct && (
-        <p className="ph-recall-hint">
-          Another word with this meaning still counts — the check only knows
-          the one from the song, so grade yourself.
-        </p>
-      )}
-      <ReasonPanel
-        card={card}
-        askReason={askReason}
-        reason={reason}
-        setReason={setReason}
-      />
-      <GhostActions
-        card={card}
-        mnemonic={mnemonic}
-        mnemonicBusy={mnemonicBusy}
-        playClip={playClip}
-        fetchMnemonic={fetchMnemonic}
-        retire={retire}
-      />
-    </>
-  );
-}
-
 export function AnswerZone({
   card,
   preview,
@@ -303,15 +155,6 @@ export function AnswerZone({
   fetchMnemonic,
   retire,
   setRevealed,
-  armed,
-  busy,
-  choices,
-  heardChoices,
-  kanaOptions,
-  vocabOptions,
-  chosen,
-  correctChoice,
-  pick,
 }: {
   card: Card;
   preview?: GradePreview;
@@ -334,18 +177,7 @@ export function AnswerZone({
   fetchMnemonic: () => Promise<void>;
   retire: () => Promise<void>;
   setRevealed: (revealed: boolean) => void;
-  armed: boolean;
-  busy: boolean;
-  choices: ClozeChoice[];
-  heardChoices: string[];
-  kanaOptions: string[];
-  vocabOptions: string[];
-  chosen: string | null;
-  correctChoice: string;
-  pick: (option: string) => void;
 }) {
-  const phone = usePhone();
-  const gradeClass = gradeClassOf(armed, busy);
   const typedInput = (
     <TypedAnswer
       autoFocus
@@ -357,10 +189,10 @@ export function AnswerZone({
     />
   );
   const revealButton = (
-    <div className="row ph-show-row" style={{ justifyContent: "center" }}>
+    <div className="row" style={{ justifyContent: "center" }}>
       <button
         type="button"
-        className="primary ph-show"
+        className="primary"
         style={{ minWidth: 220 }}
         onClick={() => setRevealed(true)}
       >
@@ -368,8 +200,6 @@ export function AnswerZone({
       </button>
     </div>
   );
-  let phoneAction: React.ReactNode = revealButton;
-  if (isTypedCard) phoneAction = typedInput;
   let desktopAction: React.ReactNode;
   // A multiple-choice card has no reveal button: the options are how it is
   // answered, and a peek followed by a self-awarded "Easy" is exactly the
@@ -384,111 +214,6 @@ export function AnswerZone({
     desktopAction = typedInput;
   } else {
     desktopAction = revealButton;
-  }
-
-  if (phone) {
-    if (revealed) {
-      let verdict: React.ReactNode = <>How well did you know it?</>;
-      if (missed) {
-        verdict = (
-          <>
-            <b className="miss">✗ Wrong pick</b> — comes back as{" "}
-            <b className="miss">Again</b>
-          </>
-        );
-      } else if (isMultipleChoice && chosen !== null) {
-        verdict = (
-          <>
-            <b className="good">✓ Right pick</b> — how well did you know it?
-          </>
-        );
-      } else if (isTypedCard && typedCheck) {
-        if (typedCheck.correct) {
-          verdict = (
-            <>
-              <b className="good">✓ Right reading</b> — how well did you know
-              it?
-            </>
-          );
-        } else if (isRecall) {
-          verdict = (
-            <>
-              <b className="miss">✗ Different word</b> — grade how well you
-              knew it.
-            </>
-          );
-        } else {
-          verdict = (
-            <>
-              <b className="miss">✗ Not quite</b> — grade how well you knew it.
-            </>
-          );
-        }
-      }
-      return (
-        <div className="ph-dock-body">
-          <p className="ph-verdict">{verdict}</p>
-          {missed ? (
-            <div className="grade-row locked">
-              <GradeButton
-                tone="again"
-                label="Again"
-                days={preview?.again}
-                n={1}
-                onClick={() => void grade(0, given)}
-                disabled={!armed}
-                className={gradeClass}
-              />
-            </div>
-          ) : (
-            <GradeSet
-              preview={preview}
-              grade={grade}
-              given={given}
-              armed={armed}
-              busy={busy}
-            />
-          )}
-        </div>
-      );
-    }
-    return (
-      <div className="ph-dock-body">
-        {card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
-          <ClozeChoices
-            choices={choices}
-            chosen={chosen}
-            answer={card.back.answer}
-            pick={pick}
-          />
-        )}
-        {card.kind === "listening" && heardChoices.length > 0 && (
-          <MeaningChoices
-            heardChoices={heardChoices}
-            chosen={chosen}
-            answer={correctChoice}
-            pick={pick}
-          />
-        )}
-        {card.kind === "kana" && kanaOptions.length > 0 && (
-          <MeaningChoices
-            heardChoices={kanaOptions}
-            chosen={chosen}
-            answer={correctChoice}
-            pick={pick}
-          />
-        )}
-        {card.kind === "vocab" && vocabOptions.length > 0 && (
-          <MeaningChoices
-            heardChoices={vocabOptions}
-            chosen={chosen}
-            answer={correctChoice}
-            pick={pick}
-          />
-        )}
-        {!isMultipleChoice && phoneAction}
-      </div>
-    );
   }
 
   return (
@@ -515,8 +240,6 @@ export function AnswerZone({
                 days={preview?.again}
                 n={1}
                 onClick={() => void grade(0, given)}
-                disabled={!armed}
-                className={gradeClass}
               />
             </div>
           ) : (
@@ -524,8 +247,6 @@ export function AnswerZone({
               preview={preview}
               grade={grade}
               given={given}
-              armed={armed}
-              busy={busy}
             />
           )}
           <ReasonPanel

@@ -1,3 +1,4 @@
+import "./phone-end.css";
 import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { XpGradeResult } from '../../../../shared/xp';
 import { api } from '../../lib/api';

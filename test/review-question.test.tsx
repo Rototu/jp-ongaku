@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { Card, CardBack, CardFront, CardKind } from '../shared/types';
+import type { Card, CardBack, CardFront, CardKind, JackpotLine } from '../shared/types';
+import { PhoneCard } from '../web/src/views/review/PhoneCard';
 import { CardQuestion, promptForCard } from '../web/src/views/review/question';
 
 const HAS_KANJI = /[\u3400-\u9fff]/;
@@ -23,6 +24,16 @@ function card(kind: CardKind, front: CardFront, back: CardBack = { answer: 'x' }
       suspended: false,
     },
   };
+}
+
+const nothing = () => {};
+
+function phoneCard(card: Card, prompt: string, { line = null, revealed = false }: { line?: JackpotLine | null; revealed?: boolean } = {}): string {
+  return renderToStaticMarkup(
+    <PhoneCard card={card} prompt={prompt} line={line} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]}>
+      {null}
+    </PhoneCard>,
+  );
 }
 
 const FURIGANA = [
@@ -155,10 +166,10 @@ describe('review question guard', () => {
         }
       }
 
-      for (const phone of [true, false]) {
-        const html = renderToStaticMarkup(
-          <CardQuestion card={c.card} prompt={prompt} phone={phone} />,
-        );
+      for (const html of [
+        renderToStaticMarkup(<CardQuestion card={c.card} prompt={prompt} />),
+        phoneCard(c.card, prompt),
+      ]) {
         if (c.card.front.jp && HAS_KANJI.test(c.card.front.jp)) {
           expect(html).toContain('<ruby>');
           expect(html).toContain('<rt>');
@@ -169,24 +180,46 @@ describe('review question guard', () => {
           .replace(/<ruby>[\s\S]*?<\/ruby>/g, '')
           .replace(/<[^>]+>/g, '');
         expect(bare).not.toMatch(HAS_KANJI);
-        expect(html).toContain('class="prompt"');
       }
     }
   });
 
-  test('vocab front shows the word with furigana even on the phone', () => {
+  test('the phone asks what a word means, with its furigana', () => {
     const vocab = CASES.find((c) => c.kind === 'vocab')!;
-    const phoneHtml = renderToStaticMarkup(
-      <CardQuestion
-        card={vocab.card}
-        prompt={promptForCard(vocab.card, false)}
-        phone
-      />,
-    );
-    expect(phoneHtml).toContain('眠');
-    expect(phoneHtml).toContain('<rt>ねむ</rt>');
-    expect(phoneHtml).toContain('り');
-    expect(phoneHtml).toContain('What does this word mean?');
-    expect(phoneHtml).not.toContain('How do you read');
+    const html = phoneCard(vocab.card, promptForCard(vocab.card, false));
+    expect(html).toContain('<rt>ねむ</rt>');
+    expect(html).toContain('What does it mean?');
+    expect(html).not.toContain('read');
+  });
+});
+
+describe('the lyric on the phone card', () => {
+  const line: JackpotLine = {
+    text: '眠りから',
+    furigana: FURIGANA,
+    parts: [
+      { furigana: FURIGANA, highlight: true },
+      { furigana: [{ text: 'から', ruby: '' }], highlight: false },
+    ],
+    highlight: '眠り',
+    translation: 'From sleep',
+    romaji: 'nemuri kara',
+    songTitle: 'Sonare',
+    songTitleFurigana: null,
+  };
+  const show = (kind: CardKind, revealed: boolean) => {
+    const c = CASES.find((entry) => entry.kind === kind)!;
+    return phoneCard(c.card, c.prompt, { line, revealed });
+  };
+
+  test('a word is shown in its lyric, and the translation waits for the answer', () => {
+    expect(show('vocab', false)).toContain('<mark>');
+    expect(show('vocab', false)).not.toContain('From sleep');
+    expect(show('vocab', true)).toContain('From sleep');
+  });
+
+  test.each(['recall', 'cloze'] as const)('a %s card hides the lyric until it is answered', (kind) => {
+    expect(show(kind, false)).not.toContain('<mark>');
+    expect(show(kind, true)).toContain('<mark>');
   });
 });

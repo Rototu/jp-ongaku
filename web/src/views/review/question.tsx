@@ -33,19 +33,10 @@ export function promptForCard(card: Card, isTypedCard: boolean): string {
 export function CardQuestion({
   card,
   prompt,
-  phone,
 }: {
   card: Card;
   prompt: string;
-  phone: boolean;
 }) {
-  const jpLength = card.front.jp ? Array.from(card.front.jp).length : 0;
-  let jpPhoneClass = "";
-  if (phone) {
-    if (jpLength <= 2) jpPhoneClass = " ph-solo";
-    else if (jpLength <= 4) jpPhoneClass = " ph-short";
-  }
-
   return (
     <>
       <div className="prompt">{prompt}</div>
@@ -56,7 +47,7 @@ export function CardQuestion({
 
       {card.front.jp && (
         <div
-          className={`big-jp${card.front.jp.length > 8 ? " line" : ""}${jpPhoneClass}`}
+          className={card.front.jp.length > 8 ? "big-jp line" : "big-jp"}
         >
           {card.front.furigana?.length ? (
             <Furigana segments={card.front.furigana} />

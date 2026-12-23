@@ -20,19 +20,18 @@ import type {
 } from "../../../shared/types";
 import { JackpotCard } from "./review/JackpotCard";
 import { SessionComplete } from "./review/SessionComplete";
-import {
-  AnswerZone,
-  PhoneAnswerDetails,
-  PhoneChoiceResult,
-} from "./review/AnswerZone";
+import { AnswerZone, GhostActions, ReasonPanel } from "./review/AnswerZone";
+import { PhoneCard } from "./review/PhoneCard";
+import { PhoneDock } from "./review/PhoneDock";
+import { PhoneHeader } from "./review/PhoneHeader";
 import { ReviewStage, type Milestone } from "./review/ReviewStage";
-import type { Cue } from "../components/stage";
+import { stageTheme, type Cue } from "../components/stage";
 import { ClozeChoices, MeaningChoices } from "./review/Choices";
 import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
 import { CardQuestion, promptForCard } from "./review/question";
-import type { XpFacts, XpGradeResult } from "../../../shared/xp";
+import { xpFor, type XpFacts, type XpGradeResult } from "../../../shared/xp";
 import {
   beatClock,
   haptic,
@@ -40,10 +39,8 @@ import {
   isMilestone,
   JackpotRolls,
   now,
-  setMuted,
   sound,
   stageFor,
-  useMuted,
   verdictFor,
   feverBonusFor,
   jackpotBonusFor,
@@ -82,9 +79,6 @@ const DEFAULT_LIMIT = 30;
 /** How long a milestone banner stays, its fade included. */
 const BANNER_MS = 1700;
 
-/** Below this many pixels of screen the full stage would push the answer off the card. */
-const FULL_STAGE_MIN_HEIGHT = 820;
-
 /** Dev-only deterministic jackpot override (`?jackpot=1`); folded away in builds. */
 function devForcedJackpot(): boolean {
   return (
@@ -105,8 +99,6 @@ export function Review({
   onOpenSong?: (songId: number) => void;
 }) {
   const phone = usePhone();
-  const muted = useMuted();
-  const [shortScreen] = useState(() => window.innerHeight < FULL_STAGE_MIN_HEIGHT);
   const [session, setSession] = useState<Session | null>(null);
   const [pos, setPos] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -130,9 +122,8 @@ export function Review({
   const [milestone, setMilestone] = useState<Milestone | null>(null);
   /** What the sloth reacts to. A miss holds until the next card. */
   const [cue, setCue] = useState<Cue | null>(null);
-  const [xpFloats, setXpFloats] = useState<
-    { id: number; amount: number; fever: boolean }[]
-  >([]);
+  /** What the answer on screen earned. A jackpot is left out, so it stays a surprise. */
+  const [verdictXp, setVerdictXp] = useState<number | null>(null);
   const [sessionXp, setSessionXp] = useState(0);
   const [endXp, setEndXp] = useState<XpGradeResult | null>(null);
   const [bestCombo, setBestCombo] = useState(0);
@@ -151,13 +142,21 @@ export function Review({
   const breakTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const milestoneSeq = useRef(0);
-  const floatTimers = useRef(new Map<number, ReturnType<typeof setTimeout>>());
-  const floatSeq = useRef(0);
   const shownAt = useRef<number>(Date.now());
   // Set while a grade or a retire is in flight. Both advance the position when
   // they land, so letting a second one start would grade one card twice and step
   // past the next card without ever showing it.
   const busy = useRef(false);
+
+  /** The banner and the falling combo belong to one answer, and must not cover the next question. */
+  const endMoments = useCallback(() => {
+    if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
+    if (breakTimer.current) clearTimeout(breakTimer.current);
+    milestoneTimer.current = null;
+    breakTimer.current = null;
+    setMilestone(null);
+    setComboBrokenFrom(null);
+  }, []);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -189,16 +188,9 @@ export function Review({
       setJuice(initialJuice());
       peekedEver.current = false;
       pendingFacts.current = null;
-      setComboBrokenFrom(null);
-      if (milestoneTimer.current) {
-        clearTimeout(milestoneTimer.current);
-        milestoneTimer.current = null;
-      }
-      setMilestone(null);
+      endMoments();
+      beatClock.rest(now());
       setCue(null);
-      for (const timer of floatTimers.current.values()) clearTimeout(timer);
-      floatTimers.current.clear();
-      setXpFloats([]);
       setSessionXp(0);
       setEndXp(null);
       setBestCombo(0);
@@ -217,6 +209,7 @@ export function Review({
     options.leeches,
     options.limit,
     JSON.stringify(options.kinds ?? []),
+    endMoments,
   ]);
 
   useEffect(() => {
@@ -224,6 +217,8 @@ export function Review({
   }, [load]);
 
   const card = session?.cards[pos] ?? null;
+  const currentCardId = useRef(card?.id);
+  currentCardId.current = card?.id;
   const preview = card ? session?.previews[card.id] : undefined;
   const armed = useArmed(`${card?.id ?? "none"}:${revealed}`, phone);
 
@@ -235,6 +230,7 @@ export function Review({
     setTypedCheck(null);
     setPeek(false);
     setJackpot(null);
+    setVerdictXp(null);
     peekedEver.current = false;
     pendingFacts.current = null;
   }, [card?.id]);
@@ -243,8 +239,6 @@ export function Review({
     return () => {
       if (breakTimer.current) clearTimeout(breakTimer.current);
       if (milestoneTimer.current) clearTimeout(milestoneTimer.current);
-      for (const timer of floatTimers.current.values()) clearTimeout(timer);
-      floatTimers.current.clear();
     };
   }, []);
 
@@ -344,7 +338,8 @@ export function Review({
         const climbed = combo > previousCombo && isMilestone(combo);
         beatClock.hit(stageFor(combo), now());
         setCue({ name: climbed ? "stage" : "hit" });
-      } else {
+      } else if (checked) {
+        beatClock.rest(now());
         setCue({ name: "miss" });
       }
       if (feedback) {
@@ -385,8 +380,9 @@ export function Review({
     setRevealed(false);
     setChosen(null);
     setCue((last) => (last?.name === "miss" ? null : last));
+    endMoments();
     setPos((p) => p + 1);
-  }, []);
+  }, [endMoments]);
 
   const dismissJackpot = useCallback(() => {
     setJackpot(null);
@@ -427,12 +423,16 @@ export function Review({
 
   const fetchMnemonic = async () => {
     if (!card) return;
+    // It can take a while, and by then another card may be up.
+    const show = (hook: string) => {
+      if (currentCardId.current === card.id) setMnemonic(hook);
+    };
     setMnemonicBusy(true);
     try {
       const res = await api.mnemonic(card.id);
-      setMnemonic(res.mnemonic);
+      show(res.mnemonic);
     } catch (err) {
-      setMnemonic(
+      show(
         err instanceof Error
           ? `Could not generate one: ${err.message}`
           : "Could not generate one",
@@ -519,6 +519,13 @@ export function Review({
     (card?.kind === "listening" && heardChoices.length > 0) ||
     (card?.kind === "kana" && kanaOptions.length > 0) ||
     (card?.kind === "vocab" && vocabOptions.length > 0);
+  const picks = useMemo(() => {
+    if (!isMultipleChoice) return [];
+    if (card?.kind === "listening") return heardChoices;
+    if (card?.kind === "kana") return kanaOptions;
+    if (card?.kind === "vocab") return vocabOptions;
+    return choices.map((choice) => choice.text);
+  }, [card, isMultipleChoice, choices, heardChoices, kanaOptions, vocabOptions]);
   let correctChoice = card?.back.answer ?? "";
   if (card?.kind === "listening") correctChoice = heardAnswer;
   else if (card?.kind === "kana")
@@ -542,6 +549,7 @@ export function Review({
         true,
       );
       pendingFacts.current = outcome.facts;
+      setVerdictXp(xpFor({ ...outcome.facts, jackpot: false }));
     },
     [chosen, phone, correctChoice, recordVerdict],
   );
@@ -563,6 +571,7 @@ export function Review({
         true,
       );
       pendingFacts.current = outcome.facts;
+      setVerdictXp(xpFor({ ...outcome.facts, jackpot: false }));
     },
     [typedReading, typedCheck, isRecall, card, phone, recordVerdict],
   );
@@ -607,17 +616,6 @@ export function Review({
           setJackpotXp((n) => n + jackpotBonusFor(facts));
         }
         if (phone) {
-          const gained = xp?.gained ?? 0;
-          if (gained > 0) {
-            const id = ++floatSeq.current;
-            const fever = juiceRef.current.fever;
-            setXpFloats((list) => [...list, { id, amount: gained, fever }]);
-            const timer = setTimeout(() => {
-              setXpFloats((list) => list.filter((float) => float.id !== id));
-              floatTimers.current.delete(id);
-            }, 1100);
-            floatTimers.current.set(id, timer);
-          }
           // Only after the grade has saved: a failed save shows no jackpot.
           if (facts?.jackpot) {
             const reward = session?.jackpots?.[card.id];
@@ -672,14 +670,10 @@ export function Review({
       // Space would otherwise open the answer with nothing staked on it, and the
       // full grade row then accepts "Easy" on a card that was never attempted.
       if (!revealed && isMultipleChoice) {
-        let options = choices.map((c) => c.text);
-        if (card.kind === "listening") options = heardChoices;
-        else if (card.kind === "kana") options = kanaOptions;
-        else if (card.kind === "vocab") options = vocabOptions;
         const idx = ["1", "2", "3", "4"].indexOf(e.key);
-        if (idx >= 0 && options[idx] !== undefined) {
+        if (idx >= 0 && picks[idx] !== undefined) {
           e.preventDefault();
-          pick(options[idx]);
+          pick(picks[idx]);
           return;
         }
         if (isSpace || e.key === "Enter") {
@@ -727,10 +721,7 @@ export function Review({
     missed,
     isMultipleChoice,
     isTypedCard,
-    choices,
-    heardChoices,
-    kanaOptions,
-    vocabOptions,
+    picks,
     pick,
     given,
     jackpot,
@@ -750,7 +741,9 @@ export function Review({
     return glosses.filter((g) => !answer.includes(g));
   }, [card]);
 
-  if (loading) return <p className="muted">Shuffling cards…</p>;
+  if (loading) {
+    return <p className={phone ? "ph-review ph-loading" : "muted"}>Shuffling cards…</p>;
+  }
 
   if (error) {
     return (
@@ -815,12 +808,97 @@ export function Review({
     (isMultipleChoice && chosen !== null && !missed) || !!typedCheck?.correct;
   const askReason = revealed && card.srs.lapses >= 2 && !answeredRight;
   const hasRomaji =
-    (!!card.front.romaji && card.kind !== "kana") ||
-    (card.kind === "cloze" &&
-      choices.length > 0 &&
-      !isTypedCard &&
-      choices.some((choice) => !!choice.romaji)) ||
-    (revealed && card.kind !== "kana" && !!card.back.romaji);
+    card.kind !== "kana" &&
+    (!!card.front.romaji || (revealed && !!card.back.romaji));
+
+  if (phone) {
+    const word = session.jackpots?.[card.id];
+    const resting = cue?.name === "miss";
+    // The second half of a double tap on the last card's button. Nobody has read this card yet.
+    const tooSoon = () => Date.now() - shownAt.current < 350;
+    return (
+      <>
+        <div
+          ref={pageRef}
+          className="ph-review"
+          style={stageTheme(displayStage, resting)}
+          tabIndex={-1}
+        >
+          <PhoneHeader
+            title={card.songTitle ?? options.title ?? "Review"}
+            titleFurigana={word?.line?.songTitle === card.songTitle ? word?.line?.songTitleFurigana : null}
+            position={pos + 1}
+            total={session.cards.length}
+            onQuit={onDone}
+          />
+          <ReviewStage
+            combo={shownCombo}
+            best={bestCombo}
+            stage={displayStage}
+            broken={comboBroken}
+            resting={resting}
+            cue={cue}
+            typing={isTypedCard}
+            milestone={milestone}
+            beat={comboPop}
+          />
+          <PhoneCard
+            card={card}
+            prompt={prompt}
+            line={word?.line ?? null}
+            revealed={revealed}
+            selfGraded={chosen === null && !typedCheck}
+            peek={hasRomaji ? peek : null}
+            onPeek={togglePeek}
+            onPlayer={setPlayer}
+            playClip={playClip}
+            mnemonic={mnemonic ?? card.back.mnemonic ?? null}
+            glosses={extraGlosses}
+          >
+            {isRecall && typedCheck && !typedCheck.correct && (
+              <p className="ph-note">
+                Another word with this meaning counts too. Grade yourself.
+              </p>
+            )}
+            <ReasonPanel
+              card={card}
+              askReason={askReason}
+              reason={reason}
+              setReason={setReason}
+            />
+            <GhostActions
+              card={card}
+              mnemonic={mnemonic}
+              mnemonicBusy={mnemonicBusy}
+              playClip={playClip}
+              fetchMnemonic={fetchMnemonic}
+              retire={retire}
+            />
+          </PhoneCard>
+          <PhoneDock
+            card={card}
+            options={picks}
+            choices={choices}
+            correctChoice={correctChoice}
+            chosen={chosen}
+            typedCheck={typedCheck}
+            isTypedCard={isTypedCard}
+            revealed={revealed}
+            missed={missed}
+            xp={verdictXp}
+            preview={preview}
+            armed={armed}
+            busy={busyState}
+            onPick={(option) => !tooSoon() && pick(option)}
+            onSubmitTyped={submitTyped}
+            onReveal={() => !tooSoon() && setRevealed(true)}
+            onGrade={(quality) => void grade(quality, given)}
+          />
+        </div>
+        {jackpot && <JackpotCard data={jackpot} onDismiss={dismissJackpot} />}
+      </>
+    );
+  }
 
   const answerZone = (
     <AnswerZone
@@ -845,19 +923,8 @@ export function Review({
       fetchMnemonic={fetchMnemonic}
       retire={retire}
       setRevealed={setRevealed}
-      armed={armed}
-      busy={busyState}
-      choices={choices}
-      heardChoices={heardChoices}
-      kanaOptions={kanaOptions}
-      vocabOptions={vocabOptions}
-      chosen={chosen}
-      correctChoice={correctChoice}
-      pick={pick}
     />
   );
-
-  const questionBody = <CardQuestion card={card} prompt={prompt} phone={phone} />;
 
   const answerRow = (
     <div className="answer-row">
@@ -873,10 +940,10 @@ export function Review({
           <div className="glosses">
             <span className="jp">{card.back.reading}</span>
             {card.back.romaji ? (
-              <span className="ph-back-romaji">
+              <>
                 {" · "}
                 <span className="mono">{card.back.romaji}</span>
-              </span>
+              </>
             ) : null}
           </div>
         )}
@@ -924,123 +991,38 @@ export function Review({
   );
 
   return (
-    <>
-      <div
-        ref={pageRef}
-        className={`review-page${phone && peek ? " ph-peek-on" : ""}${
-          phone && juice.fever ? " ph-fever-on" : ""
-        }${phone && jackpot ? " ph-jackpot-open" : ""}`}
-        data-stage={phone ? displayStage : undefined}
-        data-session-xp={phone ? sessionXp : undefined}
-        tabIndex={phone ? -1 : undefined}
-      >
+    <div className="review-page">
       <div className="review-head">
-        {phone ? (
-          <>
-            <button
-              type="button"
-              className="ph-quit"
-              onClick={onDone}
-              aria-label="Quit review"
-            >
-              ✕
-            </button>
-            <div className="body">
-              <div className="ph-count">
-                {pos + 1} / {session.cards.length}
-              </div>
-              <div className="ph-meta">
-                {card.songTitle ?? options.title ?? sessionLabel(options)} ·{" "}
-                {kindLabel(card.kind)}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="ph-mute"
-              aria-pressed={muted}
-              aria-label={muted ? "Unmute review sounds" : "Mute review sounds"}
-              onClick={() => setMuted(!muted)}
-            >
-              <svg
-                width="20"
-                height="20"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M11 5 6 9H3v6h3l5 4V5Z" />
-                {muted ? (
-                  <path d="m16 9 5 6M21 9l-5 6" />
-                ) : (
-                  <>
-                    <path d="M15.5 8.5a5 5 0 0 1 0 7" />
-                    <path d="M18.5 6a9 9 0 0 1 0 12" />
-                  </>
-                )}
-              </svg>
-            </button>
-            <div className="progress-bar">
-              <span className="done" style={{ width: `${done}%` }} />
-              <span className="now" style={{ width: `${step}%` }} />
-            </div>
-          </>
-        ) : (
-          <>
-            <span className="note">
-              <img src="/icons/icon-64.png" alt="" />
+        <span className="note">
+          <img src="/icons/icon-64.png" alt="" />
+        </span>
+        <div className="body">
+          <div className="row" style={{ gap: 9 }}>
+            <span className="cap">
+              {options.title ?? sessionLabel(options)}
             </span>
-            <div className="body">
-              <div className="row" style={{ gap: 9 }}>
-                <span className="cap">
-                  {options.title ?? sessionLabel(options)}
-                </span>
-                <span className="mono">
-                  {pos + 1} / {session.cards.length}
-                </span>
-                {card.songTitle && (
-                  <span className="tag jps">{card.songTitle}</span>
-                )}
-                <span className="spacer" />
-                <span className="mono">{kindLabel(card.kind)}</span>
-              </div>
-              <div className="progress-bar">
-                <span className="done" style={{ width: `${done}%` }} />
-                <span className="now" style={{ width: `${step}%` }} />
-              </div>
-            </div>
-            <button type="button" className="forest quiet" onClick={onDone}>
-              Quit
-            </button>
-          </>
-        )}
+            <span className="mono">
+              {pos + 1} / {session.cards.length}
+            </span>
+            {card.songTitle && <span className="tag jps">{card.songTitle}</span>}
+            <span className="spacer" />
+            <span className="mono">{kindLabel(card.kind)}</span>
+          </div>
+          <div className="progress-bar">
+            <span className="done" style={{ width: `${done}%` }} />
+            <span className="now" style={{ width: `${step}%` }} />
+          </div>
+        </div>
+        <button type="button" className="forest quiet" onClick={onDone}>
+          Quit
+        </button>
       </div>
-
-      {phone && (
-        <ReviewStage
-          combo={shownCombo}
-          stage={displayStage}
-          broken={comboBroken}
-          resting={cue?.name === "miss"}
-          cue={cue}
-          compact={isTypedCard || card.kind === "listening" || shortScreen}
-          milestone={milestone}
-          beat={comboPop}
-        />
-      )}
 
       <div className="review-body">
         {card.kind === "listening" && card.front.audio && (
           <div
-            className="card ph-clip"
-            style={
-              phone
-                ? { width: "100%" }
-                : { maxWidth: 420, margin: "0 auto", width: "100%" }
-            }
+            className="card"
+            style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
           >
             <YouTubePlayer
               videoId={card.front.audio.youtubeId}
@@ -1067,131 +1049,31 @@ export function Review({
             {card.srs.reps === 0 && <span className="new">FIRST TIME</span>}
           </div>
 
-          {phone && hasRomaji && (
-            <button
-              type="button"
-              className="ph-peek"
-              aria-pressed={peek}
-              onClick={togglePeek}
-            >
-              Aa
-            </button>
+          <CardQuestion card={card} prompt={prompt} />
+
+          {card.kind === "cloze" && choices.length > 0 && !isTypedCard && (
+            <ClozeChoices
+              choices={choices}
+              chosen={chosen}
+              answer={card.back.answer}
+              pick={pick}
+            />
           )}
 
-          {phone ? (
-            <div className="ph-question">{questionBody}</div>
-          ) : (
-            questionBody
-          )}
-
-          {!phone &&
-            card.kind === "cloze" &&
-            choices.length > 0 &&
-            !isTypedCard && (
-              <ClozeChoices
-                choices={choices}
-                chosen={chosen}
-                answer={card.back.answer}
-                pick={pick}
-              />
-            )}
-
-          {!phone &&
-            card.kind === "listening" &&
-            heardChoices.length > 0 && (
-              <MeaningChoices
-                heardChoices={heardChoices}
-                chosen={chosen}
-                answer={heardAnswer}
-                pick={pick}
-              />
-            )}
-
-          {!phone && card.kind === "kana" && kanaOptions.length > 0 && (
+          {card.kind !== "cloze" && picks.length > 0 && (
             <MeaningChoices
-              heardChoices={kanaOptions}
+              heardChoices={picks}
               chosen={chosen}
               answer={correctChoice}
               pick={pick}
             />
           )}
 
-          {!phone && card.kind === "vocab" && vocabOptions.length > 0 && (
-            <MeaningChoices
-              heardChoices={vocabOptions}
-              chosen={chosen}
-              answer={correctChoice}
-              pick={pick}
-            />
-          )}
-
-          {phone ? (
-            <div className="ph-answer">
-              {!revealed && card.kind === "listening" && (
-                <div className="ph-listen-idle">
-                  <span className="ph-listen-idle-icon">🎧</span>
-                  <span>
-                    {heardChoices.length > 0
-                      ? "Listen above, then pick what the line means."
-                      : "Listen above, then show the answer."}
-                  </span>
-                </div>
-              )}
-              {revealed && (
-                <>
-                  <div className="rule" />
-                  <PhoneChoiceResult
-                    card={card}
-                    choices={choices}
-                    chosen={chosen}
-                    correctChoice={correctChoice}
-                    missed={missed}
-                  />
-                  {answerRow}
-                  <PhoneAnswerDetails
-                    card={card}
-                    isTypedCard={isTypedCard}
-                    isRecall={isRecall}
-                    typedCheck={typedCheck}
-                    typedReading={typedReading}
-                    askReason={askReason}
-                    reason={reason}
-                    setReason={setReason}
-                    mnemonic={mnemonic}
-                    mnemonicBusy={mnemonicBusy}
-                    playClip={playClip}
-                    fetchMnemonic={fetchMnemonic}
-                    retire={retire}
-                  />
-                </>
-              )}
-            </div>
-          ) : (
-            revealed && revealedAnswer
-          )}
+          {revealed && revealedAnswer}
         </div>
 
-        {phone ? <div className="ph-dock">{answerZone}</div> : answerZone}
+        {answerZone}
       </div>
-
-      {phone && (
-        <div className="ph-fx" aria-hidden="true">
-          {xpFloats.map((float) => (
-            <span
-              key={float.id}
-              className={`ph-xp-float${float.fever ? " ph-xp-fever" : ""}${
-                float.amount <= 1 ? " ph-xp-low" : ""
-              }`}
-            >
-              +{float.amount} XP
-            </span>
-          ))}
-        </div>
-      )}
-      </div>
-      {phone && jackpot && (
-        <JackpotCard data={jackpot} onDismiss={dismissJackpot} />
-      )}
-    </>
+    </div>
   );
 }

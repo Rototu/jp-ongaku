@@ -63,7 +63,7 @@ export function TypedAnswer({
           {kana || <span className="faint">your answer in kana</span>}
         </div>
       )}
-      <button className="primary small" disabled={!value.trim() || disabled}>
+      <button className={phone ? undefined : "primary small"} disabled={!value.trim() || disabled}>
         Check <span className="kbd">⏎</span>
       </button>
     </form>

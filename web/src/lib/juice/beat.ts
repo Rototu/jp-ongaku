@@ -72,6 +72,11 @@ export class BeatClock {
     this.pumpAt = t;
   }
 
+  /** Back to the opening tempo, after a miss or at the start of a round. */
+  rest(t: number): void {
+    this.retime(t, this.beat(t), TEMPO[0]);
+  }
+
   /** Beat 0 falls on `startsAt`, which can still be ahead of `t`. */
   startCut(cut: Cut, startsAt: number, t: number): void {
     this.retime(t, (t - startsAt) / cut.beat, cut.beat);
