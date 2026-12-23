@@ -29,8 +29,7 @@ function climb(combo: number): { lit: number; label: string } {
     return { lit: Math.floor((combo % 10) / 2), label: `${left} to ×${combo + left}` };
   }
   const left = 5 - (combo % 5);
-  const next = STAGE_INFO[stageFor(combo + left)].en;
-  return { lit: combo % 5, label: `${left} to ${next.charAt(0)}${next.slice(1).toLowerCase()}` };
+  return { lit: combo % 5, label: `${left} to ${STAGE_INFO[stageFor(combo + left)].en}` };
 }
 
 /** Stage name with per-kanji furigana; ruby stays inside its own inline span. */

@@ -29,7 +29,7 @@ describe('juice stages', () => {
   test('stage metadata carries the stage names and kanji furigana', () => {
     expect(STAGE_INFO).toHaveLength(5);
     expect(stageInfo(0).jp).toBe('');
-    expect(stageInfo(1)).toMatchObject({ jp: '確変', en: 'FEVER' });
+    expect(stageInfo(1)).toMatchObject({ jp: '確変', en: 'Fever' });
     expect(stageInfo(1).segments.map((s) => s.text).join('')).toBe('確変');
     expect(stageInfo(1).segments.map((s) => s.rt).join('')).toBe('かくへん');
     expect(stageInfo(2)).toMatchObject({ jp: '激熱' });

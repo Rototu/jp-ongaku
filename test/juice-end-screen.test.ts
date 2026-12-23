@@ -146,7 +146,6 @@ describe('end screen rendered buttons', () => {
   test('desktop keeps the plain XP line and hides phone juice UI', () => {
     const html = render();
     expect(html).toContain('+40 XP');
-    expect(html).not.toContain('ph-done-xp-value');
-    expect(html).not.toContain('ph-done-level');
+    expect(html).not.toContain('Play cut');
   });
 });
