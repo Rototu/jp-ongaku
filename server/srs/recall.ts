@@ -19,8 +19,11 @@ import type { CardBack, CardFront, FuriganaSegment } from '../../shared/types';
  * word out of rotation, and a new card for it would put it straight back.
  */
 
-/** Interval the vocabulary card must reach before its recall card exists. */
-export const RECALL_UNLOCK_DAYS = 3;
+/**
+ * Interval the vocabulary card must reach before its recall card exists. Longer
+ * than any first interval, so one lucky answer is not enough.
+ */
+export const RECALL_UNLOCK_DAYS = 5;
 
 const PROMPT = 'How do you say this in Japanese?';
 

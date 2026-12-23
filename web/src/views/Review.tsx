@@ -705,7 +705,7 @@ export function Review({
         }
       } else if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
-        const quality = { "1": 0, "2": 2, "3": 4, "4": 5 }[e.key] as number;
+        const quality = { "1": 0, "2": 3, "3": 4, "4": 5 }[e.key] as number;
         void grade(quality, given);
       }
       if (e.key.toLowerCase() === "h" || e.key === "r") playClip();

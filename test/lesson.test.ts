@@ -39,6 +39,14 @@ async function importFixture(youtubeId?: string) {
   });
 }
 
+/** Forgets a card this many separate times, relearning it in between. */
+function forget(cardId: number, times: number) {
+  for (let i = 0; i < times; i++) {
+    srs.grade(cardId, 0);
+    if (i < times - 1) srs.grade(cardId, 4);
+  }
+}
+
 describe('lesson build', () => {
   test('stores the song, its lines, and verse grouping', async () => {
     const res = await importFixture();
@@ -299,7 +307,7 @@ describe('review queue', () => {
     await importFixture();
     const all = srs.queue({ limit: 50 });
     const victim = all[all.length - 1];
-    for (let i = 0; i < 3; i++) srs.grade(victim.id, 0);
+    forget(victim.id, 3);
 
     const queue = srs.queue({ limit: 50, includeAhead: true });
     expect(queue[0].id).toBe(victim.id);
@@ -355,8 +363,7 @@ describe('stats and reports', () => {
   test('trouble lines surface repeatedly failed lines', async () => {
     await importFixture();
     const card = srs.queue({ limit: 50 }).find((c) => c.kind === 'grammar')!;
-    srs.grade(card.id, 0);
-    srs.grade(card.id, 0);
+    forget(card.id, 2);
 
     const trouble = srs.troubleLines();
     expect(trouble.length).toBeGreaterThan(0);
@@ -380,7 +387,7 @@ describe('stats and reports', () => {
   test('clearing a leech resets its lapse count', async () => {
     await importFixture();
     const card = srs.queue({ limit: 1 })[0];
-    for (let i = 0; i < 3; i++) srs.grade(card.id, 0);
+    forget(card.id, 3);
     expect(srs.getCard(card.id)!.srs.leech).toBe(true);
 
     srs.clearLeech(card.id);

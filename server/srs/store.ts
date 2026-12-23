@@ -876,7 +876,7 @@ export function previewIntervals(cardId: number): Record<'again' | 'hard' | 'goo
 
   return {
     again: schedule(state, 0).intervalDays,
-    hard: schedule(state, 2).intervalDays,
+    hard: schedule(state, 3).intervalDays,
     good: schedule(state, 4).intervalDays,
     easy: schedule(state, 5).intervalDays,
   };

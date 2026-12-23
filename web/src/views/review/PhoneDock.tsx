@@ -10,7 +10,7 @@ import { TypedAnswer } from "./TypedAnswer";
 
 const GRADES = [
   { name: "again", label: "Again", quality: 0 },
-  { name: "hard", label: "Hard", quality: 2 },
+  { name: "hard", label: "Hard", quality: 3 },
   { name: "good", label: "Good", quality: 4 },
   { name: "easy", label: "Easy", quality: 5 },
 ] as const;
