@@ -1,0 +1,80 @@
+/* A sheet that slides over the bottom of the phone. */
+
+html.phone .ph-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgba(4, 21, 12, 0.45);
+}
+
+html.phone .ph-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 60;
+  width: 100%;
+  max-height: 70dvh;
+  display: none;
+  flex-direction: column;
+  background: var(--paper);
+  border-top: 2px solid var(--ink);
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 30px rgba(4, 21, 12, 0.25);
+  padding-bottom: env(safe-area-inset-bottom);
+  overflow: hidden;
+}
+
+html.phone .ph-sheet.open {
+  display: flex;
+}
+
+html.phone .ph-sheet-top {
+  position: relative;
+  flex: 0 0 auto;
+  min-height: 44px;
+  padding: 6px 12px 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .ph-grab {
+  display: block;
+  width: 40px;
+  height: 5px;
+  border-radius: 999px;
+  background: var(--line);
+}
+
+html.phone .ph-sheet-x {
+  position: absolute;
+  right: 8px;
+  top: 4px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-size: 16px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+html.phone .ph-word-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 16px 16px;
+}
+
+html.phone .ph-word-body .chunk-detail {
+  margin-top: 0;
+  max-width: 100%;
+}
