@@ -26,12 +26,11 @@ export type {
   FeverShare,
   RecordResult,
 } from './endScreen';
-export { JuiceSound, YO, sound, foldFrequency } from './sound';
-export type {
-  JuiceSoundOptions,
-  JuiceAudio,
-  JuiceCompressorNode,
-} from './sound';
+export { BeatClock, TEMPO, beatClock, now } from './beat';
+export { noteTime, planCut } from './cut';
+export type { Cut } from './cut';
+export { JuiceSound, sound } from './sound';
+export type { JuiceSoundOptions } from './sound';
 export { haptic, hapticPattern } from './haptics';
 export type { HapticKind, HapticCue } from './haptics';
 export { isMuted, setMuted, useMuted } from './mute';

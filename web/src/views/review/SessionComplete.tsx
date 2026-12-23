@@ -10,6 +10,7 @@ import {
   recordFor,
   sound,
   sessionLevelProgress,
+  type JuiceStage,
   type SessionLevelProgress,
 } from '../../lib/juice';
 import { endActions, type EndActionId } from './endActions';
@@ -353,19 +354,17 @@ export function SessionComplete({
     return () => clearTimeout(timer);
   }, [phone, reducedMotion, endStage.shake, endStage.flash]);
 
-  // Play the stage fanfare once on entry; a new record gets an extra flourish.
+  // Play the ending once on entry.
   const played = useRef(false);
   useEffect(() => {
     if (!phone || played.current) return;
     played.current = true;
-    const leveledUp = progress?.crossed ?? false;
-    if (bestStage >= 1) {
-      sound.stageFanfare(bestStage, bestCombo);
-    } else {
-      sound.complete(leveledUp);
-    }
+    const triumph = progress?.crossed || record?.kind === 'new';
+    sound.roundEnd();
+    if (triumph) sound.stageUp(Math.min(4, bestStage + 1) as JuiceStage);
+    else if (bestStage >= 1) sound.stageUp(bestStage);
     if (reducedMotion) return;
-    if (leveledUp || record?.kind === 'new') {
+    if (triumph) {
       haptic('jackpot');
     } else {
       haptic('correct', undefined, {
@@ -374,14 +373,6 @@ export function SessionComplete({
       });
     }
   }, [phone, reducedMotion, progress, bestCombo, bestStage, record?.kind]);
-
-  const recordPlayed = useRef(false);
-  useEffect(() => {
-    if (!phone || record?.kind !== 'new' || recordPlayed.current) return;
-    recordPlayed.current = true;
-    const timer = setTimeout(() => sound.record(), bestStage >= 1 ? 950 : 520);
-    return () => clearTimeout(timer);
-  }, [phone, record?.kind, bestStage]);
 
   const burstSpans = useMemo(() => {
     const count = endStage.particleCount;
