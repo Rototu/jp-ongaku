@@ -54,6 +54,7 @@ import type {
   LyricSource,
   Song,
   SongDetail,
+  ReviewLine,
   SongLine,
   VerseProgress,
 } from "../../shared/types";
@@ -858,13 +859,15 @@ api.get("/review/queue", (c) => {
   const previews: Record<number, ReturnType<typeof srs.previewIntervals>> = {};
   for (const card of cards) previews[card.id] = srs.previewIntervals(card.id);
 
+  const jackpots = buildJackpots(cards);
   return c.json({
     cards,
     listening: buildListeningChoices(cards),
     kana: buildKanaChoices(cards),
     vocab: buildVocabChoices(cards),
     previews,
-    jackpots: buildJackpots(cards),
+    jackpots,
+    lines: buildReviewLines(cards, jackpots),
   });
 });
 
@@ -1074,6 +1077,7 @@ function buildJackpots(cards: Card[]): Record<number, JackpotWord> {
           fromTokens.length > 0 ? fromTokens : [{ text: row.text, ruby: "" }];
         const highlight = chooseHighlight(seenAs, tokens, word, row.text);
         line = {
+          id: row.id,
           text: row.text,
           furigana,
           parts: splitLineFurigana(furigana, highlight),
@@ -1093,6 +1097,35 @@ function buildJackpots(cards: Card[]): Record<number, JackpotWord> {
       glosses: wordGlosses(word),
       line,
     };
+  }
+  return out;
+}
+
+/** The word-by-word breakdown of every line these cards show. */
+function buildReviewLines(
+  cards: Card[],
+  jackpots: Record<number, JackpotWord>,
+): Record<number, ReviewLine> {
+  const ids = new Set(
+    cards.map((card) => jackpots[card.id]?.line?.id ?? card.lineId),
+  );
+  const rows = getDb()
+    .query<
+      { id: number; song_id: number; text: string } & LineAnalysisRow,
+      [string]
+    >(
+      `SELECT l.id, l.song_id, l.text,
+              a.translation, a.literal, a.notes, a.chunks, a.provider
+         FROM lines l JOIN line_analysis a ON a.line_id = l.id
+        WHERE l.id IN (SELECT value FROM json_each(?))`,
+    )
+    .all(JSON.stringify([...ids].filter((id) => typeof id === "number")));
+
+  const out: Record<number, ReviewLine> = {};
+  for (const row of rows) {
+    const analysis = toLineAnalysis(row);
+    if (analysis?.chunks.length)
+      out[row.id] = { songId: row.song_id, text: row.text, analysis };
   }
   return out;
 }

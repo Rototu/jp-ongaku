@@ -23,6 +23,7 @@ import { SessionComplete } from "./review/SessionComplete";
 import { AnswerZone, GhostActions, ReasonPanel } from "./review/AnswerZone";
 import { PhoneCard } from "./review/PhoneCard";
 import { PhoneDock } from "./review/PhoneDock";
+import { useWordSheet } from "./review/LineBreakdown";
 import { PhoneHeader } from "./review/PhoneHeader";
 import { ReviewStage, type Milestone } from "./review/ReviewStage";
 import { stageTheme, type Cue } from "../components/stage";
@@ -723,6 +724,10 @@ export function Review({
     return glosses.filter((g) => !answer.includes(g));
   }, [card]);
 
+  const lineId = card && (session?.jackpots?.[card.id]?.line?.id ?? card.lineId);
+  const breakdown = (lineId && session?.lines?.[lineId]) || null;
+  const { openWord, sheet: wordSheet } = useWordSheet(card?.id, breakdown);
+
   if (loading) {
     return <p className={phone ? "ph-review ph-loading" : "muted"}>Shuffling cards…</p>;
   }
@@ -827,6 +832,8 @@ export function Review({
             card={card}
             prompt={prompt}
             line={word?.line ?? null}
+            breakdown={breakdown}
+            onWord={openWord}
             revealed={revealed}
             selfGraded={chosen === null && !typedCheck}
             peek={hasRomaji ? peek : null}
@@ -835,18 +842,22 @@ export function Review({
             playClip={playClip}
             mnemonic={mnemonic ?? card.back.mnemonic ?? null}
             glosses={extraGlosses}
+            grading={
+              <>
+                {isRecall && typedCheck && !typedCheck.correct && (
+                  <p className="ph-note">
+                    Another word with this meaning counts too. Grade yourself.
+                  </p>
+                )}
+                <ReasonPanel
+                  card={card}
+                  askReason={askReason}
+                  reason={reason}
+                  setReason={setReason}
+                />
+              </>
+            }
           >
-            {isRecall && typedCheck && !typedCheck.correct && (
-              <p className="ph-note">
-                Another word with this meaning counts too. Grade yourself.
-              </p>
-            )}
-            <ReasonPanel
-              card={card}
-              askReason={askReason}
-              reason={reason}
-              setReason={setReason}
-            />
             <GhostActions
               card={card}
               mnemonic={mnemonic}
@@ -875,6 +886,7 @@ export function Review({
             onGrade={(quality) => void grade(quality, given)}
           />
         </div>
+        {wordSheet}
         {jackpot && <JackpotCard data={jackpot} stage={displayStage} onDismiss={dismissJackpot} />}
       </>
     );

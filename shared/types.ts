@@ -226,6 +226,13 @@ export interface GradePreview {
  * choice options they need. `kana` is optional so an older server or cached
  * session still works — those kana cards fall back to the plain reveal.
  */
+/** The lyric a card is about, taken apart word by word for the answer side. */
+export interface ReviewLine {
+  songId: number;
+  text: string;
+  analysis: LineAnalysis;
+}
+
 export interface ReviewQueue {
   cards: Card[];
   listening: Record<number, string[]>;
@@ -236,6 +243,8 @@ export interface ReviewQueue {
   previews: Record<number, GradePreview>;
   /** Word-card reward data for cards that have a word_id. */
   jackpots: Record<number, JackpotWord>;
+  /** By line id. Lines the model has not read yet are left out. */
+  lines?: Record<number, ReviewLine>;
 }
 
 export interface ReviewGrade {
@@ -286,6 +295,7 @@ export interface JackpotLinePart {
  * inflected or kana form the line actually wears — falling back to the lemma.
  */
 export interface JackpotLine {
+  id: number;
   text: string;
   furigana: FuriganaSegment[];
   parts: JackpotLinePart[];
