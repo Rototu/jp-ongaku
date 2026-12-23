@@ -394,6 +394,8 @@ export function stats(): Stats {
 
   const totalXp =
     one<{ n: number }>('SELECT COALESCE(SUM(xp), 0) AS n FROM xp_events')?.n ?? 0;
+  const bestCombo =
+    one<{ n: number }>('SELECT COALESCE(MAX(combo), 0) AS n FROM xp_events')?.n ?? 0;
 
   return {
     totalCards: total,
@@ -412,6 +414,7 @@ export function stats(): Stats {
     dailyReviews: reviewsPerDay(7),
     weeklyReviews: reviewsPerWeek(52),
     dailyListenSec: listeningPerDay(7),
+    bestCombo,
     xp: { total: totalXp, ...levelFor(totalXp) },
   };
 }

@@ -271,6 +271,29 @@ describe('XP persistence on grade', () => {
     expect(db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM xp_events').get()?.n).toBe(0);
   });
 
+  test('/stats exposes the all-time best streak from MAX(combo) in xp_events', async () => {
+    const cardId = addCard();
+    const before = await (await api.request('/stats')).json();
+    expect(before.bestCombo).toBe(0);
+
+    const juice = (combo: number, fever = false) => ({
+      mode: 'checked',
+      correct: true,
+      peeked: false,
+      combo,
+      fever,
+      jackpot: false,
+    });
+    await grade({ cardId, quality: 5, juice: juice(3) });
+    await grade({ cardId, quality: 5, juice: juice(12, true) });
+    await grade({ cardId, quality: 5, juice: juice(7, true) });
+
+    const res = await api.request('/stats');
+    expect(res.status).toBe(200);
+    const stats = await res.json();
+    expect(stats.bestCombo).toBe(12);
+  });
+
   test('/stats reports cumulative XP and the level it reaches', async () => {
     const cardId = addCard();
     await grade({ cardId, quality: 5 });

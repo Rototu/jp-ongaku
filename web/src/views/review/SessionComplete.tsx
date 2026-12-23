@@ -1,16 +1,29 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import type { XpGradeResult } from '../../../../shared/xp';
 import { api } from '../../lib/api';
 import { usePhone } from '../../lib/usePhone';
 import {
+  dareFor,
+  endStageFor,
+  feverShare,
   haptic,
+  recordFor,
   sound,
-  stageFor,
-  STAGE_INFO,
   sessionLevelProgress,
   type SessionLevelProgress,
 } from '../../lib/juice';
 import { endActions, type EndActionId } from './endActions';
+
+type BurstStyle = CSSProperties & {
+  '--ph-px': string;
+  '--ph-py': string;
+  '--ph-pr': string;
+  '--ph-pd': string;
+  '--ph-ps': string;
+  '--ph-pdur': string;
+};
+
+const MIN_NEXT_FILL = 0.08;
 
 function formatXp(value: number): string {
   const safe = Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
@@ -135,10 +148,14 @@ function PhoneLevelBar({
       raf = requestAnimationFrame(step);
     };
 
+    const nextFill = progress.crossed
+      ? Math.max(progress.endFraction, MIN_NEXT_FILL)
+      : progress.endFraction;
+
     if (reducedMotion) {
       setShownLevel(progress.endLevel);
       setBeat(false);
-      apply(progress.endFraction);
+      apply(nextFill);
       return;
     }
 
@@ -160,7 +177,7 @@ function PhoneLevelBar({
           apply(0);
           raf = requestAnimationFrame(() => {
             if (cancelled) return;
-            animate(0, progress.endFraction, 650, () => {});
+            animate(0, nextFill, 650, () => {});
           });
         }, 650);
       });
@@ -174,7 +191,11 @@ function PhoneLevelBar({
   }, [progress, reducedMotion]);
 
   const initialWidth =
-    reducedMotion || !progress.crossed ? progress.endFraction : progress.startFraction;
+    reducedMotion || !progress.crossed
+      ? progress.crossed
+        ? Math.max(progress.endFraction, MIN_NEXT_FILL)
+        : progress.endFraction
+      : progress.startFraction;
   const showingStart = progress.crossed && shownLevel === progress.startLevel;
   const toNext = showingStart ? progress.startToNext : progress.toNext;
   const nextLevel = showingStart ? progress.startLevel + 1 : progress.endLevel + 1;
@@ -182,24 +203,38 @@ function PhoneLevelBar({
     progress.crossed && !beat && shownLevel === progress.endLevel;
 
   return (
-    <div className="ph-done-level" data-beat={beat ? 'true' : undefined}>
+    <div
+      className="ph-done-level"
+      data-beat={beat ? 'true' : undefined}
+      data-settled-levelup={settledLevelUp ? 'true' : undefined}
+    >
       <div className="ph-done-level-head">
-        <div className="ph-done-level-title">
-          <span className="ph-done-level-num">Level {shownLevel}</span>
-          {settledLevelUp && (
-            <span className="ph-done-levelup ph-done-levelup-settled">
-              Level up!
+        {settledLevelUp ? (
+          <>
+            <div className="ph-done-level-title">
+              <span className="ph-done-level-reached">
+                LEVEL {progress.endLevel} REACHED
+              </span>
+            </div>
+            <span className="ph-done-level-next">
+              Next: {formatXp(progress.toNext)} XP to Lv.{progress.endLevel + 1}
             </span>
-          )}
-        </div>
-        {beat ? (
-          <span className="ph-done-levelup" role="status">
-            Level up! → {progress.endLevel}
-          </span>
+          </>
         ) : (
-          <span className="ph-done-level-next">
-            {formatXp(toNext)} XP to level {nextLevel}
-          </span>
+          <>
+            <div className="ph-done-level-title">
+              <span className="ph-done-level-num">Level {shownLevel}</span>
+            </div>
+            {beat ? (
+              <span className="ph-done-levelup" role="status">
+                Level up! → {progress.endLevel}
+              </span>
+            ) : (
+              <span className="ph-done-level-next">
+                {formatXp(toNext)} XP to level {nextLevel}
+              </span>
+            )}
+          </>
         )}
       </div>
       <div
@@ -235,6 +270,9 @@ export function SessionComplete({
   endXp = null,
   bestCombo = 0,
   jackpots = 0,
+  feverXp = 0,
+  jackpotXp = 0,
+  recordBefore,
   onAgain,
   onDone,
   onOpenSong,
@@ -246,6 +284,10 @@ export function SessionComplete({
   endXp?: XpGradeResult | null;
   bestCombo?: number;
   jackpots?: number;
+  feverXp?: number;
+  jackpotXp?: number;
+  /** All-time best combo before this session started (from /stats). */
+  recordBefore?: number | null;
   onAgain: () => void;
   onDone: () => void;
   onOpenSong?: (songId: number) => void;
@@ -254,36 +296,108 @@ export function SessionComplete({
   const reducedMotion = useMemo(prefersReducedMotion, []);
   const accuracy =
     answered.total > 0 ? Math.round((answered.correct / answered.total) * 100) : 0;
-  // Read back after the session so the streak reflects the reviews just done.
   const [streak, setStreak] = useState<number | null>(null);
+  const [serverRecord, setServerRecord] = useState<number | null>(null);
   const progress = useMemo(
     () => sessionLevelProgress(endXp, sessionXp),
     [endXp, sessionXp],
   );
+  const endStage = useMemo(() => endStageFor(bestCombo), [bestCombo]);
+  const bestStage = endStage.stage;
+  const bestInfo = endStage.info;
+  const previousRecord = recordBefore ?? serverRecord;
+  const record = useMemo(
+    () =>
+      previousRecord === null || previousRecord === undefined
+        ? null
+        : recordFor(bestCombo, previousRecord),
+    [bestCombo, previousRecord],
+  );
+  const share = useMemo(
+    () => feverShare(sessionXp, feverXp, jackpotXp),
+    [sessionXp, feverXp, jackpotXp],
+  );
+  const dare = useMemo(
+    () => dareFor({ bestCombo, record: previousRecord ?? 0 }),
+    [bestCombo, previousRecord],
+  );
+  const [burst, setBurst] = useState(!reducedMotion);
+  const [shaking, setShaking] = useState(endStage.shake && !reducedMotion);
+  const [flashing, setFlashing] = useState(endStage.flash && !reducedMotion);
 
   useEffect(() => {
     void api
       .stats()
-      .then((s) => setStreak(s.streakDays))
+      .then((s) => {
+        setStreak(s.streakDays);
+        setServerRecord(s.bestCombo ?? 0);
+      })
       .catch(() => setStreak(null));
   }, []);
 
-  // Play the completion phrase once, never again when this view re-renders.
+  useEffect(() => {
+    if (!phone || reducedMotion || endStage.particleCount === 0) return;
+    setBurst(true);
+    const timer = setTimeout(() => setBurst(false), 1500);
+    return () => clearTimeout(timer);
+  }, [phone, reducedMotion, endStage.particleCount]);
+
+  useEffect(() => {
+    if (!phone || reducedMotion || (!endStage.shake && !endStage.flash)) return;
+    setShaking(endStage.shake);
+    setFlashing(endStage.flash);
+    const timer = setTimeout(() => {
+      setShaking(false);
+      setFlashing(false);
+    }, 650);
+    return () => clearTimeout(timer);
+  }, [phone, reducedMotion, endStage.shake, endStage.flash]);
+
+  // Play the stage fanfare once on entry; a new record gets an extra flourish.
   const played = useRef(false);
   useEffect(() => {
-    if (!phone || reducedMotion || played.current) return;
+    if (!phone || played.current) return;
     played.current = true;
     const leveledUp = progress?.crossed ?? false;
-    sound.complete(leveledUp);
-    if (leveledUp) {
+    if (bestStage >= 1) {
+      sound.stageFanfare(bestStage, bestCombo);
+    } else {
+      sound.complete(leveledUp);
+    }
+    if (reducedMotion) return;
+    if (leveledUp || record?.kind === 'new') {
       haptic('jackpot');
     } else {
       haptic('correct', undefined, {
         combo: Math.max(1, bestCombo),
-        milestone: false,
+        milestone: bestStage >= 1,
       });
     }
-  }, [phone, reducedMotion, progress, bestCombo]);
+  }, [phone, reducedMotion, progress, bestCombo, bestStage, record?.kind]);
+
+  const recordPlayed = useRef(false);
+  useEffect(() => {
+    if (!phone || record?.kind !== 'new' || recordPlayed.current) return;
+    recordPlayed.current = true;
+    const timer = setTimeout(() => sound.record(), bestStage >= 1 ? 950 : 520);
+    return () => clearTimeout(timer);
+  }, [phone, record?.kind, bestStage]);
+
+  const burstSpans = useMemo(() => {
+    const count = endStage.particleCount;
+    return Array.from({ length: count }, (_, i): BurstStyle => {
+      const angle = (i / Math.max(1, count)) * Math.PI * 2 + (i % 3) * 0.35;
+      const radius = 18 + (i % 5) * 8;
+      return {
+        '--ph-px': `${Math.cos(angle) * radius}vmin`,
+        '--ph-py': `${Math.sin(angle) * radius * 0.9}vmin`,
+        '--ph-pr': `${(i % 2 === 0 ? 1 : -1) * (180 + (i % 7) * 40)}deg`,
+        '--ph-pd': `${(i % 5) * 18}ms`,
+        '--ph-ps': `${8 + (i % 4) * 3}px`,
+        '--ph-pdur': `${900 + (i % 3) * 130}ms`,
+      };
+    });
+  }, [endStage.particleCount]);
 
   const actions = endActions({
     hasSong: !!songId,
@@ -295,6 +409,13 @@ export function SessionComplete({
     <p>
       {answered.total} card{answered.total === 1 ? '' : 's'}, {accuracy}% right
       {learned > 0 ? `, and ${learned} you had never answered before finally landed.` : '.'}
+    </p>
+  );
+
+  const phoneSummary = (
+    <p>
+      {answered.total} card{answered.total === 1 ? '' : 's'} · {accuracy}% right
+      {learned > 0 ? ` · +${learned} newly landed` : ''}
     </p>
   );
 
@@ -316,12 +437,17 @@ export function SessionComplete({
       </div>
     ) : null;
 
+  const againLabel = phone ? dare.label : 'Another round';
+  const againAria = phone
+    ? `Another round: ${dare.label.replace(/ ▸$/, '')}`
+    : 'Another round';
   const renderAction = (id: EndActionId) => {
     if (id === 'stage') {
       return (
         <button
           key={id}
           className="take"
+          data-end-action="stage"
           onClick={() => {
             if (songId && onOpenSong) onOpenSong(songId);
           }}
@@ -332,32 +458,67 @@ export function SessionComplete({
     }
     if (id === 'again') {
       return (
-        <button key={id} className="take" onClick={onAgain}>
-          Another round ▸
+        <button
+          key={id}
+          className="take"
+          data-end-action="again"
+          aria-label={phone ? againAria : undefined}
+          onClick={onAgain}
+        >
+          {phone ? againLabel : 'Another round ▸'}
         </button>
       );
     }
     return null;
   };
 
+  const dareLine = phone ? (
+    <div className="ph-done-dare" data-kind={dare.kind}>
+      <span className="ph-done-dare-cap">NEXT ROUND</span>
+      <span className="ph-done-dare-text">{dare.text}</span>
+    </div>
+  ) : null;
+  const againButton = actions.secondary.includes('again') ? (
+    <button
+      className={`forest${phone ? ' ph-done-again' : ''}`}
+      style={phone ? undefined : { flex: 1 }}
+      data-end-action="again"
+      aria-label={phone ? againAria : undefined}
+      onClick={onAgain}
+    >
+      {againLabel}
+    </button>
+  ) : null;
+  const doneButton = (
+    <button className="forest quiet" style={{ flex: 1 }} onClick={onDone}>
+      That’s enough
+    </button>
+  );
   const actionButtons = (
     <div className="actions">
-      {renderAction(actions.primary)}
-      <div className="row" style={{ gap: 9 }}>
-        {actions.secondary.includes('again') && (
-          <button className="forest" style={{ flex: 1 }} onClick={onAgain}>
-            Another round
-          </button>
-        )}
-        <button className="forest quiet" style={{ flex: 1 }} onClick={onDone}>
-          That’s enough
-        </button>
-      </div>
+      {phone && actions.primary === 'stage' ? (
+        <>
+          {renderAction(actions.primary)}
+          <div className="ph-done-secondary-row">
+            <div className="ph-done-secondary-again">
+              {dareLine}
+              {againButton}
+            </div>
+            {doneButton}
+          </div>
+        </>
+      ) : (
+        <>
+          {dareLine}
+          {renderAction(actions.primary)}
+          <div className="row" style={{ gap: 9 }}>
+            {againButton}
+            {doneButton}
+          </div>
+        </>
+      )}
     </div>
   );
-
-  const bestStage = stageFor(bestCombo);
-  const bestInfo = STAGE_INFO[bestStage];
 
   const phoneTiles = (
     <div className="tiles">
@@ -378,19 +539,9 @@ export function SessionComplete({
           ×{bestCombo}
         </div>
         <div className="label">BEST STREAK</div>
-        {bestStage > 0 && (
-          <div className="ph-done-best-stage">
-            <span className="ph-done-stage-jp">
-              <ruby>
-                {bestInfo.segments.map((segment, index) => (
-                  <Fragment key={index}>
-                    {segment.text}
-                    <rt>{segment.rt}</rt>
-                  </Fragment>
-                ))}
-              </ruby>
-            </span>
-            <span className="ph-done-stage-en">{bestInfo.en}</span>
+        {record?.kind === 'existing' && (
+          <div className="ph-done-best-record">
+            Your record ×{record.record}
           </div>
         )}
       </div>
@@ -404,17 +555,73 @@ export function SessionComplete({
   );
 
   if (phone) {
+    const shake = shaking && !reducedMotion;
     return (
       <div
-        className={`done-card ph-done-card${progress?.crossed ? ' ph-done-leveled' : ''}`}
+        className={`done-card ph-done-card${progress?.crossed ? ' ph-done-leveled' : ''}${bestStage >= 1 ? ` ph-done-stage${bestStage}` : ''}${shake ? ' ph-done-shake' : ''}`}
+        data-stage={bestStage}
+        data-record={record?.kind ?? 'none'}
         data-levelup={progress?.crossed ? 'true' : undefined}
       >
         <div className="glow" />
+        {flashing && !reducedMotion && (
+          <div className="ph-done-flash" aria-hidden="true" />
+        )}
+        {burst && !reducedMotion && endStage.particleCount > 0 && (
+          <div className="ph-done-burst" aria-hidden="true">
+            {burstSpans.map((style, index) => (
+              <span key={index} style={style} />
+            ))}
+          </div>
+        )}
         <div className="ph-done-main">
-          <div className="leaf">🌿</div>
-          <h2>Set finished.</h2>
-          {summary}
+          {bestStage === 0 ? (
+            <div className="leaf">🌿</div>
+          ) : (
+            <div className="ph-done-hero">
+              <span className="ph-done-hero-badge">
+                <span className="ph-done-hero-jp">
+                  <ruby>
+                    {bestInfo.segments.map((segment, index) => (
+                      <Fragment key={index}>
+                        {segment.text}
+                        <rt>{segment.rt}</rt>
+                      </Fragment>
+                    ))}
+                  </ruby>
+                </span>
+                <span className="ph-done-hero-en">{bestInfo.en}</span>
+              </span>
+            </div>
+          )}
+          <h2>{endStage.headline}</h2>
+          {record?.kind === 'new' && (
+            <div className="ph-done-record ph-done-record-new" role="status">
+              NEW RECORD ×{record.record}
+            </div>
+          )}
+          {phoneSummary}
           <SessionXpCount total={sessionXp} reducedMotion={reducedMotion} />
+          {(share.feverXp > 0 || share.jackpotXp > 0) && (
+            <div className="ph-done-fever-share">
+              {share.feverXp > 0 && (
+                <div className="ph-done-fever-line">
+                  <span className="ph-done-fever-amt">
+                    ⚡ +{formatXp(share.feverXp)} of {formatXp(share.totalXp)} XP
+                  </span>{' '}
+                  from fever ×2
+                </div>
+              )}
+              {share.jackpotXp > 0 && (
+                <div className="ph-done-fever-line ph-done-jackpot-line">
+                  <span className="ph-done-fever-amt">
+                    +{formatXp(share.jackpotXp)} XP
+                  </span>{' '}
+                  from jackpots
+                </div>
+              )}
+            </div>
+          )}
           {progress && (
             <PhoneLevelBar progress={progress} reducedMotion={reducedMotion} />
           )}

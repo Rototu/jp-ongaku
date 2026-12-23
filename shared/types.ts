@@ -285,6 +285,8 @@ export interface Stats {
   weeklyReviews: number[];
   /** Seconds of song playback logged this week, one entry per day, oldest first. */
   dailyListenSec: number[];
+  /** Highest combo ever recorded in xp_events. */
+  bestCombo: number;
   /** Cumulative XP and where it places the learner on the level curve. */
   xp: XpSummary;
 }

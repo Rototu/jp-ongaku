@@ -44,6 +44,8 @@ import {
   stageFor,
   useMuted,
   verdictFor,
+  feverBonusFor,
+  jackpotBonusFor,
   type JuiceStage,
   type JuiceState,
   type VerdictOutcome,
@@ -179,6 +181,9 @@ export function Review({
   const [endXp, setEndXp] = useState<XpGradeResult | null>(null);
   const [bestCombo, setBestCombo] = useState(0);
   const [jackpotCount, setJackpotCount] = useState(0);
+  const [feverXp, setFeverXp] = useState(0);
+  const [jackpotXp, setJackpotXp] = useState(0);
+  const [recordBefore, setRecordBefore] = useState<number | null>(null);
   const [jackpot, setJackpot] = useState<JackpotWord | null>(null);
   const juiceRef = useRef<JuiceState>(initialJuice());
   const jackpotRolls = useRef(new JackpotRolls());
@@ -202,16 +207,23 @@ export function Review({
     setLoading(true);
     setError(null);
     try {
-      const res = await api.queue({
-        limit: options.limit ?? DEFAULT_LIMIT,
-        songId: options.songId,
-        kinds: options.kinds,
-        leeches: options.leeches,
-        // A song-specific or leech drill should still run when nothing is
-        // technically due — the user asked for those cards on purpose.
-        ahead: !!options.songId || !!options.leeches,
-      });
+      const [res, baseline] = await Promise.all([
+        api.queue({
+          limit: options.limit ?? DEFAULT_LIMIT,
+          songId: options.songId,
+          kinds: options.kinds,
+          leeches: options.leeches,
+          // A song-specific or leech drill should still run when nothing is
+          // technically due — the user asked for those cards on purpose.
+          ahead: !!options.songId || !!options.leeches,
+        }),
+        api
+          .stats()
+          .then((stats) => stats.bestCombo ?? 0)
+          .catch(() => null),
+      ]);
       setSession(res);
+      setRecordBefore(baseline);
       setPos(0);
       setRevealed(false);
       setChosen(null);
@@ -234,6 +246,8 @@ export function Review({
       setEndXp(null);
       setBestCombo(0);
       setJackpotCount(0);
+      setFeverXp(0);
+      setJackpotXp(0);
       jackpotRolls.current.reset();
       setJackpot(null);
     } catch (err) {
@@ -627,6 +641,10 @@ export function Review({
           setSessionXp((n) => n + (xp.gained ?? 0));
           setEndXp(xp);
         }
+        if (facts) {
+          setFeverXp((n) => n + feverBonusFor(facts));
+          setJackpotXp((n) => n + jackpotBonusFor(facts));
+        }
         if (phone) {
           const gained = xp?.gained ?? 0;
           if (gained > 0) {
@@ -810,6 +828,9 @@ export function Review({
         endXp={endXp}
         bestCombo={bestCombo}
         jackpots={jackpotCount}
+        feverXp={feverXp}
+        jackpotXp={jackpotXp}
+        recordBefore={recordBefore}
         onAgain={() => void load()}
         onDone={onDone}
         onOpenSong={onOpenSong}

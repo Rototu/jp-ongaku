@@ -12,6 +12,20 @@ export { stageFor, isMilestone, stageInfo, STAGE_INFO } from './stage';
 export type { JuiceStage, StageInfo, StageFuriganaSegment } from './stage';
 export { sessionLevelProgress } from './levelProgress';
 export type { SessionLevelProgress, SessionXpEnd } from './levelProgress';
+export {
+  dareFor,
+  endStageFor,
+  feverBonusFor,
+  feverShare,
+  jackpotBonusFor,
+  recordFor,
+} from './endScreen';
+export type {
+  EndDare,
+  EndStage,
+  FeverShare,
+  RecordResult,
+} from './endScreen';
 export { JuiceSound, YO, sound, foldFrequency } from './sound';
 export type {
   JuiceSoundOptions,
