@@ -343,7 +343,7 @@ describe('queue jackpot words', () => {
     const grammar = addCard({ kind: 'grammar' });
     const wordlessVocab = addCard({ kind: 'vocab' });
 
-    const res = await api.request('/review/queue?limit=50');
+    const res = await api.request('/review/queue?limit=50&spelling=1');
     expect(res.status).toBe(200);
     const body = await res.json();
 
@@ -442,7 +442,7 @@ describe('queue jackpot words', () => {
       songId: songC,
     });
 
-    const res = await api.request('/review/queue?limit=50');
+    const res = await api.request('/review/queue?limit=50&spelling=1');
     expect(res.status).toBe(200);
     const body = await res.json();
 
@@ -517,7 +517,7 @@ describe('queue jackpot words', () => {
     });
     const noLineCard = addCard({ kind: 'recall', wordId: noLineWord });
 
-    const res = await api.request('/review/queue?limit=50');
+    const res = await api.request('/review/queue?limit=50&spelling=1');
     expect(res.status).toBe(200);
     const body = await res.json();
 
@@ -555,7 +555,7 @@ describe('queue line breakdowns', () => {
     addCard({ kind: 'listening', songId, lineId: read });
     addCard({ kind: 'listening', songId, lineId: unread });
 
-    const { lines } = await (await api.request('/review/queue?limit=50')).json();
+    const { lines } = await (await api.request('/review/queue?limit=50&spelling=1')).json();
     expect(Object.keys(lines)).toEqual([String(read)]);
     expect(lines[read]).toMatchObject({
       songId,

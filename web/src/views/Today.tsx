@@ -69,6 +69,8 @@ export function Today({
   const health = useAsync(() => api.health(), []);
   const [shuffled, setShuffled] = useState(false);
   const [budget, setBudget] = useSessionLength();
+  /** For the next session only, so it is not remembered. */
+  const [spelling, setSpelling] = useState(false);
 
   const library = songs.data?.songs ?? [];
   const cells = useMemo(() => {
@@ -112,7 +114,9 @@ export function Today({
 
   const s = stats.data;
   const kana = s?.dueByKind?.kana ?? 0;
-  const mixed = Math.max(0, (s?.dueNow ?? 0) - kana);
+  const typed = s?.dueByKind?.recall ?? 0;
+  const due = (s?.dueNow ?? 0) + (spelling ? typed : 0);
+  const mixed = Math.max(0, due - kana);
   const cluster = trouble.data?.clusters?.[0] ?? null;
 
   /**
@@ -124,13 +128,13 @@ export function Today({
    * estimate is whichever is smaller, the time asked for or the work available.
    */
   const cardBudget = cardsInMinutes(budget);
-  const cards = Math.min(s?.dueNow ?? 0, cardBudget);
+  const cards = Math.min(due, cardBudget);
   const minutes = Math.min(
     budget,
     estimateMinutes(cards, nextSection?.lines ?? 0),
   );
 
-  const start = (title: string) => onReview({ title, limit: cardBudget });
+  const start = (title: string) => onReview({ title, limit: cardBudget, spelling });
 
   const settled =
     (stats.data !== null || stats.error !== null) &&
@@ -167,6 +171,12 @@ export function Today({
       run: () => setBudget(len),
     })),
     {
+      id: "today-spelling",
+      label: spelling ? "Leave spelling cards out" : "Add spelling cards to the session",
+      where: "Today",
+      run: () => setSpelling((on) => !on),
+    },
+    {
       id: "today-new-song",
       label: "Add a song",
       where: "Today",
@@ -181,7 +191,7 @@ export function Today({
       <div className="page-head">
         <div>
           <h1>{greeting()}</h1>
-          <p className="sub">{blurb(s, focus, nextSection?.lines ?? 0)}</p>
+          <p className="sub">{blurb(s, due, focus, nextSection?.lines ?? 0)}</p>
         </div>
         <button className="cmdk-hint" onClick={onSearch}>
           <span className="mono faint">⌘K</span>
@@ -216,7 +226,18 @@ export function Today({
               </button>
             ))}
           </div>
-          <h2>{headline(s?.dueNow ?? 0, nextSection !== null)}</h2>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={spelling}
+            className="spelling-switch"
+            onClick={() => setSpelling((on) => !on)}
+          >
+            <i />
+            Spelling cards
+            <small>{typed} due</small>
+          </button>
+          <h2>{headline(due, nextSection !== null)}</h2>
 
           <div className="tracks">
             <TrackCard
@@ -615,14 +636,15 @@ function headline(due: number, hasSection: boolean): string {
 
 function blurb(
   s: Stats | null,
+  due: number,
   focus: LibrarySong | undefined,
   linesLeft: number,
 ): string {
   if (!s) return "Working out what you should do next…";
   const parts: string[] = [];
   parts.push(
-    s.dueNow > 0
-      ? `${s.dueNow} card${s.dueNow === 1 ? "" : "s"} ${s.dueNow === 1 ? "is" : "are"} pretending they’ve never met you.`
+    due > 0
+      ? `${due} card${due === 1 ? "" : "s"} ${due === 1 ? "is" : "are"} pretending they’ve never met you.`
       : "Nothing is due, which means the schedule is working.",
   );
   if (focus && linesLeft > 0) {

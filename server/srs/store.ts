@@ -94,6 +94,12 @@ export interface QueueOptions {
   leechesOnly?: boolean;
   /** Include cards not yet due, to keep a session going. */
   includeAhead?: boolean;
+  /**
+   * Include recall cards, where the word is typed. Off unless asked for: typing
+   * is slow, and not every session has room for it. Asking for the kind by name,
+   * or drilling trouble cards, serves them anyway.
+   */
+  spelling?: boolean;
 }
 
 /**
@@ -155,6 +161,7 @@ export function queue(opts: QueueOptions = {}): Card[] {
     });
   }
   if (opts.leechesOnly) where.push('r.leech = 1');
+  if (!opts.spelling && !opts.leechesOnly && !opts.kinds?.length) where.push("c.kind <> 'recall'");
 
   if (opts.includeAhead && !opts.leechesOnly) {
     // Reviewed today and already settled: not this session's business.
@@ -352,7 +359,8 @@ export function stats(): Stats {
   const total = one<{ n: number }>('SELECT COUNT(*) AS n FROM srs')?.n ?? 0;
   const due =
     one<{ n: number }>(
-      'SELECT COUNT(*) AS n FROM srs WHERE suspended = 0 AND due_at <= ?',
+      `SELECT COUNT(*) AS n FROM cards c JOIN srs r ON r.card_id = c.id
+       WHERE r.suspended = 0 AND r.due_at <= ? AND c.kind <> 'recall'`,
       now,
     )?.n ?? 0;
   const fresh = one<{ n: number }>('SELECT COUNT(*) AS n FROM srs WHERE reps = 0')?.n ?? 0;
