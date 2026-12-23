@@ -14,6 +14,9 @@ const MELODY: readonly number[] = [
   72, 76, 74, 79, 71, 74, 76, 79, 77, 76, 74, 72, 71, 72, 74, 76,
 ];
 const SILENT = 0.0001;
+/** Seconds of a cut handed to the audio engine at a time, and how often to top it up. */
+const LOOKAHEAD = 1.5;
+const REFILL_MS = 300;
 
 const hz = (midi: number): number => 440 * 2 ** ((midi - 69) / 12);
 
@@ -43,6 +46,7 @@ export class JuiceSound {
   private live: Rig | null = null;
   private attempted = false;
   private cutBus: GainNode | null = null;
+  private cutTimer: ReturnType<typeof setTimeout> | undefined;
   private step = 0;
 
   constructor(options: JuiceSoundOptions = {}) {
@@ -113,8 +117,10 @@ export class JuiceSound {
   }
 
   /**
-   * Plays a whole round back, starting `delay` seconds from now. It is all
-   * scheduled up front on the audio clock, so it cannot drift.
+   * Plays a whole round back, starting `delay` seconds from now. Every sound is
+   * placed on the audio clock, so it cannot drift, but only shortly before it is
+   * due. The engine works on everything it holds, and a long round has thousands
+   * of sounds: all at once is too much for a phone, which then plays nothing.
    */
   playCut(cut: Cut, delay: number): void {
     this.stopCut();
@@ -133,15 +139,23 @@ export class JuiceSound {
       volume.gain.setValueAtTime(0.5, drop);
       bus.connect(volume).connect(limiter).connect(audio.destination);
       this.cutBus = bus;
+      const score = scoreOf(cut);
       const rig: Rig = { audio, bus };
-      rhythm(rig, cut, start);
-      if (cut.stage > 0) riser(rig, drop, Math.min(cut.dropBeat, 6) * cut.beat);
-      lead(rig, cut, start);
-      finale(rig, cut, drop);
+      let next = 0;
+      const refill = () => {
+        for (; next < score.length && start + score[next].at < audio.currentTime + LOOKAHEAD; next++) {
+          const t = start + score[next].at;
+          // The page was asleep: skip what it missed rather than play it all now.
+          if (t >= audio.currentTime) score[next].play(rig, t);
+        }
+        if (next < score.length) this.cutTimer = setTimeout(() => this.play(refill), REFILL_MS);
+      };
+      refill();
     });
   }
 
   stopCut(): void {
+    clearTimeout(this.cutTimer);
     const bus = this.cutBus;
     if (!bus) return;
     this.cutBus = null;
@@ -344,52 +358,66 @@ function riser({ audio, bus }: Rig, drop: number, seconds: number): void {
 /** God Mode goes up a tone halfway through, the way a last chorus does. */
 const keyLift = (cut: Cut, beat: number): number => (cut.stage === 4 && beat >= cut.dropBeat / 2 ? 2 : 0);
 
-/** Drums, bass, chords and shouts. Each stage brings more of them. */
-function rhythm(rig: Rig, cut: Cut, start: number): void {
-  const { stage, beat, dropBeat } = cut;
-  const sixteenth = beat / 4;
-  for (let b = 0; b < dropBeat; b++) {
-    const t = start + b * beat;
-    const chord = CHORDS[(b >> 1) % 4].map((n) => n + keyLift(cut, b));
-    const offbeat = b % 2 === 1;
-    kick(rig, t);
-    if (offbeat) clap(rig, t);
-    if (stage === 0) continue;
-    if (dropBeat - b <= 2) {
-      const rolled = dropBeat - b === 1 ? 3 : 0;
-      for (let i = 1; i < 4; i++) {
-        kick(rig, t + i * sixteenth, 0.35 + 0.1 * i);
-        noise(rig, t + i * sixteenth, 0.07, 0.16 + 0.05 * (i + rolled), 1500);
-      }
-    }
-    tone(rig, chord[0] - 24, t + 2 * sixteenth, sixteenth * 1.7, 'sawtooth', 0.3);
-    tone(rig, chord[0] - 12, t + 3 * sixteenth, sixteenth * 0.9, 'sawtooth', 0.18);
-    noise(rig, t + 2 * sixteenth, 0.09, 0.24, 6500);
-    if (stage === 1) continue;
-    for (const i of [1, 3]) noise(rig, t + i * sixteenth, 0.03, 0.11, 8500);
-    const at = offbeat ? t + 2 * sixteenth : t;
-    stab(rig, chord.map((n) => n + 12), at, sixteenth * (offbeat ? 1.8 : 2.6), 0.05 + 0.008 * stage);
-    if (offbeat || (stage === 4 && b >= dropBeat / 2)) hey(rig, t + 2 * sixteenth, 0.3 + 0.06 * stage);
-  }
+/** Everything a cut plays, in order. `at` is seconds after it starts. */
+function scoreOf(cut: Cut): { at: number; play: (rig: Rig, t: number) => void }[] {
+  const drop = cut.dropBeat * cut.beat;
+  const rise = Math.min(cut.dropBeat, 6) * cut.beat;
+  const score = [
+    ...Array.from({ length: cut.dropBeat }, (_, b) => ({
+      at: b * cut.beat,
+      play: (rig: Rig, t: number) => rhythm(rig, cut, b, t),
+    })),
+    ...cut.notes.map((_, i) => ({
+      at: noteTime(cut, i),
+      play: (rig: Rig, t: number) => lead(rig, cut, i, t),
+    })),
+    { at: drop, play: (rig: Rig, t: number) => finale(rig, cut, t) },
+  ];
+  if (cut.stage > 0) score.push({ at: drop - rise, play: (rig, t) => riser(rig, t + rise, rise) });
+  return score.sort((a, b) => a.at - b.at);
 }
 
-/** The cards themselves. A miss is a scratch where the tune should be. */
-function lead(rig: Rig, cut: Cut, start: number): void {
-  const seconds = (cut.beat / cut.notesPerBeat) * 0.92;
-  cut.notes.forEach((combo, i) => {
-    const t = start + noteTime(cut, i);
-    if (combo === 0) {
-      noise(rig, t, 0.12, 0.3, 900);
-      tone(rig, 50, t, 0.16, 'sawtooth', 0.16, 0.4);
-      return;
+/** One beat of drums, bass, chords and shouts. Each stage brings more of them. */
+function rhythm(rig: Rig, cut: Cut, b: number, t: number): void {
+  const { stage, beat, dropBeat } = cut;
+  const sixteenth = beat / 4;
+  const chord = CHORDS[(b >> 1) % 4].map((n) => n + keyLift(cut, b));
+  const offbeat = b % 2 === 1;
+  kick(rig, t);
+  if (offbeat) clap(rig, t);
+  if (stage === 0) return;
+  if (dropBeat - b <= 2) {
+    const rolled = dropBeat - b === 1 ? 3 : 0;
+    for (let i = 1; i < 4; i++) {
+      kick(rig, t + i * sixteenth, 0.35 + 0.1 * i);
+      noise(rig, t + i * sixteenth, 0.07, 0.16 + 0.05 * (i + rolled), 1500);
     }
-    const stage = stageFor(combo);
-    const note = MELODY[i % 16] + keyLift(cut, Math.floor(i / cut.notesPerBeat)) + (stage >= 3 ? 12 : 0);
-    tone(rig, note, t, seconds, 'square', 0.1);
-    tone(rig, note + 0.07, t, seconds, 'sawtooth', 0.1);
-    tone(rig, note + 12, t, seconds * 0.8, 'triangle', 0.12);
-    if (stage >= 2) tone(rig, note - 5, t, seconds, 'square', 0.035);
-  });
+  }
+  tone(rig, chord[0] - 24, t + 2 * sixteenth, sixteenth * 1.7, 'sawtooth', 0.3);
+  tone(rig, chord[0] - 12, t + 3 * sixteenth, sixteenth * 0.9, 'sawtooth', 0.18);
+  noise(rig, t + 2 * sixteenth, 0.09, 0.24, 6500);
+  if (stage === 1) return;
+  for (const i of [1, 3]) noise(rig, t + i * sixteenth, 0.03, 0.11, 8500);
+  const at = offbeat ? t + 2 * sixteenth : t;
+  stab(rig, chord.map((n) => n + 12), at, sixteenth * (offbeat ? 1.8 : 2.6), 0.05 + 0.008 * stage);
+  if (offbeat || (stage === 4 && b >= dropBeat / 2)) hey(rig, t + 2 * sixteenth, 0.3 + 0.06 * stage);
+}
+
+/** One card. A miss is a scratch where the tune should be. */
+function lead(rig: Rig, cut: Cut, i: number, t: number): void {
+  const seconds = (cut.beat / cut.notesPerBeat) * 0.92;
+  const combo = cut.notes[i];
+  if (combo === 0) {
+    noise(rig, t, 0.12, 0.3, 900);
+    tone(rig, 50, t, 0.16, 'sawtooth', 0.16, 0.4);
+    return;
+  }
+  const stage = stageFor(combo);
+  const note = MELODY[i % 16] + keyLift(cut, Math.floor(i / cut.notesPerBeat)) + (stage >= 3 ? 12 : 0);
+  tone(rig, note, t, seconds, 'square', 0.1);
+  tone(rig, note + 0.07, t, seconds, 'sawtooth', 0.1);
+  tone(rig, note + 12, t, seconds * 0.8, 'triangle', 0.12);
+  if (stage >= 2) tone(rig, note - 5, t, seconds, 'square', 0.035);
 }
 
 /** The drop: three hits and a chord that hangs. The quietest stage gets one. */

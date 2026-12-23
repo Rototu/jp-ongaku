@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, jest, test } from 'bun:test';
 import { noteTime, planCut } from '../web/src/lib/juice/cut';
 import { JuiceSound } from '../web/src/lib/juice/sound';
 
@@ -59,7 +59,14 @@ function fakeAudio(state = 'running') {
     createBufferSource: () => node('noise'),
     createBuffer: (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
   };
-  return { audio: audio as unknown as AudioContext, started, gains, pitches, resumed: () => resumed };
+  /** Lets time pass, for the page and the audio clock together. */
+  const wait = (seconds: number) => {
+    for (let i = 0; i < seconds * 10; i++) {
+      audio.currentTime += 0.1;
+      jest.advanceTimersByTime(100);
+    }
+  };
+  return { audio: audio as unknown as AudioContext, wait, started, gains, pitches, resumed: () => resumed };
 }
 
 const band = (audio: AudioContext | null, muted = false) =>
@@ -152,11 +159,14 @@ describe('the band', () => {
 
 describe('playing a round back', () => {
   const notes = [...Array.from({ length: 27 }, (_, i) => i + 1), 0, 1];
+  beforeEach(() => void jest.useFakeTimers());
+  afterEach(() => void jest.useRealTimers());
 
   test('every right card is heard on time, and a miss leaves a hole in the tune', () => {
     const cut = planCut(notes);
     const fake = fakeAudio();
     band(fake.audio).playCut(cut, 0.1);
+    fake.wait(cut.seconds);
     notes.forEach((combo, i) => {
       const at = 10.1 + noteTime(cut, i);
       const tune = fake.started.some((s) => s.type === 'square' && Math.abs(s.at - at) < 1e-9);
@@ -168,6 +178,7 @@ describe('playing a round back', () => {
     const cut = planCut(notes);
     const fake = fakeAudio();
     band(fake.audio).playCut(cut, 0.1);
+    fake.wait(cut.seconds);
     const times = fake.started.map((s) => s.at);
     expect(Math.min(...times)).toBeGreaterThanOrEqual(10.1);
     expect(Math.max(...times)).toBeLessThan(10.1 + cut.seconds);
@@ -177,9 +188,32 @@ describe('playing a round back', () => {
     const cut = planCut(notes);
     const fake = fakeAudio();
     band(fake.audio).playCut(cut, 0.1);
+    fake.wait(cut.seconds);
     const startsAt = (t: number) => fake.started.filter((s) => Math.abs(s.at - t) < 1e-9).length;
     const beats = Array.from({ length: cut.dropBeat }, (_, b) => startsAt(10.1 + b * cut.beat));
     expect(startsAt(10.1 + cut.dropBeat * cut.beat)).toBeGreaterThan(Math.max(...beats));
+  });
+
+  test('a long round is handed over a little at a time, or a phone cannot keep up', () => {
+    const cut = planCut(Array.from({ length: 113 }, (_, i) => i + 1));
+    const fake = fakeAudio();
+    band(fake.audio).playCut(cut, 0.1);
+    const upFront = fake.started.length;
+    fake.wait(cut.seconds);
+    expect(upFront).toBeGreaterThan(0);
+    expect(upFront).toBeLessThan(fake.started.length / 8);
+  });
+
+  test('a page that slept skips what it missed', () => {
+    const cut = planCut(notes);
+    const fake = fakeAudio();
+    band(fake.audio).playCut(cut, 0.1);
+    const before = fake.started.length;
+    (fake.audio as { currentTime: number }).currentTime += 3;
+    jest.advanceTimersByTime(400);
+    const late = fake.started.slice(before);
+    expect(late.length).toBeGreaterThan(0);
+    expect(Math.min(...late.map((s) => s.at))).toBeGreaterThanOrEqual(13);
   });
 
   test('stopping fades the cut to silence at once', () => {
@@ -191,6 +225,9 @@ describe('playing a round back', () => {
     sound.stopCut();
     expect(faded()).toHaveLength(1);
     expect(faded()[0].ramps.at(-1)?.at).toBeLessThan(10.2);
+    const heard = fake.started.length;
+    fake.wait(3);
+    expect(fake.started).toHaveLength(heard);
   });
 
   test('playing again stops the cut that was running', () => {
