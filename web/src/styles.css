@@ -172,8 +172,12 @@ button {
   border-color 0.12s ease;
 }
 
-button:hover:not(:disabled) {
- background: var(--lime);
+/* A touchscreen keeps :hover on the last thing tapped, which left buttons
+   looking switched on. */
+@media (hover: hover) {
+ button:hover:not(:disabled) {
+  background: var(--lime);
+ }
 }
 
 button:disabled {

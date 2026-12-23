@@ -69,6 +69,8 @@ function hydrate(row: CardRow): Card {
     kind: row.kind as CardKind,
     songId: row.song_id,
     songTitle: row.song_title,
+    wordId: row.word_id,
+    lineId: row.line_id,
     front: parseCached<CardFront>(row.front, {} as CardFront),
     back: { ...back, mnemonic: row.mnemonic },
     srs: {
@@ -1097,14 +1099,10 @@ export function troubleClusters(limit = 6): TroubleCluster[] {
         )
       : undefined;
 
-    const wrongShown = partner
-      ? (shownOf.get(partner.id) ?? '')
-      : row.kind === 'vocab'
-        ? ''
-        : (wrong ?? '');
-    const items = [shownOf.get(row.id) ?? answer, wrongShown]
-      .filter(Boolean)
-      .slice(0, 2);
+    const items = [shownOf.get(row.id) ?? answer];
+    if (partner) items.push(shownOf.get(partner.id) ?? '');
+    else if (wrong && row.kind !== 'vocab') items.push(wrong);
+    const shownItems = items.filter(Boolean).slice(0, 2);
 
     const cardIds = [row.id, ...(partner ? [partner.id] : [])];
     for (const id of cardIds) used.add(id);
@@ -1112,17 +1110,20 @@ export function troubleClusters(limit = 6): TroubleCluster[] {
     const lapses = row.lapses + (partner?.lapses ?? 0);
     const reason = row.reason ?? partner?.reason ?? null;
 
+    let label = 'Keeps slipping';
+    if (shownItems.length > 1) {
+      label = row.kind === 'kana' ? 'The mirrored pair' : 'These two swap places';
+    }
+    const detail =
+      shownItems.length > 1
+        ? `Failed ${lapses}× between them — you have answered one with the other.`
+        : `Failed ${lapses}×.`;
+
     clusters.push({
       key: cardIds.join('-'),
-      items,
-      label: (() => {
-        if (items.length <= 1) return 'Keeps slipping';
-        return row.kind === 'kana' ? 'The mirrored pair' : 'These two swap places';
-      })(),
-      detail:
-        items.length > 1
-          ? `Failed ${lapses}× between them — you have answered one with the other.`
-          : `Failed ${lapses}×.`,
+      items: shownItems,
+      label,
+      detail,
       lapses,
       cardIds,
       reason: reason ? (REASON_LABELS[reason] ?? reason) : null,

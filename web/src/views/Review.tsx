@@ -17,8 +17,10 @@ import { Ring, masteryOf } from "../components/bits";
 import type {
   CardKind,
   CardReasonKind,
+  JackpotWord,
   ReviewQueue,
 } from "../../../shared/types";
+import { JackpotCard } from "./review/JackpotCard";
 import { SessionComplete } from "./review/SessionComplete";
 import {
   AnswerZone,
@@ -35,6 +37,7 @@ import {
   haptic,
   initialJuice,
   isMilestone,
+  JackpotRolls,
   setMuted,
   sound,
   STAGE_INFO,
@@ -100,12 +103,9 @@ function StageRuby({ stage, className }: { stage: JuiceStage; className: string 
 /** Brief phone-only milestone stamp in the existing .ph-fx overlay. */
 function MilestoneBurst({ burst }: { burst: MilestoneBurstState }) {
   const info = STAGE_INFO[burst.stage];
-  const angles =
-    burst.stage === 1
-      ? [0, 90, 180, 270]
-      : burst.stage === 2
-        ? [0, 60, 120, 180, 240, 300]
-        : [0, 45, 90, 135, 180, 225, 270, 315];
+  let angles = [0, 45, 90, 135, 180, 225, 270, 315];
+  if (burst.stage === 1) angles = [0, 90, 180, 270];
+  else if (burst.stage === 2) angles = [0, 60, 120, 180, 240, 300];
   return (
     <div className="ph-milestone" data-stage={burst.stage}>
       <span className="ph-milestone-ring ph-milestone-ring-1" />
@@ -127,6 +127,14 @@ function MilestoneBurst({ burst }: { burst: MilestoneBurstState }) {
         </div>
       </div>
     </div>
+  );
+}
+
+/** Dev-only deterministic jackpot override (`?jackpot=1`); folded away in builds. */
+function devForcedJackpot(): boolean {
+  return (
+    import.meta.env.DEV &&
+    new URLSearchParams(window.location.search).get("jackpot") === "1"
   );
 }
 
@@ -168,7 +176,10 @@ export function Review({
     { id: number; amount: number; fever: boolean }[]
   >([]);
   const [sessionXp, setSessionXp] = useState(0);
+  const [jackpot, setJackpot] = useState<JackpotWord | null>(null);
   const juiceRef = useRef<JuiceState>(initialJuice());
+  const jackpotRolls = useRef(new JackpotRolls());
+  const pageRef = useRef<HTMLDivElement>(null);
   // Sticky for the card: turning romaji on at any point before the verdict
   // marks this card peeked, even if it is toggled back off.
   const peekedEver = useRef(false);
@@ -217,6 +228,8 @@ export function Review({
       floatTimers.current.clear();
       setXpFloats([]);
       setSessionXp(0);
+      jackpotRolls.current.reset();
+      setJackpot(null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load cards");
     } finally {
@@ -244,6 +257,7 @@ export function Review({
     setTypedRaw(null);
     setTypedCheck(null);
     setPeek(false);
+    setJackpot(null);
     peekedEver.current = false;
     pendingFacts.current = null;
   }, [card?.id]);
@@ -273,10 +287,53 @@ export function Review({
     setPeek(!peek);
   }, [peek]);
 
+  // While the jackpot is open the review behind it is inert, not just covered.
+  useEffect(() => {
+    if (!phone) return;
+    const page = pageRef.current;
+    if (!page) return;
+    if (jackpot) {
+      page.setAttribute("inert", "");
+      page.setAttribute("aria-hidden", "true");
+    } else {
+      page.removeAttribute("inert");
+      page.removeAttribute("aria-hidden");
+    }
+    return () => {
+      page.removeAttribute("inert");
+      page.removeAttribute("aria-hidden");
+    };
+  }, [jackpot, phone]);
+
   const recordVerdict = useCallback(
     (source: VerdictSource, feedback: boolean): VerdictOutcome => {
       const previousCombo = juiceRef.current.combo;
-      const outcome = verdictFor(source, peekedEver.current, juiceRef.current);
+      const checked = source.kind !== "self";
+      const correct =
+        source.kind === "self" ? source.quality >= 3 : source.correct;
+      const cardId = card?.id;
+      const reward = card && session ? session.jackpots?.[card.id] : undefined;
+      // Roll once per card at the verdict; verdictFor still enforces the
+      // checked + correct + unpeeked guardrail on its own.
+      const won =
+        cardId === undefined
+          ? false
+          : jackpotRolls.current.roll(
+              cardId,
+              {
+                checked,
+                correct,
+                peeked: peekedEver.current,
+                hasJackpot: reward !== undefined,
+              },
+              { rand: Math.random, force: devForcedJackpot() },
+            );
+      const outcome = verdictFor(
+        source,
+        peekedEver.current,
+        juiceRef.current,
+        won,
+      );
       juiceRef.current = outcome.result.state;
       setJuice(outcome.result.state);
       if (outcome.result.state.combo > previousCombo) {
@@ -322,15 +379,21 @@ export function Review({
       }
       return outcome;
     },
-    [],
+    [card, session],
   );
 
-  // Listening cards play their clip as soon as they appear.
+  // Listening cards play their clip as soon as they appear, but never under a
+  // jackpot card that has taken over the screen.
   useEffect(() => {
+    if (jackpot) return;
     if (card?.kind === "listening" && card.front.audio && player) {
       player.playClip(card.front.audio.startMs, card.front.audio.endMs);
     }
-  }, [card?.id, card?.kind, player]);
+  }, [card?.id, card?.kind, player, jackpot]);
+
+  useEffect(() => {
+    if (phone && jackpot && player) player.pause();
+  }, [phone, jackpot, player]);
 
   /**
    * Moves to the next card. Every per-card piece of state resets here — a card
@@ -342,6 +405,18 @@ export function Review({
     setChosen(null);
     setPos((p) => p + 1);
   }, []);
+
+  const dismissJackpot = useCallback(() => {
+    setJackpot(null);
+    advance();
+  }, [advance]);
+
+  // The jackpot card is phone-only. Rotating past the phone breakpoint while it
+  // is open unmounts it, so close it the same way "Keep it" would rather than
+  // leaving the review blocked behind a card that is no longer drawn.
+  useEffect(() => {
+    if (jackpot && !phone) dismissJackpot();
+  }, [jackpot, phone, dismissJackpot]);
 
   const playClip = useCallback(() => {
     if (card?.front.audio && player) {
@@ -518,7 +593,7 @@ export function Review({
 
   const grade = useCallback(
     async (quality: number, given?: string) => {
-      if (!card || busy.current) return;
+      if (!card || busy.current || jackpot) return;
       busy.current = true;
       setBusyState(true);
       const ms = Date.now() - shownAt.current;
@@ -537,6 +612,7 @@ export function Review({
         total: prev.total + 1,
       }));
       if (quality >= 3 && card.srs.reps === 0) setLearned((n) => n + 1);
+      let holdForJackpot = false;
       try {
         const result = await api.grade(card.id, quality, ms, given, facts);
         if (phone) {
@@ -552,6 +628,14 @@ export function Review({
             }, 1100);
             floatTimers.current.set(id, timer);
           }
+          // Only after the grade has saved: a failed save shows no jackpot.
+          if (facts?.jackpot) {
+            const reward = session?.jackpots?.[card.id];
+            if (reward) {
+              setJackpot(reward);
+              holdForJackpot = true;
+            }
+          }
         }
       } catch (err) {
         setError(
@@ -563,7 +647,7 @@ export function Review({
         setBusyState(false);
       }
       onChanged?.();
-      advance();
+      if (!holdForJackpot) advance();
     },
     [
       card,
@@ -573,13 +657,15 @@ export function Review({
       recordVerdict,
       onChanged,
       advance,
+      jackpot,
+      session,
     ],
   );
 
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!card) return;
+      if (!card || jackpot) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -656,6 +742,7 @@ export function Review({
     vocabOptions,
     pick,
     given,
+    jackpot,
   ]);
 
   /**
@@ -841,13 +928,16 @@ export function Review({
   );
 
   return (
-    <div
-      className={`review-page${phone && peek ? " ph-peek-on" : ""}${
-        phone && juice.fever ? " ph-fever-on" : ""
-      }`}
-      data-stage={phone ? displayStage : undefined}
-      data-session-xp={phone ? sessionXp : undefined}
-    >
+    <>
+      <div
+        ref={pageRef}
+        className={`review-page${phone && peek ? " ph-peek-on" : ""}${
+          phone && juice.fever ? " ph-fever-on" : ""
+        }${phone && jackpot ? " ph-jackpot-open" : ""}`}
+        data-stage={phone ? displayStage : undefined}
+        data-session-xp={phone ? sessionXp : undefined}
+        tabIndex={phone ? -1 : undefined}
+      >
       <div className="review-head">
         {phone ? (
           <>
@@ -1144,6 +1234,10 @@ export function Review({
           ))}
         </div>
       )}
-    </div>
+      </div>
+      {phone && jackpot && (
+        <JackpotCard data={jackpot} onDismiss={dismissJackpot} />
+      )}
+    </>
   );
 }

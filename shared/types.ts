@@ -172,6 +172,10 @@ export interface Card {
   kind: CardKind;
   songId: number | null;
   songTitle: string | null;
+  /** The words row this card studies; null for kana, listening and grammar. */
+  wordId?: number | null;
+  /** The lyric line this card was built from, when it has one. */
+  lineId?: number | null;
   front: CardFront;
   back: CardBack;
   srs: SrsState;
@@ -247,8 +251,8 @@ export interface ReviewQueue {
   /** Vocab: English meanings on offer, the right one (back.answer) among them. */
   vocab?: Record<number, string[]>;
   previews: Record<number, GradePreview>;
-  /** Jackpot reward data for cards whose kanji has a cached or shipped hook. */
-  jackpots: Record<number, JackpotKanji>;
+  /** Word-card reward data for cards that have a word_id. */
+  jackpots: Record<number, JackpotWord>;
 }
 
 export interface ReviewGrade {
@@ -285,19 +289,40 @@ export interface Stats {
   xp: XpSummary;
 }
 
+/** A lyric line split around the highlighted word, ready to render with ruby. */
+export interface JackpotLinePart {
+  furigana: FuriganaSegment[];
+  highlight: boolean;
+}
+
 /**
- * A reward card for one kanji on a card: its readings and meanings, plus the
- * memory hook and the parts it was built from. Resolved at queue time from
- * caches only, so a jackpot never waits on the model.
+ * The lyric line a word came from. Optional translation: analysis may not have
+ * reached the line yet. `highlight` is `word_songs.seen_as` when present — the
+ * inflected or kana form the line actually wears — falling back to the lemma.
  */
-export interface JackpotKanji {
-  char: string;
-  on: string[];
-  kun: string[];
-  meanings: string[];
-  hook: { meaning: string; reading: string };
-  parts: string[];
-  word: string;
+export interface JackpotLine {
+  text: string;
+  furigana: FuriganaSegment[];
+  parts: JackpotLinePart[];
+  highlight: string;
+  translation: string | null;
+  romaji: string;
+  songTitle: string;
+  songTitleFurigana: FuriganaSegment[] | null;
+}
+
+/**
+ * The 大当たり word reward: the word the learner just earned, its romaji and
+ * first glosses, plus the lyric line it came from when one can be resolved.
+ * Built at queue time from the database only — never from the model.
+ */
+export interface JackpotWord {
+  lemma: string;
+  reading: string;
+  romaji: string;
+  furigana: FuriganaSegment[];
+  glosses: string[];
+  line: JackpotLine | null;
 }
 
 /**
