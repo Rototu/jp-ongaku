@@ -1,6 +1,7 @@
 import { api, type GradePreview } from "../../lib/api";
 import type { Card, CardReasonKind } from "../../../../shared/types";
 import type { ReadingCheck } from "../../../../shared/kana";
+import { interval } from "../../components/bits";
 import { usePhone } from "../../lib/usePhone";
 import { GradeButton } from "./GradeButton";
 import { ReadingDiff, TypedAnswer } from "./TypedAnswer";
@@ -8,10 +9,12 @@ import { ordinal, reasonsFor } from "./labels";
 
 function GradeSet({
   preview,
+  againWhen,
   grade,
   given,
 }: {
   preview?: GradePreview;
+  againWhen: string;
   grade: (quality: number, given?: string) => void | Promise<void>;
   given?: string;
 }) {
@@ -20,28 +23,28 @@ function GradeSet({
       <GradeButton
         tone="again"
         label="Again"
-        days={preview?.again}
+        when={againWhen}
         n={1}
         onClick={() => void grade(0, given)}
       />
       <GradeButton
         tone="hard"
         label="Hard"
-        days={preview?.hard}
+        when={preview && interval(preview.hard)}
         n={2}
         onClick={() => void grade(3, given)}
       />
       <GradeButton
         tone="good"
         label="Good"
-        days={preview?.good}
+        when={preview && interval(preview.good)}
         n={3}
         onClick={() => void grade(4, given)}
       />
       <GradeButton
         tone="easy"
         label="Easy"
-        days={preview?.easy}
+        when={preview && interval(preview.easy)}
         n={4}
         onClick={() => void grade(5, given)}
       />
@@ -136,6 +139,7 @@ export function GhostActions({
 export function AnswerZone({
   card,
   preview,
+  againWhen,
   revealed,
   isMultipleChoice,
   isTypedCard,
@@ -158,6 +162,8 @@ export function AnswerZone({
 }: {
   card: Card;
   preview?: GradePreview;
+  /** When Again asks this card again. */
+  againWhen: string;
   revealed: boolean;
   isMultipleChoice: boolean;
   isTypedCard: boolean;
@@ -232,12 +238,12 @@ export function AnswerZone({
           {missed ? (
             <div className="grade-row locked">
               <p className="why">
-                Wrong pick — this one comes back as <b>Again</b>.
+                Wrong pick — you’ll see this one <b>again</b> soon.
               </p>
               <GradeButton
                 tone="again"
                 label="Again"
-                days={preview?.again}
+                when={againWhen}
                 n={1}
                 onClick={() => void grade(0, given)}
               />
@@ -245,6 +251,7 @@ export function AnswerZone({
           ) : (
             <GradeSet
               preview={preview}
+              againWhen={againWhen}
               grade={grade}
               given={given}
             />

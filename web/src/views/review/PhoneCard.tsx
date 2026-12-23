@@ -49,6 +49,8 @@ function MarkedLine({ parts }: { parts: JackpotLinePart[] }) {
 
 interface PhoneCardProps {
   card: Card;
+  /** Which question of the session this is. A missed card comes back under the same id. */
+  turn: number;
   prompt: string;
   line: JackpotLine | null;
   /** The same lyric word by word. Null until the model has read it. */
@@ -73,6 +75,7 @@ interface PhoneCardProps {
 /** The question on paper. The top half never moves; the answer fills the space below it. */
 export function PhoneCard({
   card,
+  turn,
   prompt,
   line,
   breakdown,
@@ -138,7 +141,7 @@ export function PhoneCard({
         </div>
       )}
 
-      <div className="ph-answer" key={card.id}>
+      <div className="ph-answer" key={turn}>
         {showLine && (
           <Lyric
             romaji={peek && revealed ? (breakdown ? lineRomaji(breakdown) : line.romaji) : null}

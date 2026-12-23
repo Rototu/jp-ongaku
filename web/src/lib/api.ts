@@ -16,6 +16,7 @@ import type {
   TroubleCluster,
   WordExample,
   WordQuestion,
+  GradePreview,
 } from '../../../shared/types';
 import type { XpFacts, XpGradeResult } from '../../../shared/xp';
 
@@ -302,6 +303,7 @@ export const api = {
       leech: boolean;
       becameLeech: boolean;
       xp: XpGradeResult;
+      preview: GradePreview;
     }>('/review/grade', {
       method: 'POST',
       body: JSON.stringify({ cardId, quality, ms, given, juice }),

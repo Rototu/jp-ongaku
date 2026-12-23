@@ -213,9 +213,8 @@ export interface SrsState {
   suspended: boolean;
 }
 
-/** Interval in days each grade button would set, shown on the buttons. */
+/** Interval in days each passing grade would set, shown on the buttons. Again repeats in the session. */
 export interface GradePreview {
-  again: number;
   hard: number;
   good: number;
   easy: number;
