@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { api } from './lib/api';
+import { api, outbox } from './lib/api';
 import { useAsync } from './lib/useAsync';
 import { usePhone, usePhoneClass } from './lib/usePhone';
 import { useBackToClose } from './lib/useBackToClose';
 import { ShellProvider, type Command } from './lib/shell';
 import { CommandPalette } from './components/CommandPalette';
+import { WaitingNote } from './components/WaitingNote';
 import { Library } from './views/Library';
 import { SongView } from './views/SongView';
 import { Review, type ReviewOptions } from './views/Review';
@@ -91,6 +92,7 @@ export function App() {
   const stats = useAsync(() => api.stats(), []);
   const health = useAsync(() => api.health(), []);
   const songs = useAsync(() => api.songs(), []);
+  useEffect(() => outbox.onSent(stats.reload), [stats.reload]);
 
   /**
    * The sidebar block belongs to whatever is on screen, so the shell leaves it an
@@ -339,7 +341,6 @@ export function App() {
                 go({ name: 'today' });
               }}
               onOpenSong={(songId) => go({ name: 'song', songId })}
-              onChanged={stats.reload}
             />
           )}
 
@@ -386,6 +387,7 @@ export function App() {
         </nav>
       )}
 
+      <WaitingNote />
       <CommandPalette
         commands={commands}
         open={paletteOpen}

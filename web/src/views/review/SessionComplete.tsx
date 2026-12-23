@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { XpGradeResult } from '../../../../shared/xp';
+import { levelFor } from '../../../../shared/xp';
 import { api } from '../../lib/api';
 import { sessionLevelProgress } from '../../lib/juice';
 import { usePhone } from '../../lib/usePhone';
@@ -20,7 +20,7 @@ export function SessionComplete({
   notes = [],
   songId,
   sessionXp = 0,
-  endXp = null,
+  xpBefore = null,
   bestCombo = 0,
   recordBefore = null,
   onAgain,
@@ -34,7 +34,8 @@ export function SessionComplete({
   notes?: readonly number[];
   songId?: number;
   sessionXp?: number;
-  endXp?: XpGradeResult | null;
+  /** All-time XP before this session started (from /stats). */
+  xpBefore?: number | null;
   bestCombo?: number;
   /** All-time best combo before this session started (from /stats). */
   recordBefore?: number | null;
@@ -46,7 +47,11 @@ export function SessionComplete({
   const accuracy =
     answered.total > 0 ? Math.round((answered.correct / answered.total) * 100) : 0;
   const [streak, setStreak] = useState<number | null>(null);
-  const level = useMemo(() => sessionLevelProgress(endXp, sessionXp), [endXp, sessionXp]);
+  const level = useMemo(() => {
+    if (xpBefore === null) return null;
+    const total = xpBefore + sessionXp;
+    return sessionLevelProgress({ total, ...levelFor(total) }, sessionXp);
+  }, [xpBefore, sessionXp]);
 
   useEffect(() => {
     void api
