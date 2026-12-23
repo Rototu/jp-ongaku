@@ -386,15 +386,12 @@ export function Review({
         const correct =
           source.kind === "self" ? source.quality >= 3 : source.correct;
         if (correct) {
-          sound.correct(
-            outcome.result.state.combo,
-            outcome.result.state.fever,
-          );
+          sound.correct(outcome.result.state.combo);
           haptic("correct", undefined, {
             combo: outcome.result.state.combo,
           });
         } else {
-          sound.miss(stageFor(previousCombo));
+          sound.miss();
           haptic("miss", undefined, { combo: previousCombo });
         }
       }
