@@ -160,7 +160,7 @@ export function PhoneCard({
                 <RubyText text={note} />
               </p>
             )}
-            {breakdown && <LineNotes analysis={breakdown.analysis} />}
+            {breakdown && <LineNotes line={breakdown} />}
             {mnemonic && (
               <p className="ph-note">
                 💡 <RubyText text={mnemonic} />

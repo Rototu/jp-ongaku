@@ -635,10 +635,18 @@ export function Review({
     ],
   );
 
+  const lineId = card && (session?.jackpots?.[card.id]?.line?.id ?? card.lineId);
+  const breakdown = (lineId && session?.lines?.[lineId]) || null;
+  const {
+    openWord,
+    sheetOpen,
+    sheet: wordSheet,
+  } = useWordSheet(breakdown, revealed && !busyState && !jackpot);
+
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!card || jackpot) return;
+      if (!card || jackpot || sheetOpen) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -649,6 +657,14 @@ export function Review({
       // report only one of the two for the space bar.
       const isSpace =
         e.code === "Space" || e.key === " " || e.key === "Spacebar";
+
+      // On a word of the lyric these keys open it.
+      if (
+        (isSpace || e.key === "Enter") &&
+        e.target instanceof Element &&
+        e.target.closest(".ph-word")
+      )
+        return;
 
       // A multiple-choice card is answered, never revealed: 1-4 take the pick.
       // Space would otherwise open the answer with nothing staked on it, and the
@@ -709,6 +725,7 @@ export function Review({
     pick,
     given,
     jackpot,
+    sheetOpen,
   ]);
 
   /**
@@ -723,10 +740,6 @@ export function Review({
     const answer = card?.back.answer ?? "";
     return glosses.filter((g) => !answer.includes(g));
   }, [card]);
-
-  const lineId = card && (session?.jackpots?.[card.id]?.line?.id ?? card.lineId);
-  const breakdown = (lineId && session?.lines?.[lineId]) || null;
-  const { openWord, sheet: wordSheet } = useWordSheet(card?.id, breakdown);
 
   if (loading) {
     return <p className={phone ? "ph-review ph-loading" : "muted"}>Shuffling cards…</p>;

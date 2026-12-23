@@ -344,6 +344,10 @@
   color: var(--ink);
 }
 
+.ph-word-kanji .mnemo.waiting {
+  flex-direction: row;
+}
+
 /* A word of the lyric. Its colour is its grammar role, as on the song page. */
 .ph-review .ph-word {
   display: inline-block;

@@ -2599,7 +2599,6 @@ rt {
 .mnemo.waiting,
 .stage-pop .mnemo.waiting {
  display: flex;
- flex-direction: row;
  align-items: center;
  gap: 7px;
  font-family: var(--mono);

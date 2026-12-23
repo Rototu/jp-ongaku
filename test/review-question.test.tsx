@@ -258,4 +258,23 @@ describe('the lyric word by word', () => {
     expect(words(html).find((w) => w.includes('ph-asked'))).toContain('光る');
     expect(html).toContain('<span> <button');
   });
+
+  test('the right word is marked when the split adds its own spaces', () => {
+    const text = '小さな肩 震える今';
+    const spaced: ReviewLine = {
+      ...breakdown,
+      text,
+      analysis: {
+        ...breakdown.analysis,
+        chunks: [chunk('小さな', '', 'adjective'), chunk('肩', 'かた', 'noun'), chunk(' ', '', 'other'), chunk('震える', 'ふるえる', 'verb'), chunk('今', 'いま', 'noun')],
+      },
+    };
+    const asked = (highlight: string) =>
+      words(phoneCard(vocab.card, vocab.prompt, { line: { ...line, text, highlight }, breakdown: spaced })).filter((w) => w.includes('ph-asked'));
+    for (const word of ['肩', '震える']) {
+      expect(asked(word)).toHaveLength(1);
+      expect(asked(word)[0]).toContain(word);
+    }
+    expect(words(phoneCard(vocab.card, vocab.prompt, { line, breakdown: spaced }))).toHaveLength(4);
+  });
 });
