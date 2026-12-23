@@ -1,15 +1,14 @@
-import { interval } from '../../components/bits';
-
 export function GradeButton({
   tone,
   label,
-  days,
+  when,
   n,
   onClick,
 }: {
   tone: 'again' | 'hard' | 'good' | 'easy';
   label: string;
-  days: number | undefined;
+  /** When the card comes back. */
+  when: string | undefined;
   n: number;
   onClick: () => void;
 }) {
@@ -20,7 +19,7 @@ export function GradeButton({
       onClick={onClick}
     >
       <b>{label}</b>
-      <small>{days === undefined ? '—' : interval(days)}</small>
+      <small>{when ?? '—'}</small>
       <span className="n">{n}</span>
     </button>
   );

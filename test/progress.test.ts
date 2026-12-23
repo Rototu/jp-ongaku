@@ -124,12 +124,11 @@ describe('mastery', () => {
 });
 
 describe('interval previews', () => {
-  test('each button previews a different schedule, and again is the shortest', () => {
+  test('each passing grade previews a longer wait than the one before', () => {
     const id = addCard({ kind: 'vocab', intervalDays: 6, reps: 2 });
     const p = srs.previewIntervals(id);
-    expect(p.again).toBeLessThan(1);
-    expect(p.good).toBeGreaterThan(p.again);
-    expect(p.easy).toBeGreaterThanOrEqual(p.good);
+    expect(p.good).toBeGreaterThan(p.hard);
+    expect(p.easy).toBeGreaterThan(p.good);
   });
 
   test('an unknown card previews as a fresh one rather than throwing', () => {

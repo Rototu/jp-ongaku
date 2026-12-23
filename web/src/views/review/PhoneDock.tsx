@@ -33,6 +33,8 @@ interface PhoneDockProps {
   missed: boolean;
   xp: number | null;
   preview?: GradePreview;
+  /** When Again asks this card again. */
+  againWhen: string;
   armed: boolean;
   busy: boolean;
   onPick: (option: string) => void;
@@ -117,12 +119,12 @@ function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard,
   );
 }
 
-function Grades({ missed, preview, armed, busy, onGrade }: PhoneDockProps) {
+function Grades({ missed, preview, againWhen, armed, busy, onGrade }: PhoneDockProps) {
   const wait = `${armed ? "" : " ph-unarmed"}${busy ? " ph-busy" : ""}`;
   if (missed) {
     return (
       <button type="button" className={`ph-next${wait}`} disabled={!armed} onClick={() => onGrade(0)}>
-        <span>Again{preview ? ` · ${interval(preview.again)}` : ""}</span>
+        <span>Again {againWhen}</span>
         <span>
           Next <ArrowIcon />
         </span>
@@ -134,7 +136,7 @@ function Grades({ missed, preview, armed, busy, onGrade }: PhoneDockProps) {
       {GRADES.map(({ name, label, quality }) => (
         <button type="button" key={name} className={`ph-${name}${wait}`} disabled={!armed} onClick={() => onGrade(quality)}>
           {label}
-          <small>{preview ? interval(preview[name]) : "–"}</small>
+          <small>{name === "again" ? againWhen : preview ? interval(preview[name]) : "–"}</small>
         </button>
       ))}
     </div>

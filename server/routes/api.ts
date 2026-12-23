@@ -57,6 +57,7 @@ import type {
   ReviewLine,
   SongLine,
   VerseProgress,
+  GradePreview,
 } from "../../shared/types";
 import type { XpFacts } from "../../shared/xp";
 
@@ -856,7 +857,7 @@ api.get("/review/queue", (c) => {
   });
   // Each grade button says what it will do ("6 days"), so the schedule is
   // visible before the user commits to an answer rather than after.
-  const previews: Record<number, ReturnType<typeof srs.previewIntervals>> = {};
+  const previews: Record<number, GradePreview> = {};
   for (const card of cards) previews[card.id] = srs.previewIntervals(card.id);
 
   const jackpots = buildJackpots(cards);
@@ -1239,7 +1240,7 @@ api.post("/review/grade", async (c) => {
       body.given,
       body.juice,
     );
-    return c.json(result);
+    return c.json({ ...result, preview: srs.previewIntervals(body.cardId) });
   } catch (err) {
     return c.json(
       { error: err instanceof Error ? err.message : "grade failed" },

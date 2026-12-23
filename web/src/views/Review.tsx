@@ -7,6 +7,7 @@ import {
   useState,
 } from "react";
 import { api } from "../lib/api";
+import { isRepeat, repeatLabel, shuffled, withRepeat } from "../lib/session";
 import { usePhone } from "../lib/usePhone";
 import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
@@ -216,7 +217,7 @@ export function Review({
   const currentCardId = useRef(card?.id);
   currentCardId.current = card?.id;
   const preview = card ? session?.previews[card.id] : undefined;
-  const armed = useArmed(`${card?.id ?? "none"}:${revealed}`, phone);
+  const armed = useArmed(`${pos}:${card?.id ?? "none"}:${revealed}`, phone);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -229,7 +230,7 @@ export function Review({
     setVerdictXp(null);
     peekedEver.current = false;
     pendingFacts.current = null;
-  }, [card?.id]);
+  }, [card?.id, pos]);
 
   useEffect(() => {
     return () => {
@@ -361,7 +362,7 @@ export function Review({
     if (card?.kind === "listening" && card.front.audio && player) {
       player.playClip(card.front.audio.startMs, card.front.audio.endMs);
     }
-  }, [card?.id, card?.kind, player, jackpot]);
+  }, [card?.id, pos, card?.kind, player, jackpot]);
 
   useEffect(() => {
     if (phone && jackpot && player) player.pause();
@@ -505,12 +506,15 @@ export function Review({
     (card?.kind === "listening" && heardChoices.length > 0) ||
     (card?.kind === "kana" && kanaOptions.length > 0) ||
     (card?.kind === "vocab" && vocabOptions.length > 0);
+  const repeated = session !== null && isRepeat(session.cards, pos);
   const picks = useMemo(() => {
     if (!isMultipleChoice) return [];
-    if (card?.kind === "listening") return heardChoices;
-    if (card?.kind === "kana") return kanaOptions;
-    return vocabOptions;
-  }, [card, isMultipleChoice, heardChoices, kanaOptions, vocabOptions]);
+    let options = vocabOptions;
+    if (card?.kind === "listening") options = heardChoices;
+    else if (card?.kind === "kana") options = kanaOptions;
+    // In a new order, so the answer is not remembered by its place.
+    return repeated ? shuffled(options) : options;
+  }, [card, pos, repeated, isMultipleChoice, heardChoices, kanaOptions, vocabOptions]);
   let correctChoice = card?.back.answer ?? "";
   if (card?.kind === "listening") correctChoice = heardAnswer;
   else if (card?.kind === "kana")
@@ -573,6 +577,8 @@ export function Review({
       busy.current = true;
       setBusyState(true);
       const ms = Date.now() - shownAt.current;
+      // A repeat carries its new schedule; whether it was new is the first one's to say.
+      const firstAsked = session?.cards.find((c) => c.id === card.id);
       let facts: XpFacts | undefined;
       if (phone) {
         if (isMultipleChoice || isTypedCard) {
@@ -587,10 +593,12 @@ export function Review({
         correct: prev.correct + (quality >= 3 ? 1 : 0),
         total: prev.total + 1,
       }));
-      if (quality >= 3 && card.srs.reps === 0) setLearned((n) => n + 1);
       let holdForJackpot = false;
       try {
         const result = await api.grade(card.id, quality, ms, given, facts);
+        if (quality >= 3 && firstAsked?.srs.reps === 0) setLearned((n) => n + 1);
+        if (quality < 3)
+          setSession((s) => s && withRepeat(s, pos, result.card, result.preview));
         const xp = result.xp;
         if (xp) {
           setSessionXp((n) => n + (xp.gained ?? 0));
@@ -632,6 +640,7 @@ export function Review({
       advance,
       jackpot,
       session,
+      pos,
     ],
   );
 
@@ -799,6 +808,7 @@ export function Review({
   const comboStage = stageFor(shownCombo);
   const displayStage: JuiceStage =
     comboBroken && comboStage >= 1 ? comboStage : stage;
+  const againWhen = repeatLabel(pos, session.cards.length);
   const prompt = promptForCard(card);
   const cardMastery = masteryOf(card.srs);
   // "What's going wrong?" follows a miss. A pick or typed answer the app just
@@ -843,6 +853,7 @@ export function Review({
           />
           <PhoneCard
             card={card}
+            turn={pos}
             prompt={prompt}
             line={word?.line ?? null}
             breakdown={breakdown}
@@ -891,6 +902,7 @@ export function Review({
             missed={missed}
             xp={verdictXp}
             preview={preview}
+            againWhen={againWhen}
             armed={armed}
             busy={busyState}
             onPick={(option) => !tooSoon() && pick(option)}
@@ -909,6 +921,7 @@ export function Review({
     <AnswerZone
       card={card}
       preview={preview}
+      againWhen={againWhen}
       revealed={revealed}
       isMultipleChoice={isMultipleChoice}
       isTypedCard={isTypedCard}

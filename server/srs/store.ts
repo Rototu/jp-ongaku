@@ -14,6 +14,7 @@ import type {
   SongMapRow,
   Stats,
   TroubleCluster,
+  GradePreview,
 } from '../../shared/types';
 import { levelFor, xpFor, type XpFacts, type XpGradeResult } from '../../shared/xp';
 
@@ -862,8 +863,8 @@ export function mastery(srs: {
   return Math.max(1, score);
 }
 
-/** What each grade button would do to a card, in days. Shown on the buttons. */
-export function previewIntervals(cardId: number): Record<'again' | 'hard' | 'good' | 'easy', number> {
+/** What each passing grade would do to a card, in days. Shown on the buttons. */
+export function previewIntervals(cardId: number): GradePreview {
   const row = getDb()
     .query<
       { ease: number; interval_days: number; reps: number; lapses: number },
@@ -875,7 +876,6 @@ export function previewIntervals(cardId: number): Record<'again' | 'hard' | 'goo
     : { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0 };
 
   return {
-    again: schedule(state, 0).intervalDays,
     hard: schedule(state, 3).intervalDays,
     good: schedule(state, 4).intervalDays,
     easy: schedule(state, 5).intervalDays,
