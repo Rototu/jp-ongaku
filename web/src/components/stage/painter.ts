@@ -20,6 +20,7 @@ interface Entry {
   visible: boolean;
 }
 const entries = new Map<Element, Entry>();
+const reducedMotion = typeof window === 'undefined' ? null : window.matchMedia('(prefers-reduced-motion: reduce)');
 let frame = 0;
 let lastStill = 0;
 
@@ -42,7 +43,7 @@ function fit(canvas: HTMLCanvasElement, width: number, height: number): void {
 
 function paintAll(ms: number): void {
   frame = requestAnimationFrame(paintAll);
-  const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const still = !!reducedMotion?.matches;
   if (still && ms - lastStill < STILL_REFRESH_MS) return;
   lastStill = ms;
   const tick: Tick = still ? { t: 0, clock: STILL_CLOCK, still } : { t: now(), clock: beatClock, still };
@@ -57,6 +58,7 @@ export function paintEveryFrame(canvas: HTMLCanvasElement, paint: Paint): () => 
   entries.set(canvas, { paint, visible: true });
   sizes?.observe(canvas);
   sightings?.observe(canvas);
+  lastStill = 0;
   if (entries.size === 1) frame = requestAnimationFrame(paintAll);
   return () => {
     entries.delete(canvas);
