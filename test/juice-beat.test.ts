@@ -32,12 +32,38 @@ describe('BeatClock', () => {
   });
 
   test('nothing jumps when an answer moves the beat', () => {
+    const moves = (clock: BeatClock, t: number) => [clock.sway(t), clock.chop(t), clock.chop(t, true)];
     const clock = new BeatClock(0);
-    for (const t of [0.13, 0.47, 0.71, 1.33]) {
-      const before = clock.chop(t);
+    for (const t of [0.13, 0.22, 0.47, 0.71, 1.33]) {
+      const before = moves(clock, t);
       clock.hit(3, t);
-      expect(clock.chop(t)).toBeCloseTo(before, 6);
+      moves(clock, t).forEach((angle, i) => expect(angle).toBeCloseTo(before[i], 6));
     }
+  });
+
+  test('a moved beat is back in step before the next one', () => {
+    const moved = new BeatClock(0);
+    moved.hit(0, 0.2);
+    const steady = new BeatClock(0.2);
+    const later = 0.2 + TEMPO[0] * 0.95;
+    expect(moved.beat(later)).toBeCloseTo(steady.beat(later));
+    expect(moved.chop(later)).toBeCloseTo(steady.chop(later), 4);
+    expect(moved.sway(later)).toBeCloseTo(steady.sway(later), 4);
+  });
+
+  test('the beams change sides on every beat', () => {
+    const clock = new BeatClock(0);
+    const sides = [0, 1, 2, 3].map((beat) => Math.sign(clock.sway((beat + 0.3) * TEMPO[0])));
+    expect(sides).toEqual([-1, 1, -1, 1]);
+  });
+
+  test('a hit pumps at once and fades within half a second', () => {
+    const clock = new BeatClock(0);
+    clock.hit(2, 3);
+    expect(clock.pump(3)).toBe(1);
+    expect(clock.pump(3.5)).toBeLessThan(0.05);
+    clock.drop(4);
+    expect(clock.pump(4)).toBe(1);
   });
 
   test('beat 0 of a cut falls on its start', () => {

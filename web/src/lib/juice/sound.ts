@@ -68,11 +68,12 @@ export class JuiceSound {
     if (isMilestone(combo)) this.stageUp(stage);
   }
 
-  /** The current chord sags: a hole in the song, never a buzzer. */
+  /** The chord that was ringing sags: a hole in the song, never a buzzer. */
   miss(): void {
     this.play((rig) => {
       const t = rig.audio.currentTime;
-      for (const note of CHORDS[this.step % 4]) tone(rig, note, t, 0.5, 'triangle', 0.13, 0.55);
+      const ringing = CHORDS[Math.max(0, this.step - 1) % 4];
+      for (const note of ringing) tone(rig, note, t, 0.5, 'triangle', 0.13, 0.55);
     });
   }
 

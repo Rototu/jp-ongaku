@@ -11,7 +11,8 @@ interface Started {
 /** Records what the band schedules, on a clock that starts at 10 seconds. */
 function fakeAudio(state = 'running') {
   const started: Started[] = [];
-  const gains: { value: number; ramps: number[] }[] = [];
+  const gains: { value: number; ramps: { value: number; at: number }[] }[] = [];
+  const pitches: number[] = [];
   let resumed = 0;
   const node = (name: string) => {
     const target: Record<string, unknown> = {
@@ -24,9 +25,10 @@ function fakeAudio(state = 'running') {
         if (key in self) return self[key];
         if (key === 'start') return (at: number) => started.push({ node: name, type: self.type as string, at });
         if (key === 'stop') return () => {};
-        const param = { value: 0, ramps: [] as number[] };
-        const set = (value: number) => {
-          param.ramps.push(value);
+        const param = { value: 0, ramps: [] as { value: number; at: number }[] };
+        const set = (value: number, at: number) => {
+          param.ramps.push({ value, at });
+          if (name === 'osc' && key === 'frequency') pitches.push(value);
         };
         self[key] = Object.assign(param, {
           setValueAtTime: set,
@@ -57,7 +59,7 @@ function fakeAudio(state = 'running') {
     createBufferSource: () => node('noise'),
     createBuffer: (_channels: number, length: number) => ({ getChannelData: () => new Float32Array(length) }),
   };
-  return { audio: audio as unknown as AudioContext, started, gains, resumed: () => resumed };
+  return { audio: audio as unknown as AudioContext, started, gains, pitches, resumed: () => resumed };
 }
 
 const band = (audio: AudioContext | null, muted = false) =>
@@ -73,12 +75,37 @@ describe('the band', () => {
     for (let i = 1; i < voices.length; i++) expect(voices[i]).toBeGreaterThan(voices[i - 1]);
   });
 
-  test('a milestone is bigger than the answer before it', () => {
-    const before = fakeAudio();
+  test('a milestone is bigger than the next answer at the same stage', () => {
     const milestone = fakeAudio();
-    band(before.audio).correct(9);
+    const after = fakeAudio();
     band(milestone.audio).correct(10);
-    expect(milestone.started.length).toBeGreaterThan(before.started.length);
+    band(after.audio).correct(11);
+    expect(milestone.started.length).toBeGreaterThan(after.started.length);
+  });
+
+  test('a streak plays on through the song, and a new one starts it over', () => {
+    const fake = fakeAudio();
+    const sound = band(fake.audio);
+    const answer = (combo: number) => {
+      const from = fake.pitches.length;
+      sound.correct(combo);
+      return fake.pitches.slice(from);
+    };
+    const first = answer(1);
+    expect(answer(2)).not.toEqual(first);
+    expect(answer(1)).toEqual(first);
+  });
+
+  test('a miss bends the chord that was ringing', () => {
+    const fake = fakeAudio();
+    const sound = band(fake.audio);
+    sound.correct(1);
+    const chord = fake.pitches.slice(0, 4);
+    const from = fake.pitches.length;
+    sound.miss();
+    const sag = fake.pitches.slice(from);
+    for (const note of chord) expect(sag).toContain(note);
+    expect(Math.min(...sag)).toBeLessThan(Math.min(...chord));
   });
 
   test('muted, it never even opens an audio context', () => {
@@ -146,13 +173,31 @@ describe('playing a round back', () => {
     expect(Math.max(...times)).toBeLessThan(10.1 + cut.seconds);
   });
 
-  test('stopping fades the cut to silence', () => {
+  test('the drop is the biggest moment, straight after the last card', () => {
+    const cut = planCut(notes);
+    const fake = fakeAudio();
+    band(fake.audio).playCut(cut, 0.1);
+    const startsAt = (t: number) => fake.started.filter((s) => Math.abs(s.at - t) < 1e-9).length;
+    const beats = Array.from({ length: cut.dropBeat }, (_, b) => startsAt(10.1 + b * cut.beat));
+    expect(startsAt(10.1 + cut.dropBeat * cut.beat)).toBeGreaterThan(Math.max(...beats));
+  });
+
+  test('stopping fades the cut to silence at once', () => {
     const fake = fakeAudio();
     const sound = band(fake.audio);
     sound.playCut(planCut(notes), 0.1);
-    const faded = () => fake.gains.some((gain) => gain.ramps.at(-1) === 0);
-    expect(faded()).toBe(false);
+    const faded = () => fake.gains.filter((gain) => gain.ramps.at(-1)?.value === 0);
+    expect(faded()).toHaveLength(0);
     sound.stopCut();
-    expect(faded()).toBe(true);
+    expect(faded()).toHaveLength(1);
+    expect(faded()[0].ramps.at(-1)?.at).toBeLessThan(10.2);
+  });
+
+  test('playing again stops the cut that was running', () => {
+    const fake = fakeAudio();
+    const sound = band(fake.audio);
+    sound.playCut(planCut(notes), 0.1);
+    sound.playCut(planCut(notes), 0.1);
+    expect(fake.gains.filter((gain) => gain.ramps.at(-1)?.value === 0)).toHaveLength(1);
   });
 });

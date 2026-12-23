@@ -21,6 +21,28 @@ const smooth = (x: number): number => {
 };
 const phase = (beat: number): number => beat - Math.floor(beat);
 
+/** Stage beams: hold one side, then whip across to land on the beat. */
+function swayAt(beat: number): number {
+  const side = Math.floor(beat) % 2 === 0 ? -1 : 1;
+  return side * (1 - 2 * smooth((phase(beat) - 0.62) / 0.38));
+}
+
+/** Light sticks: hold the front, cock back over the shoulder, slam forward onto the beat. */
+function chopAt(beat: number, back: number): number {
+  const u = phase(beat);
+  if (u < 0.22) return FRONT + 0.16 * Math.sin((Math.PI * u) / 0.22);
+  if (u < 0.6) return FRONT + (back - FRONT) * smooth((u - 0.22) / 0.38);
+  if (u < 0.74) return back - 0.1 * Math.sin((Math.PI * (u - 0.6)) / 0.14);
+  return back + (FRONT - back) * ((u - 0.74) / 0.26) ** 2.1;
+}
+
+const MOVES = {
+  sway: swayAt,
+  chop: (beat: number) => chopAt(beat, BACK),
+  quietChop: (beat: number) => chopAt(beat / 2, BACK_QUIET),
+};
+type Move = keyof typeof MOVES;
+
 /** Seconds on the clock every animation shares. */
 export const now = (): number => performance.now() / 1000;
 
@@ -33,8 +55,8 @@ export class BeatClock {
   private origin: number;
   private base = 0;
   private pumpAt = Number.NEGATIVE_INFINITY;
-  /** Angle the sticks still have to travel after a retime, so they never jump. */
-  private settle = 0;
+  /** How far each move still has to travel after a retime, so none of them jumps. */
+  private settle: Record<Move, number> = { sway: 0, chop: 0, quietChop: 0 };
 
   constructor(start = 0) {
     this.origin = start;
@@ -65,32 +87,30 @@ export class BeatClock {
     return t < this.pumpAt ? 0 : Math.exp((this.pumpAt - t) * 7);
   }
 
-  /** Stage beams: hold one side, then whip across to land on the beat. */
+  /** Stage beams, from -1 to 1. */
   sway(t: number): number {
-    const beat = this.beat(t);
-    const side = Math.floor(beat) % 2 === 0 ? -1 : 1;
-    return side * (1 - 2 * smooth((phase(beat) - 0.62) / 0.38));
+    return this.move('sway', t);
   }
 
-  /** Light sticks: hold the front, cock back over the shoulder, slam forward onto the beat. */
+  /** Light-stick angle. The quietest stage swings every other beat, and less far back. */
   chop(t: number, halfTime = false): number {
-    const back = halfTime ? BACK_QUIET : BACK;
-    const u = phase(this.beat(t) / (halfTime ? 2 : 1));
-    let angle: number;
-    if (u < 0.22) angle = FRONT + 0.16 * Math.sin((Math.PI * u) / 0.22);
-    else if (u < 0.6) angle = FRONT + (back - FRONT) * smooth((u - 0.22) / 0.38);
-    else if (u < 0.74) angle = back - 0.1 * Math.sin((Math.PI * (u - 0.6)) / 0.14);
-    else angle = back + (FRONT - back) * ((u - 0.74) / 0.26) ** 2.1;
-    return angle + this.settle * Math.exp(-Math.max(0, t - this.origin) * 32);
+    return this.move(halfTime ? 'quietChop' : 'chop', t);
+  }
+
+  private move(move: Move, t: number): number {
+    return MOVES[move](this.beat(t)) + this.settle[move] * Math.exp(-Math.max(0, t - this.origin) * 32);
   }
 
   private retime(t: number, beat: number, tempo: number): void {
-    const before = this.chop(t);
-    this.settle = 0;
+    const shown = { sway: this.move('sway', t), chop: this.move('chop', t), quietChop: this.move('quietChop', t) };
     this.base = beat;
     this.origin = t;
     this.tempo = tempo;
-    this.settle = before - this.chop(t);
+    this.settle = {
+      sway: shown.sway - MOVES.sway(beat),
+      chop: shown.chop - MOVES.chop(beat),
+      quietChop: shown.quietChop - MOVES.quietChop(beat),
+    };
   }
 }
 

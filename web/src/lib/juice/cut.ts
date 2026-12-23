@@ -12,6 +12,7 @@ export interface Cut {
   beat: number;
   /** The beat the drop lands on, straight after the last card. */
   dropBeat: number;
+  /** When the show is over. The last chord rings on a moment longer, so let it. */
   seconds: number;
 }
 

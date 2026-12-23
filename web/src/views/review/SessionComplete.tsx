@@ -10,6 +10,7 @@ import {
   recordFor,
   sound,
   sessionLevelProgress,
+  type JuiceStage,
   type SessionLevelProgress,
 } from '../../lib/juice';
 import { endActions, type EndActionId } from './endActions';
@@ -358,11 +359,12 @@ export function SessionComplete({
   useEffect(() => {
     if (!phone || played.current) return;
     played.current = true;
-    const leveledUp = progress?.crossed ?? false;
+    const triumph = progress?.crossed || record?.kind === 'new';
     sound.roundEnd();
-    if (bestStage >= 1) sound.stageUp(bestStage);
+    if (triumph) sound.stageUp(Math.min(4, bestStage + 1) as JuiceStage);
+    else if (bestStage >= 1) sound.stageUp(bestStage);
     if (reducedMotion) return;
-    if (leveledUp || record?.kind === 'new') {
+    if (triumph) {
       haptic('jackpot');
     } else {
       haptic('correct', undefined, {
