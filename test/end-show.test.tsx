@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { dareFor, recordFor } from '../web/src/lib/juice';
+import { dareFor, recordFor, setDare } from '../web/src/lib/juice';
 import { EndShow } from '../web/src/views/review/EndShow';
 
 const nothing = () => {};
@@ -24,6 +24,15 @@ describe('the dare', () => {
     expect(dareFor(22, 30)).toEqual({ combo: 30, stage: null });
     expect(dareFor(34, 30)).toEqual({ combo: 34, stage: null });
   });
+});
+
+describe('the dare before a set', () => {
+  test.each([
+    [30, 12, { combo: 12, stage: null }],
+    [10, 12, { combo: 10, stage: 2 }],
+    [30, 3, { combo: 20, stage: 4 }],
+    [4, 0, null],
+  ] as const)('%d cards against a record of %d', (cards, record, dare) => expect(setDare(cards, record)).toEqual(dare));
 });
 
 describe('the record', () => {
