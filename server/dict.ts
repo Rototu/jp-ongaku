@@ -195,7 +195,8 @@ class Dict {
   /**
    * Whether people write this word in kana, whatever the dictionary files it under.
    * Of several words that would look the same only the most common one counts, so
-   * that まだ is 未だ and あら is "oh!", not a fish.
+   * that まだ is 未だ and あら is "oh!", not a fish. Between equally common ones the
+   * number of senses decides, as it does in `lookup`: ロック is the music, not a lock.
    */
   usuallyKana(entry: DictEntryLite): boolean {
     const written = this.entriesFor(entry.reading).filter(
@@ -203,7 +204,11 @@ class Dict {
         e.reading === entry.reading &&
         (e.headword === e.reading || !!e.senses[0]?.misc.includes('uk')),
     );
-    return written[0]?.id === entry.id;
+    const [first] = written;
+    const [top] = written
+      .filter((e) => e.common === first.common && e.freqRank === first.freqRank)
+      .sort((a, b) => b.senses.length - a.senses.length);
+    return top?.id === entry.id;
   }
 
   /** The dictionary's own spelling of a word that is shown in kana. */
