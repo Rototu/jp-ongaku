@@ -80,3 +80,19 @@ test('only a card that is gone is refused for good', async () => {
   expect((await grade({ cardId, quality: 4 })).status).toBe(500);
   expect(count('reviews')).toBe(0);
 });
+
+test('a late answer does not undo a newer one from another device', async () => {
+  const cardId = addCard();
+  const now = (await grade({ cardId, quality: 4 })).body.card.srs;
+  const late = await grade({ cardId, quality: 0, id: 'a1', agoMs: 3 * HOUR });
+  expect(late.body.card.srs).toEqual(now);
+  expect(count('reviews')).toBe(2);
+});
+
+test('a reason for a card that is gone is refused for good', async () => {
+  const res = await api.request('/cards/999/reason', {
+    method: 'POST',
+    body: JSON.stringify({ reason: 'meaning' }),
+  });
+  expect(res.status).toBe(404);
+});

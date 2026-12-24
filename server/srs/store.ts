@@ -272,6 +272,19 @@ export interface Delivery {
   at?: Date;
 }
 
+/**
+ * Whether the card has a newer answer, from another device, than the one given at
+ * `at`. The older one still counts as a review, but the schedule follows the newer.
+ * Times inside a minute do not tell: `at` is off by however long the request took.
+ */
+function answeredSince(cardId: number, at: Date): boolean {
+  return (
+    getDb()
+      .query('SELECT 1 FROM reviews WHERE card_id = ? AND ts > ? LIMIT 1')
+      .get(cardId, new Date(at.getTime() + 60_000).toISOString()) !== null
+  );
+}
+
 export function grade(
   cardId: number,
   quality: number,
@@ -300,30 +313,32 @@ export function grade(
             .get(clientId);
     if (counted) return { wasLeech, gained: counted.xp };
 
-    const next = schedule(
-      {
-        ease: row.ease,
-        intervalDays: row.interval_days,
-        reps: row.reps,
-        lapses: row.lapses,
-        dueAt: new Date(row.due_at),
-      },
-      quality,
-      at,
-    );
-    db.prepare(
-      `UPDATE srs SET ease = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?,
-       last_quality = ?, leech = ? WHERE card_id = ?`,
-    ).run(
-      next.ease,
-      next.intervalDays,
-      next.reps,
-      next.lapses,
-      next.dueAt.toISOString(),
-      quality,
-      next.leech ? 1 : 0,
-      cardId,
-    );
+    if (!answeredSince(cardId, at)) {
+      const next = schedule(
+        {
+          ease: row.ease,
+          intervalDays: row.interval_days,
+          reps: row.reps,
+          lapses: row.lapses,
+          dueAt: new Date(row.due_at),
+        },
+        quality,
+        at,
+      );
+      db.prepare(
+        `UPDATE srs SET ease = ?, interval_days = ?, reps = ?, lapses = ?, due_at = ?,
+         last_quality = ?, leech = ? WHERE card_id = ?`,
+      ).run(
+        next.ease,
+        next.intervalDays,
+        next.reps,
+        next.lapses,
+        next.dueAt.toISOString(),
+        quality,
+        next.leech ? 1 : 0,
+        cardId,
+      );
+    }
 
     // Desktop and old clients send no juice facts. They still earn flat XP so a
     // card graded anywhere counts, and the guardrail holds: self-grades never
@@ -1004,7 +1019,9 @@ export function songMap(): SongMapRow[] {
 
 /** Records why a card keeps failing, in the user's words or from a preset. */
 export function setCardReason(cardId: number, reason: string, note?: string): void {
-  getDb()
+  const db = getDb();
+  if (!db.query('SELECT 1 FROM cards WHERE id = ?').get(cardId)) throw new CardNotFoundError(cardId);
+  db
     .prepare(
       `INSERT INTO card_reasons (card_id, reason, note, created_at) VALUES (?, ?, ?, ?)
        ON CONFLICT (card_id) DO UPDATE SET reason = excluded.reason, note = excluded.note,

@@ -1289,7 +1289,12 @@ api.post("/cards/:id/reason", async (c) => {
     .json<{ reason?: string; note?: string }>()
     .catch(() => ({}) as { reason?: string; note?: string });
   if (!body.reason) return c.json({ error: "reason is required" }, 400);
-  srs.setCardReason(id, body.reason, body.note);
+  try {
+    srs.setCardReason(id, body.reason, body.note);
+  } catch (err) {
+    if (err instanceof srs.CardNotFoundError) return c.json({ error: err.message }, 404);
+    throw err;
+  }
   return c.json({ ok: true });
 });
 
