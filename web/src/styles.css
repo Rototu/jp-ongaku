@@ -1080,7 +1080,12 @@ rt {
 }
 
 .cmdk li[aria-selected="true"] {
+ color: var(--ink);
  background: var(--lime);
+}
+
+.cmdk li[aria-selected="true"] .where {
+ color: inherit;
 }
 
 .cmdk .none {

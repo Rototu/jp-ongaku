@@ -146,13 +146,12 @@ export function SongView({
   const scrollToActiveLine = useCallback(() => {
     const el = activeLineRef.current;
     if (!el) return;
-    const rect = barRef.current?.getBoundingClientRect();
-    const offset = rect
-      ? phone
-        ? rect.bottom
-        : Math.max(0, Math.min(rect.bottom, rect.height))
-      : 0;
-    const delta = el.getBoundingClientRect().top - offset - 12;
+    const line = el.getBoundingClientRect();
+    const bar = barRef.current?.getBoundingClientRect();
+    // On a phone on its side the player is beside the lyrics, so it covers none of them.
+    const covers = bar !== undefined && bar.right > line.left;
+    const offset = !covers ? 0 : phone ? bar.bottom : Math.max(0, Math.min(bar.bottom, bar.height));
+    const delta = line.top - offset - 12;
     if (Math.abs(delta) < 2) return;
     window.scrollBy({ top: delta, behavior: "smooth" });
   }, [phone]);
@@ -641,8 +640,6 @@ export function SongView({
                 {detail.titleRomaji ? `${detail.titleRomaji} · ` : ""}
                 {detail.artist} · {detail.lineCount} lines
               </span>
-              {detail.synced && <span className="tag">TIMED</span>}
-              {detail.analyzed && <span className="tag">EXPLAINED</span>}
               {/* The palette carries this too, but a wrong video is something you
                 notice while looking at it, so the control lives next to it. */}
               {detail.youtubeId && (
@@ -777,9 +774,6 @@ export function SongView({
                   ◱ Stage <span className="kbd">⇧S</span>
                 </button>
                 <span className="spacer" />
-                <span className="cap" style={{ color: "var(--sage-deep)" }}>
-                  ⌘K for everything else
-                </span>
                 <AnkiExportButton
                   songId={songId}
                   variant="forest"
