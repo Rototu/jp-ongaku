@@ -246,7 +246,11 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
   })();
 
   // A card that went to another song is written for that song: its line, its meaning.
-  for (const id of movedTo) await rebuildLesson(id);
+  for (const id of movedTo) {
+    const other = await rebuildLesson(id);
+    stats.cardsCreated += other?.cardsCreated ?? 0;
+    stats.cardsPruned += other?.cardsPruned ?? 0;
+  }
 
   return {
     songId: songId!,
