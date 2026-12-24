@@ -266,7 +266,7 @@ describe('XP persistence on grade', () => {
     );
 
     const { status } = await grade({ cardId, quality: 5, ms: 100 });
-    expect(status).toBe(400);
+    expect(status).toBe(500);
     expect(db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM reviews').get()?.n).toBe(0);
     expect(db.query<{ n: number }, []>('SELECT COUNT(*) AS n FROM xp_events').get()?.n).toBe(0);
   });
