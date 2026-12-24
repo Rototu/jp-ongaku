@@ -93,6 +93,7 @@ export function App() {
   const health = useAsync(() => api.health(), []);
   const songs = useAsync(() => api.songs(), []);
   useEffect(() => outbox.onSent(stats.reload), [stats.reload]);
+  useEffect(health.reload, [health.reload, view.name]);
 
   /**
    * The sidebar block belongs to whatever is on screen, so the shell leaves it an

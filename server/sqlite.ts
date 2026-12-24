@@ -1,4 +1,4 @@
-import { closeSync, existsSync, openSync, readFileSync, readSync, statSync } from "node:fs";
+import { closeSync, existsSync, openSync, readFileSync, readSync } from "node:fs";
 import Libsql from "libsql";
 
 /**
@@ -124,28 +124,37 @@ const PUSH_DELAY_MS = 2_000;
 /** After a failed push — no network, say — when to try again. */
 const RETRY_DELAY_MS = 30_000;
 
+export type ReplicaState = "caught up" | "behind" | "cut off";
+
 /**
- * Whether a replica's sent-changes counter matches its write-ahead log.
+ * Compares a replica's sent-changes counter with the frames in its write-ahead log.
  *
- * `sync()` returning proves nothing. If another program folds the log into the
- * database file, the counter stays where it was, and every later sync sends
- * nothing and still reports success. Each page written adds one frame to the
- * log, so after a sync that worked the two numbers are equal.
+ * `sync()` returning proves nothing. Without a network it returns as if it had
+ * worked, and the log is simply longer than the counter: "behind", and the next
+ * sync mends it. If another program folds the log into the database file, the
+ * log starts again below the counter and every later sync skips those changes:
+ * "cut off", which only a repair mends.
+ *
+ * The frame count is SQLite's own, `mxFrame` in the log's index. The size of the
+ * log also covers pages of writes that were rolled back, which are never sent.
  */
-export function replicaCaughtUp(path: string): boolean {
+export function replicaState(path: string): ReplicaState {
   const sent = existsSync(`${path}-info`)
     ? (JSON.parse(readFileSync(`${path}-info`, "utf8")) as { durable_frame_num: number })
         .durable_frame_num
     : 0;
-  const log = `${path}-wal`;
-  if (!existsSync(log) || statSync(log).size === 0) return sent === 0;
-  // A 32-byte header with the page size at byte 8, then per page a 24-byte header and the page.
-  const header = Buffer.alloc(32);
-  const file = openSync(log, "r");
-  readSync(file, header, 0, 32, 0);
+  const written = existsSync(`${path}-shm`) ? framesIn(`${path}-shm`) : 0;
+  if (written === sent) return "caught up";
+  return written > sent ? "behind" : "cut off";
+}
+
+/** `mxFrame`: 4 bytes at offset 16 of the log index, in the machine's byte order. */
+function framesIn(index: string): number {
+  const bytes = Buffer.alloc(4);
+  const file = openSync(index, "r");
+  readSync(file, bytes, 0, 4, 16);
   closeSync(file);
-  const pageSize = header.readUInt32BE(8);
-  return (statSync(log).size - 32) / (pageSize + 24) === sent;
+  return bytes.readUInt32LE(0);
 }
 
 export interface OpenOptions {
@@ -163,6 +172,8 @@ export class Db {
   readonly remote: boolean;
   /** Since when the hosted database has been missing changes made here. Null when it has them all. */
   behindSince: Date | null = null;
+  /** Kept once seen: a log that starts again grows past the old counter, and then looks healthy. */
+  private cutOff = false;
 
   constructor(private readonly path: string, opts: OpenOptions = {}) {
     this.remote = !!opts.syncUrl;
@@ -211,29 +222,35 @@ export class Db {
     if (this.pushTimer) clearTimeout(this.pushTimer);
     this.pushTimer = setTimeout(() => {
       this.pushTimer = null;
-      if (!this.trySync()) this.schedulePush(RETRY_DELAY_MS);
+      this.trySync();
     }, delay);
     // A pending push must never be what keeps a process alive.
     this.pushTimer.unref?.();
   }
 
-  /** Syncs, reporting rather than throwing: the app works without a network. */
-  trySync(): boolean {
+  /**
+   * Syncs, reporting rather than throwing: the app works without a network.
+   * Tries again later, unless the replica is cut off and it would not help.
+   */
+  trySync(): void {
+    if (!this.remote) return;
+    let problem: string | null = null;
     try {
       this.sync();
-      if (!this.remote || replicaCaughtUp(this.path)) {
-        this.behindSince = null;
-      } else {
-        // Not retried: the same sync again would skip the same changes.
-        this.behindSince ??= new Date();
-        console.error("[db] sync reported success, but the online database is missing changes");
-      }
-      return true;
+      const state = replicaState(this.path);
+      if (state === "cut off") this.cutOff = true;
+      if (state === "behind") problem = "the changes did not go up";
     } catch (err) {
-      this.behindSince ??= new Date();
-      console.error(`[db] sync with the online database failed: ${String(err)}`);
-      return false;
+      problem = String(err);
     }
+    if (this.cutOff) problem = "the online database is missing changes that a sync no longer sends";
+    if (!problem) {
+      this.behindSince = null;
+      return;
+    }
+    this.behindSince ??= new Date();
+    console.error(`[db] sync with the online database failed: ${problem}`);
+    if (!this.cutOff) this.schedulePush(RETRY_DELAY_MS);
   }
 
   /**
@@ -270,11 +287,11 @@ export class Db {
 
   /** Closes the connection, pushing anything still waiting first. */
   close(): void {
+    this.trySync();
     if (this.pushTimer) {
       clearTimeout(this.pushTimer);
       this.pushTimer = null;
     }
-    if (this.remote) this.trySync();
     this.cache.clear();
     this.conn.close();
   }

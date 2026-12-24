@@ -1,10 +1,10 @@
-import { afterEach, beforeEach, expect, test } from 'bun:test';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { afterEach, beforeEach, expect, jest, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { _setDbForTests } from '../server/db';
 import { api } from '../server/routes/api';
-import { Db, replicaCaughtUp } from '../server/sqlite';
+import { Db, replicaState } from '../server/sqlite';
 
 let dir: string;
 let path: string;
@@ -18,31 +18,78 @@ afterEach(() => {
 });
 
 /** A replica on disk with `written` frames in its log, of which it says `sent` went up. */
-function replica(written: number, sent: number, pageSize = 4096) {
-  const log = Buffer.alloc(32 + written * (pageSize + 24));
-  log.writeUInt32BE(pageSize, 8);
-  writeFileSync(`${path}-wal`, log);
+function replica(written: number, sent: number) {
+  const index = Buffer.alloc(32 * 1024);
+  index.writeUInt32LE(written, 16);
+  writeFileSync(`${path}-shm`, index);
   writeFileSync(`${path}-info`, JSON.stringify({ hash: 1, version: 0, durable_frame_num: sent, generation: 1 }));
 }
 
-test('a replica that sent every frame it wrote is caught up', () => {
+/** An open replica whose sync leaves the files as `replica` last set them. */
+function open(sync: () => void = () => {}): Db {
+  const db = new Db(path);
+  Object.assign(db, { remote: true, sync });
+  return db;
+}
+
+test('the counter and the log say which state a replica is in', () => {
+  expect(replicaState(path)).toBe('caught up');
   replica(26, 26);
-  expect(replicaCaughtUp(path)).toBe(true);
-  replica(3, 3, 1024);
-  expect(replicaCaughtUp(path)).toBe(true);
-  expect(replicaCaughtUp(join(dir, 'brand-new.db'))).toBe(true);
-});
-
-test('a log that was folded away while the counter stayed is not', () => {
-  replica(4, 2479);
-  expect(replicaCaughtUp(path)).toBe(false);
-  writeFileSync(`${path}-wal`, '');
-  expect(replicaCaughtUp(path)).toBe(false);
-});
-
-test('frames that never went up are not', () => {
+  expect(replicaState(path)).toBe('caught up');
   replica(30, 26);
-  expect(replicaCaughtUp(path)).toBe(false);
+  expect(replicaState(path)).toBe('behind');
+  replica(4, 2479);
+  expect(replicaState(path)).toBe('cut off');
+});
+
+test('a real log is counted without its rolled-back writes', () => {
+  const db = new Db(path);
+  db.exec('PRAGMA journal_mode = WAL');
+  db.exec('PRAGMA cache_size = 5');
+  db.exec('CREATE TABLE t (x)');
+  const sent = readFileSync(`${path}-shm`).readUInt32LE(16);
+  expect(sent).toBeGreaterThan(0);
+  writeFileSync(`${path}-info`, JSON.stringify({ durable_frame_num: sent }));
+  const spill = db.transaction(() => {
+    for (let i = 0; i < 200; i++) db.prepare('INSERT INTO t VALUES (?)').run('x'.repeat(4000));
+    throw new Error('undo');
+  });
+  expect(spill).toThrow('undo');
+  expect(statSync(`${path}-wal`).size).toBeGreaterThan(32 + sent * (4096 + 24));
+  expect(replicaState(path)).toBe('caught up');
+  db.prepare('INSERT INTO t VALUES (?)').run('kept');
+  expect(replicaState(path)).toBe('behind');
+  db.close();
+});
+
+test('a sync that sent nothing is tried again until it does', () => {
+  jest.useFakeTimers();
+  replica(30, 26);
+  let syncs = 0;
+  const db = open(() => {
+    if (++syncs === 3) replica(30, 30);
+  });
+  db.trySync();
+  expect(db.behindSince).not.toBeNull();
+  jest.advanceTimersByTime(30_000);
+  expect(syncs).toBe(2);
+  expect(db.behindSince).not.toBeNull();
+  jest.advanceTimersByTime(30_000);
+  expect(db.behindSince).toBeNull();
+  jest.advanceTimersByTime(300_000);
+  expect(syncs).toBe(3);
+  jest.useRealTimers();
+});
+
+test('a replica that was cut off stays so, even once its new log catches the old counter', () => {
+  replica(4, 26);
+  const db = open();
+  db.trySync();
+  const since = db.behindSince;
+  expect(since).not.toBeNull();
+  replica(26, 26);
+  db.trySync();
+  expect(db.behindSince).toBe(since);
 });
 
 test('health reports a gap once it has lasted, and nothing for a local database', async () => {
