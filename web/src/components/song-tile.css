@@ -1,0 +1,68 @@
+/* Songs as pictures in a grid. */
+
+.song-tiles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 18px 14px;
+}
+
+.song-tile {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+}
+
+.song-tile-open,
+.song-tile-open:hover:not(:disabled) {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  text-align: left;
+}
+
+.song-tile .art {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 14px;
+}
+
+.song-tile-name {
+  display: block;
+  padding-right: 44px;
+  overflow: hidden;
+  font: 700 17px/2.1 var(--jp);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.song-tile-due {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  padding: 3px 9px;
+  border-radius: 9px;
+  background: var(--show-room);
+  color: var(--show-paper);
+  font: 400 14px/1.3 var(--heavy);
+  pointer-events: none;
+}
+
+.song-tile .icon-star {
+  position: absolute;
+  right: -8px;
+  top: calc((100cqw * 9 / 16) - 4px);
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 720px) {
+  .song-tiles {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

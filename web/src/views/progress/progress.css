@@ -1,0 +1,156 @@
+/* Progress: numbers first, then the map of every line. */
+
+.pg-numbers {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+
+.pg-number,
+.pg-panel {
+  padding: 18px 20px;
+  border-radius: 18px;
+  background: var(--tile);
+}
+
+.pg-number b {
+  display: block;
+  font: 400 44px/1 var(--heavy);
+  letter-spacing: -0.05em;
+}
+
+.pg-number small {
+  margin-left: 8px;
+  color: var(--show-soft);
+  font-size: 18px;
+  letter-spacing: 0;
+}
+
+.pg-number span,
+.pg-panel p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.pg-number.bad b {
+  color: var(--coral-text);
+}
+
+.pg-time {
+  display: grid;
+  grid-template-columns: 1fr 1.6fr;
+  gap: 12px;
+}
+
+.pg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pg-panel h2,
+.songmap .legend h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.pg-panel p {
+  margin: auto 0 0;
+}
+
+.pg-bars {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  height: 84px;
+}
+
+.pg-bars i {
+  flex: 1;
+  border-radius: 5px;
+  background: #1f8a54;
+}
+
+.pg-bars i:last-child {
+  background: var(--show-color, var(--mint));
+}
+
+.songmap .legend small {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.songmap .pct {
+  color: var(--muted);
+  font: 400 16px/1 var(--heavy);
+}
+
+.pg-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+
+.pg-head h2 {
+  margin: 0;
+  font-size: 20px;
+}
+
+.pg-head button {
+  min-height: 44px;
+}
+
+.pg-pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.pg-pair {
+  padding: 14px 16px;
+  border-radius: 16px;
+  background: var(--tile);
+}
+
+.pg-pair b {
+  display: block;
+  font: 700 26px/1.4 var(--jp);
+}
+
+.pg-pair span {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.replay button {
+  min-height: 44px;
+  background: var(--canvas);
+}
+
+@media (max-width: 720px) {
+  .pg-numbers {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .pg-time {
+    grid-template-columns: 1fr;
+  }
+
+  /* The name, then its lines across the whole width. */
+  .songmap .row-song {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 4px 12px;
+  }
+
+  .songmap .row-song .who {
+    width: auto;
+  }
+
+  .songmap .row-song .cells {
+    grid-row: 2;
+    grid-column: 1 / -1;
+    height: 14px;
+  }
+}

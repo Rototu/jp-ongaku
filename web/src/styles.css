@@ -742,20 +742,6 @@ h3 {
  font-weight: 600;
 }
 
-.song-card .foot .anki-export {
- margin-left: auto;
- flex-wrap: nowrap;
- min-width: 0;
-}
-
-.song-card .foot .anki-export-status {
- min-width: 0;
- max-width: 110px;
- overflow: hidden;
- text-overflow: ellipsis;
- white-space: nowrap;
-}
-
 .tag {
  font-family: var(--mono);
  font-size: 10.5px;
@@ -1102,101 +1088,6 @@ rt {
  color: var(--faint);
 }
 
-/* ── 01 · Today ──────────────────────────────────────────────────────────── */
-
-@media (max-width: 1100px) {
-}
-
-.stat-tile {
- background: var(--tile);
- border: 2px solid var(--edge);
- border-radius: var(--radius);
- padding: 14px;
-}
-
-.stat-tile .value {
- font-family: var(--disp);
- font-size: 32px;
- font-weight: 800;
- letter-spacing: -0.03em;
- line-height: 1;
-}
-
-.stat-tile .value small {
- font-size: 19px;
-}
-
-.stat-tile .label {
- font-family: var(--mono);
- font-size: 10px;
- letter-spacing: 0.1em;
- color: var(--faint);
- text-transform: uppercase;
- margin-top: 2px;
-}
-
-.stat-tile .bar {
- margin-top: 9px;
-}
-
-.stat-tile.forest {
- background: var(--forest);
- border-color: var(--edge);
-}
-
-.stat-tile.forest .value {
- color: var(--lime);
-}
-
-.stat-tile.forest .label {
- color: var(--sage-dim);
-}
-
-.stat-tile.bad {
- border-color: var(--coral);
-}
-
-.stat-tile.bad .value {
- color: var(--coral-text);
-}
-
-.week-chart {
- background: var(--forest);
- border: 2px solid var(--edge);
- border-radius: 18px;
- padding: 16px;
- display: flex;
- flex-direction: column;
- gap: 12px;
- color: var(--on-forest);
-}
-
-.week-chart .bars {
- display: flex;
- align-items: flex-end;
- gap: 6px;
- height: 72px;
-}
-
-.week-chart .bars > div {
- flex: 1;
- background: var(--leaf);
- border-radius: 5px 5px 0 0;
- min-height: 3px;
-}
-
-.week-chart .bars > div.today {
- background: var(--lime);
-}
-
-.week-chart .total {
- font-family: var(--disp);
- font-size: 26px;
- font-weight: 800;
- color: var(--lime);
- letter-spacing: -0.02em;
-}
-
 /* ── 02 · Songs ──────────────────────────────────────────────────────────── */
 
 .import-card {
@@ -1244,13 +1135,6 @@ rt {
 
 .one-field .field input:focus {
  outline: none;
-}
-
-.one-field .find {
- border-radius: 14px;
- padding: 0 26px;
- font-size: 17px;
- font-weight: 800;
 }
 
 .chips {
@@ -1306,24 +1190,6 @@ rt {
 .chip.bad {
  border-color: var(--coral);
  color: var(--coral-text);
-}
-
-.rail-card .chip {
- background: var(--forest);
- border-color: var(--forest);
- color: var(--sage);
-}
-
-.rail-card .chip.on {
- background: var(--lime);
- border-color: var(--lime);
- color: var(--ink);
-}
-
-.rail-card .chip.star.on {
- background: var(--amber);
- border-color: var(--amber);
- color: var(--amber-ink);
 }
 
 .hit-list {
@@ -1410,68 +1276,6 @@ rt {
  font-size: 20px;
  font-weight: 700;
  line-height: 1.8;
-}
-
-.song-grid {
- display: grid;
- grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
- gap: 14px;
-}
-
-.song-card {
- background: var(--tile);
- border: 2px solid var(--edge);
- border-radius: 18px;
- padding: 14px;
- display: flex;
- flex-direction: column;
- gap: 11px;
- cursor: pointer;
- text-align: left;
-}
-
-.song-card:hover {
- background: var(--tile);
- transform: translate(2px, 2px);
-}
-
-.song-card.quiet {
- border-color: var(--line);
- box-shadow: none;
-}
-
-.song-card .top {
- display: flex;
- gap: 12px;
- align-items: flex-start;
-}
-
-.song-card .art {
- width: 64px;
- height: 64px;
-}
-
-.song-card .who {
- flex: 1;
- min-width: 0;
-}
-
-.song-card .title {
- font-family: var(--jp);
- font-size: 21px;
- font-weight: 700;
- line-height: 1.8;
- /* Furigana rides above the line box, so clipping for the ellipsis would
-     shave its top off. Pad, then pull the padding back out of the layout. */
- padding-top: 5px;
- margin-top: -5px;
-}
-
-.song-card .foot {
- display: flex;
- align-items: center;
- gap: 8px;
- justify-content: space-between;
 }
 
 /* ── 03 · Song view ──────────────────────────────────────────────────────── */
@@ -2671,34 +2475,6 @@ rt {
 
 /* ── 06 · Progress ───────────────────────────────────────────────────────── */
 
-.stat-row {
- display: grid;
- grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
- gap: 12px;
-}
-
-.stat-row .stat-tile {
- padding: 16px 18px;
-}
-
-.stat-row .stat-tile .value {
- font-size: 40px;
-}
-
-.stat-row .stat-tile .value small {
- font-size: 23px;
-}
-
-.stat-row .stat-tile .hint {
- font-size: 12.5px;
- color: var(--muted);
- margin-top: 6px;
-}
-
-.stat-row .stat-tile.forest .hint {
- color: var(--sage);
-}
-
 .songmap {
  background: var(--tile);
  border: 2px solid var(--edge);
@@ -2775,33 +2551,9 @@ rt {
  min-width: 2px;
 }
 
-.songmap .pct {
- font-family: var(--mono);
- font-size: 11px;
- font-weight: 700;
- width: 38px;
- text-align: right;
- color: var(--leaf-dark);
-}
-
-.songmap .row-song .chev {
- flex-shrink: 0;
- margin-left: -4px;
- font-family: var(--disp);
- font-size: 24px;
- font-weight: 700;
- line-height: 1;
- color: var(--muted);
-}
-
-.songmap .row-song:hover .chev,
-.songmap .row-song:active .chev {
- color: var(--text);
-}
-
 .year-grid {
  display: grid;
- grid-template-columns: repeat(13, 1fr);
+ grid-template-columns: repeat(26, 1fr);
  gap: 3px;
 }
 
@@ -2821,42 +2573,6 @@ rt {
  background: var(--lime);
 }
 
-.cluster {
- background: var(--tile);
- border: 2px solid var(--line);
- border-radius: 18px;
- padding: 15px 17px;
- display: flex;
- align-items: center;
- gap: 16px;
- flex-wrap: wrap;
-}
-
-.cluster.bad {
- border-color: var(--coral);
-}
-
-.cluster .pair {
- font-family: var(--jp);
- font-size: 30px;
- font-weight: 700;
- display: flex;
- align-items: center;
- gap: 10px;
- flex-wrap: wrap;
-}
-
-.cluster .pair small {
- font-size: 14px;
- color: var(--faint);
- font-weight: 400;
-}
-
-.cluster .what {
- flex: 1;
- min-width: 160px;
-}
-
 .replay {
  background: var(--tile);
  border: 2px solid var(--edge);
@@ -2866,11 +2582,6 @@ rt {
  align-items: center;
  gap: 14px;
  flex-wrap: wrap;
-}
-
-.replay.quiet {
- border-color: var(--line);
- box-shadow: none;
 }
 
 .replay .who {

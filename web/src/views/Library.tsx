@@ -1,8 +1,8 @@
+import './library/library.css';
 import { useMemo, useState } from 'react';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
-import { useCommands, useRail } from '../lib/shell';
-import { usePhone } from '../lib/usePhone';
+import { useCommands } from '../lib/shell';
 import type { SongMapRow } from '../../../shared/types';
 import { SongCard } from './library/SongCard';
 import { ImportCard } from './library/ImportCard';
@@ -10,23 +10,14 @@ import { ImportCard } from './library/ImportCard';
 type Sort = 'favourites' | 'due' | 'recent' | 'easiest' | 'unfinished';
 
 const SORTS: { key: Sort; label: string }[] = [
-  { key: 'favourites', label: '★ FAVOURITES' },
-  { key: 'due', label: 'DUE' },
-  { key: 'recent', label: 'RECENT' },
-  { key: 'easiest', label: 'EASIEST' },
-  { key: 'unfinished', label: 'UNFINISHED' },
+  { key: 'favourites', label: 'Favourites' },
+  { key: 'due', label: 'Due' },
+  { key: 'recent', label: 'Recent' },
+  { key: 'easiest', label: 'Easiest' },
+  { key: 'unfinished', label: 'Unfinished' },
 ];
 
-/**
- * Songs — one field to add anything, then the library as cards.
- *
- * Import collapsed to a single question: what are you listening to? The video
- * link, the notes for the model and the paste-the-lyrics-yourself escape hatch
- * are all still here, behind “＋” chips, because most imports need none of them.
- *
- * The import card and its paste pane live in ./library/ImportCard; one library
- * card in ./library/SongCard.
- */
+/** Songs: one field to add anything, then the library as pictures. */
 export function Library({
   onOpen,
   onChanged,
@@ -39,7 +30,6 @@ export function Library({
 }) {
   const songs = useAsync(() => api.songs(), []);
   const map = useAsync(() => api.songMap(), []);
-  const phone = usePhone();
   const [sort, setSort] = useState<Sort>('favourites');
 
   const cells = useMemo(() => {
@@ -67,51 +57,20 @@ export function Library({
     }
   }, [songs.data, sort, cells]);
 
-  const totals = useMemo(() => {
-    const list = songs.data?.songs ?? [];
-    return {
-      songs: list.length,
-      cards: list.reduce((n, s) => n + s.totalCards, 0),
-      due: list.reduce((n, s) => n + s.dueCards, 0),
-    };
-  }, [songs.data]);
-
   const settled =
     (songs.data !== null || songs.error !== null) &&
     (map.data !== null || map.error !== null);
-  const ready = !phone || settled;
-
-  const rail = useRail(
-    ready ? (
-      <div className="rail-card">
-        <div className="cap">Sort library by</div>
-        <div className="chips">
-          {SORTS.map((option) => (
-            <button
-              key={option.key}
-              className={`chip mono${option.key === 'favourites' ? ' star' : option.key === 'due' ? ' lime' : ''}${
-                sort === option.key ? ' on' : ''
-              }`}
-              onClick={() => setSort(option.key)}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      </div>
-    ) : null,
-  );
 
   useCommands(
     SORTS.map((option) => ({
       id: `sort-${option.key}`,
-      label: `Sort library by ${option.label.replace('★ ', '').toLowerCase()}`,
+      label: `Sort library by ${option.label.toLowerCase()}`,
       where: 'Songs',
       run: () => setSort(option.key),
     })),
   );
 
-  if (!ready) return null;
+  if (!settled) return null;
 
   return (
     <>
@@ -125,14 +84,17 @@ export function Library({
         }}
       />
 
-      <div className="page-head" style={{ alignItems: 'baseline' }}>
-        <h2>
-          Your library{' '}
-          <span style={{ fontWeight: 500, fontSize: 15, color: 'var(--faint)' }}>
-            {totals.songs} song{totals.songs === 1 ? '' : 's'} · {totals.cards} cards · {totals.due} due
-          </span>
-        </h2>
-        <span className="cap">each bar = one stretch of lines, brighter = better known</span>
+      <div className="lib-sorts" role="group" aria-label="Sort by">
+        {SORTS.map((option) => (
+          <button
+            key={option.key}
+            type="button"
+            aria-pressed={sort === option.key}
+            onClick={() => setSort(option.key)}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
 
       {songs.error && <div className="error">{songs.error}</div>}
@@ -143,7 +105,7 @@ export function Library({
         </div>
       )}
 
-      <div className="song-grid">
+      <div className="song-tiles">
         {library.map((song) => (
           <SongCard
             key={song.id}
@@ -157,7 +119,6 @@ export function Library({
           />
         ))}
       </div>
-      {rail}
     </>
   );
 }

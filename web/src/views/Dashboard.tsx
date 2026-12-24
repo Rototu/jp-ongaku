@@ -1,10 +1,9 @@
+import './progress/progress.css';
 import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
-import { useCommands, useRail } from '../lib/shell';
-import { usePhone } from '../lib/usePhone';
+import { useCommands } from '../lib/shell';
 import { Furigana } from '../components/Furigana';
-import { RubyText } from '../components/RubyText';
-import { estimateMinutes, knowledgeClass } from '../components/bits';
+import { duration, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
 
@@ -15,13 +14,7 @@ function weekClass(n: number): string {
   return 'w3';
 }
 
-/**
- * Progress — four numbers that matter, then the song map.
- *
- * The map is the point: one cell per line across the whole library, shaded by
- * how well its cards are known. Nine stat tiles used to say less than this does,
- * and each song's row opens that song.
- */
+/** Progress: four numbers, the week and the year, then every line of every song. */
 export function Dashboard({
   onReview,
   onOpenSong,
@@ -33,7 +26,6 @@ export function Dashboard({
   const map = useAsync(() => api.songMap(), []);
   const trouble = useAsync(() => api.trouble(), []);
   const health = useAsync(() => api.health(), []);
-  const phone = usePhone();
 
   const s = stats.data;
   const weeks = s?.weeklyReviews ?? [];
@@ -44,28 +36,6 @@ export function Dashboard({
     (map.data !== null || map.error !== null) &&
     (trouble.data !== null || trouble.error !== null) &&
     (health.data !== null || health.error !== null);
-  const ready = !phone || settled;
-
-  const rail = useRail(
-    ready ? (
-      <div className="rail-card">
-        <div className="cap">This year</div>
-        <div className="year-grid">
-          {weeks.map((n, i) => (
-            <span
-              key={i}
-              className={weekClass(n)}
-              title={`${n} review${n === 1 ? '' : 's'}`}
-            />
-          ))}
-        </div>
-        <div className="cap">
-          {touched} of {weeks.length} weeks touched
-        </div>
-      </div>
-    ) : null,
-  );
-
   useCommands([
     {
       id: 'progress-drill',
@@ -75,27 +45,10 @@ export function Dashboard({
     },
   ]);
 
-  if (!ready) return null;
+  if (!settled) return null;
 
   return (
     <>
-      <div className="page-head">
-        <div>
-          <h1>
-            {s?.wordsKnown ?? 0} words, {s?.songs ?? 0} song{s?.songs === 1 ? '' : 's'}, {touched}{' '}
-            week{touched === 1 ? '' : 's'}.
-          </h1>
-          <p className="sub">
-            Everything below lives in one file on this machine. Back it up by copying it.
-          </p>
-        </div>
-        {s && s.dueNow > 0 && (
-          <button type="button" className="primary" onClick={() => onReview({})}>
-            Review {s.dueNow} due ▸
-          </button>
-        )}
-      </div>
-
       {stats.error && <div className="error">{stats.error}</div>}
 
       {health.data && !health.data.dictionary.available && (
@@ -106,63 +59,48 @@ export function Dashboard({
       )}
 
       {s && (
-        <div className="stat-row">
-          <div className="stat-tile forest">
-            <div className="value">{s.dueNow}</div>
-            <div className="label">due right now</div>
-            <div className="hint">
-              {s.dueNow > 0 ? `≈ ${estimateMinutes(s.dueNow)} minutes of your life` : 'all clear'}
-            </div>
+        <>
+          <div className="pg-numbers">
+            <Figure value={s.wordsKnown} label="words met" />
+            <Figure value={s.mature} label="cards memorised" />
+            <Figure
+              value={s.accuracy7d === null ? '–' : `${Math.round(s.accuracy7d * 100)}%`}
+              label="right this week"
+              note={accuracyTrend(s.accuracy7d, s.accuracyPrev7d)}
+            />
+            <Figure value={s.leeches} label="tricky cards" bad={s.leeches > 0} />
           </div>
-          <div className="stat-tile">
-            <div className="value">{s.mature}</div>
-            <div className="label">memorised for good</div>
-            <div className="bar">
-              <div
-                style={{
-                  width: `${s.totalCards > 0 ? (s.mature / s.totalCards) * 100 : 0}%`,
-                }}
-              />
-            </div>
+          <div className="pg-time">
+            <Listening days={s.dailyListenSec} />
+            <section className="pg-panel">
+              <h2>This year</h2>
+              <div className="year-grid">
+                {weeks.map((n, i) => (
+                  <span key={i} className={weekClass(n)} title={`${n} review${n === 1 ? '' : 's'}`} />
+                ))}
+              </div>
+              <p>
+                {touched} of {weeks.length} weeks
+              </p>
+            </section>
           </div>
-          <div className="stat-tile">
-            <div className="value">
-              {s.accuracy7d === null ? '—' : Math.round(s.accuracy7d * 100)}
-              <small>%</small>
-            </div>
-            <div className="label">7-day accuracy</div>
-            <div className="hint">{accuracyTrend(s.accuracy7d, s.accuracyPrev7d)}</div>
-          </div>
-          <div className={`stat-tile${s.leeches > 0 ? ' bad' : ''}`}>
-            <div className="value">{s.leeches}</div>
-            <div className="label">troublemakers</div>
-            <div className="hint">
-              {s.leeches > 0
-                ? 'cards that keep coming back wrong'
-                : 'nothing has failed enough to count'}
-            </div>
-          </div>
-        </div>
+        </>
       )}
 
       <div className="songmap">
         <div className="legend">
           <h2>Song map</h2>
-          <span style={{ fontSize: 13.5, color: 'var(--muted)' }}>
-            One cell per line, across your whole library.{" "}
-            {phone ? 'Tap a song to open it.' : 'Click a song to open it.'}
-          </span>
           <span className="spacer" />
-          <span className="cap">new</span>
+          <small>new</small>
           {['k0', 'k1', 'k2', 'k3', 'k4', 'k5'].map((k) => (
             <span key={k} className={`sw ${k}`} />
           ))}
-          <span className="cap">known cold</span>
+          <small>known</small>
         </div>
 
         {map.loading && <p className="muted">Reading the library…</p>}
         {map.data && map.data.songs.length === 0 && (
-          <p className="muted">No songs yet — the map fills in as you add them.</p>
+          <p className="muted">No songs yet.</p>
         )}
 
         <div className="stack" style={{ gap: 9 }}>
@@ -174,50 +112,50 @@ export function Dashboard({
 
       <div className="two-col">
         <div className="stack">
-          <h3>What keeps tripping you up</h3>
-          {trouble.data && (trouble.data.clusters?.length ?? 0) === 0 && (
-            <p className="muted">
-              Nothing yet — clusters show up once the same two things get swapped a few times.
-            </p>
-          )}
-          {trouble.data?.clusters?.map((cluster, i) => (
-            <ClusterRow
-              key={cluster.key}
-              cluster={cluster}
-              lead={i === 0}
-              onDrill={() => onReview({ leeches: true, title: 'Trouble drill' })}
-            />
-          ))}
+          <header className="pg-head">
+            <h2>Easy to mix up</h2>
+            {!!trouble.data?.clusters?.length && (
+              <button type="button" onClick={() => onReview({ leeches: true, title: 'Trouble drill' })}>
+                Drill
+              </button>
+            )}
+          </header>
+          {trouble.data?.clusters?.length === 0 && <p className="muted">Nothing yet.</p>}
+          <div className="pg-pairs">
+            {trouble.data?.clusters?.map((cluster) => (
+              <Pair key={cluster.key} cluster={cluster} />
+            ))}
+          </div>
         </div>
 
         <div className="stack">
-          <h3>Lines worth replaying</h3>
+          <header className="pg-head">
+            <h2>Lines to replay</h2>
+          </header>
           {trouble.data && trouble.data.lines.length === 0 && (
-            <p className="muted">No problem lines yet.</p>
+            <p className="muted">Nothing yet.</p>
           )}
-          {trouble.data?.lines.slice(0, 6).map((line, i) => (
-            <div className={`replay${i === 0 ? '' : ' quiet'}`} key={line.lineId}>
+          {trouble.data?.lines.slice(0, 6).map((line) => (
+            <div className="replay" key={line.lineId}>
               <div className="who">
                 <div className="jp-line">
                   <Furigana segments={line.furigana} />
                 </div>
                 {line.romaji && <div className="romaji">{line.romaji}</div>}
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
-                  <span className="jps">{line.songTitle}</span> · failed {line.lapses}×
+                  <span className="jps">{line.songTitle}</span> · missed {line.lapses}×
                 </div>
               </div>
               <button
                 type="button"
-                className={i === 0 ? 'dark' : ''}
                 onClick={() => onOpenSong(line.songId)}
               >
-                ▶ Play it
+                Play
               </button>
             </div>
           ))}
         </div>
       </div>
-      {rail}
     </>
   );
 }
@@ -244,9 +182,6 @@ function SongMapRowView({
             row.title
           )}
         </span>
-        <span className="mono faint" style={{ display: 'block', fontSize: 10.5 }}>
-          {row.artist} · {row.lineCount} lines
-        </span>
       </span>
       <span className="cells">
         {row.cells.map((cell) => (
@@ -261,60 +196,60 @@ function SongMapRowView({
           />
         ))}
       </span>
-      <span
-        className="pct"
-        style={{ color: row.percent >= 50 ? 'var(--leaf-dark)' : 'var(--faint)' }}
-      >
-        {row.percent}%
-      </span>
-      <span className="chev" aria-hidden="true">
-        ›
-      </span>
+      <span className="pct">{row.percent}%</span>
     </button>
   );
 }
 
-function ClusterRow({
-  cluster,
-  lead,
-  onDrill,
-}: {
-  cluster: TroubleCluster;
-  lead: boolean;
-  onDrill: () => void;
-}) {
+function Pair({ cluster }: { cluster: TroubleCluster }) {
   return (
-    <div className={`cluster${lead ? ' bad' : ''}`}>
-      <div className="pair">
-        {cluster.items.map((item, i) => (
-          <span key={i} style={{ display: 'inline-flex', gap: 10, alignItems: 'center' }}>
-            {i > 0 && <small>vs</small>}
-            {item}
-          </span>
-        ))}
-      </div>
-      <div className="what">
-        <div style={{ fontWeight: 700, fontSize: 15 }}>{cluster.label}</div>
-        <div style={{ fontSize: 13, color: 'var(--muted)' }}>
-          <RubyText text={cluster.detail} />
-        </div>
-        {cluster.reason && (
-          <div style={{ fontSize: 13, color: 'var(--muted)', fontStyle: 'italic' }}>
-            “{cluster.reason}”
-          </div>
-        )}
-      </div>
-      <button type="button" className={lead ? 'coral' : ''} onClick={onDrill}>
-        Drill {cluster.cardIds.length} ▸
-      </button>
+    <div className="pg-pair" title={cluster.reason ?? undefined}>
+      <b>{cluster.items.join(' ・ ')}</b>
+      <span>missed {cluster.lapses}×</span>
     </div>
   );
 }
 
-function accuracyTrend(now: number | null, before: number | null): string {
-  if (now === null) return 'no reviews in the last week';
-  if (before === null) return 'first week of reviews';
+function accuracyTrend(now: number | null, before: number | null): string | undefined {
+  if (now === null || before === null) return undefined;
   const delta = Math.round((now - before) * 100);
-  if (delta === 0) return 'level with last week';
-  return `${delta > 0 ? 'up' : 'down'} ${Math.abs(delta)} point${Math.abs(delta) === 1 ? '' : 's'} on last week`;
+  return delta === 0 ? undefined : `${delta > 0 ? '+' : '−'}${Math.abs(delta)}`;
+}
+
+function Figure({
+  value,
+  label,
+  note,
+  bad = false,
+}: {
+  value: number | string;
+  label: string;
+  note?: string;
+  bad?: boolean;
+}) {
+  return (
+    <div className={bad ? 'pg-number bad' : 'pg-number'}>
+      <b>
+        {value}
+        {note && <small>{note}</small>}
+      </b>
+      <span>{label}</span>
+    </div>
+  );
+}
+
+/** Minutes of song played on each of the last seven days, today last. */
+function Listening({ days }: { days: number[] }) {
+  const peak = Math.max(1, ...days);
+  return (
+    <section className="pg-panel">
+      <h2>Listening</h2>
+      <div className="pg-bars">
+        {days.map((sec, i) => (
+          <i key={i} style={{ height: `${Math.max(5, (sec / peak) * 100)}%` }} title={duration(sec)} />
+        ))}
+      </div>
+      <p>{duration(days.reduce((a, b) => a + b, 0))} this week</p>
+    </section>
+  );
 }

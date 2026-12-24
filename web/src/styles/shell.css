@@ -170,6 +170,13 @@ html.phone .ph-tabs .ph-tab-menu {
     display: flex;
   }
 
+  /* A long count grows inward, not off the rail. */
+  html.phone .ph-tabs .badge {
+    top: 2px;
+    right: 2px;
+    left: auto;
+  }
+
   /* The rail has the menu, and says which screen this is. */
   html.phone .ph-top {
     display: none;

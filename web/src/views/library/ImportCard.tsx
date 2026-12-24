@@ -34,6 +34,7 @@ export function ImportCard({ onImported }: { onImported: (r: ImportResult) => vo
   const [error, setError] = useState<string | null>(null);
   const [importingKey, setImportingKey] = useState<string | null>(null);
 
+  const [showOptions, setShowOptions] = useState(false);
   const [showVideo, setShowVideo] = useState(false);
   const [showContext, setShowContext] = useState(false);
   const [showPaste, setShowPaste] = useState(false);
@@ -105,24 +106,13 @@ export function ImportCard({ onImported }: { onImported: (r: ImportResult) => vo
 
   return (
     <div className="import-card">
-      <div className="row" style={{ alignItems: 'baseline', gap: 12 }}>
-        <h2 style={{ fontSize: 28 }}>What are you listening to?</h2>
-        <span className="faint" style={{ fontSize: 13 }}>
-          A title or a YouTube link. One field is all we need.
-        </span>
-      </div>
-
       <form className="one-field" onSubmit={search}>
         <div className="field">
-          <span style={{ fontSize: 18, color: 'var(--faint)' }}>{pasted ? '▶' : '⌕'}</span>
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder={
-              phone
-                ? 'Song or YouTube link'
-                : '紅蓮華 / Gurenge — or paste a youtube link'
-            }
+            placeholder="Song or YouTube link"
+            aria-label="Song or YouTube link"
             autoFocus={!phone}
           />
           {hits && (
@@ -130,9 +120,18 @@ export function ImportCard({ onImported }: { onImported: (r: ImportResult) => vo
               {hits.length} MATCHES
             </span>
           )}
+          <button
+            type="button"
+            className="lib-more"
+            aria-label="More ways to add a song"
+            aria-expanded={showOptions}
+            onClick={() => setShowOptions((v) => !v)}
+          >
+            +
+          </button>
         </div>
         <button className="primary find" disabled={busy || !query.trim()}>
-          {busy ? <span className="spinner" /> : pasted ? 'Read it' : 'Find it'}
+          {busy ? <span className="spinner" /> : pasted ? 'Read' : 'Find'}
         </button>
       </form>
 
@@ -165,33 +164,32 @@ export function ImportCard({ onImported }: { onImported: (r: ImportResult) => vo
         </div>
       )}
 
-      <div className="chips">
-        {/* Hidden once a link has been read: the video is already attached, and
-            offering to add one reads as if it were not. */}
-        {!video && (
+      {showOptions && (
+        <div className="chips">
+          {/* Hidden once a link has been read: the video is already attached, and
+              offering to add one reads as if it were not. */}
+          {!video && (
+            <button
+              className={`chip${showVideo ? ' on' : ''}`}
+              onClick={() => setShowVideo((v) => !v)}
+            >
+              Add a video link
+            </button>
+          )}
           <button
-            className={`chip${showVideo ? ' on' : ''}`}
-            onClick={() => setShowVideo((v) => !v)}
+            className={`chip${showContext ? ' on' : ''}`}
+            onClick={() => setShowContext((v) => !v)}
           >
-            ＋ Add a video link
+            Tell the AI about the song
           </button>
-        )}
-        <button
-          className={`chip${showContext ? ' on' : ''}`}
-          onClick={() => setShowContext((v) => !v)}
-        >
-          ＋ Tell the AI about the song
-        </button>
-        <button
-          className={`chip${showPaste ? ' on' : ''}`}
-          onClick={() => setShowPaste((v) => !v)}
-        >
-          ＋ Paste lyrics instead
-        </button>
-        <span className="faint" style={{ fontSize: 12.5 }}>
-          — all optional, all editable later
-        </span>
-      </div>
+          <button
+            className={`chip${showPaste ? ' on' : ''}`}
+            onClick={() => setShowPaste((v) => !v)}
+          >
+            Paste lyrics instead
+          </button>
+        </div>
+      )}
 
       {showVideo && !video && (
         <label>

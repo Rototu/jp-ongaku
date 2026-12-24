@@ -1,0 +1,110 @@
+/* Songs: the field that adds one, the sorts, and the library. */
+
+.lib-sorts {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.lib-sorts button {
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 14px;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.lib-sorts button[aria-pressed="true"] {
+  background: var(--show-soft);
+  color: var(--ink);
+}
+
+.lib-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 44px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.lib-foot span {
+  overflow: hidden;
+  line-height: 2;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lib-foot button {
+  min-height: 44px;
+  padding: 0 12px;
+}
+
+.lib-foot button[aria-label] {
+  flex: none;
+  width: 44px;
+  margin-right: -8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--faint);
+}
+
+/* One row on every screen, so the pictures start high. */
+.import-card {
+  padding: 0;
+  background: none;
+}
+
+.import-card .one-field {
+  flex-wrap: nowrap;
+}
+
+.import-card .one-field .field {
+  min-width: 0;
+  padding-right: 6px;
+  background: var(--tile);
+}
+
+.import-card .one-field .field input {
+  min-width: 0;
+  height: 60px;
+  font-size: 18px;
+}
+
+.import-card .one-field .find {
+  padding: 0 26px;
+  font: 400 18px/1 var(--heavy);
+}
+
+.import-card .one-field .find:disabled {
+  background: var(--tile);
+  color: var(--faint);
+  opacity: 1;
+}
+
+/* The options open from the button in the field. */
+.import-card .one-field .lib-more {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  background: none;
+  font: 400 24px/1 var(--plain);
+}
+
+.import-card .lib-more[aria-expanded="true"] {
+  rotate: 45deg;
+}
+
+@media (max-width: 720px) {
+  .import-card .one-field .find {
+    padding: 0 16px;
+  }
+}

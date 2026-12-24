@@ -1,27 +1,32 @@
-import { Furigana } from '../../components/Furigana';
-import { Art } from '../../components/bits';
-import { StarIcon } from '../../components/icons';
-import type { LibrarySong } from '../../lib/api';
+import './song-tile.css';
+import type { ReactNode } from 'react';
+import { Furigana } from './Furigana';
+import { Art } from './bits';
+import { StarIcon } from './icons';
+import type { LibrarySong } from '../lib/api';
 
 /** A song as a picture and a name. The whole tile opens it. */
 export function SongTile({
   song,
   onOpen,
   onToggleFavourite,
+  children,
 }: {
   song: LibrarySong;
   onOpen: () => void;
   onToggleFavourite: () => void;
+  /** More about the song, under its name. */
+  children?: ReactNode;
 }) {
   return (
-    <article className="td-tile">
-      <button type="button" className="td-tile-open" onClick={onOpen}>
+    <article className="song-tile">
+      <button type="button" className="song-tile-open" onClick={onOpen}>
         <Art youtubeId={song.youtubeId} seed={song.title} />
-        <span className="td-tile-name">
+        <span className="song-tile-name">
           {song.titleFurigana?.length ? <Furigana segments={song.titleFurigana} /> : song.title}
         </span>
       </button>
-      {song.dueCards > 0 && <span className="td-due">{song.dueCards}</span>}
+      {song.dueCards > 0 && <span className="song-tile-due">{song.dueCards}</span>}
       <button
         type="button"
         className={`icon-star${song.favourite ? ' on' : ''}`}
@@ -31,6 +36,7 @@ export function SongTile({
       >
         <StarIcon />
       </button>
+      {children}
     </article>
   );
 }
