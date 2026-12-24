@@ -191,6 +191,7 @@ export async function checkSongWords(
   const batches: CheckLine[][] = [];
   for (let i = 0; i < distinct.length; i += BATCH_SIZE) batches.push(distinct.slice(i, i + BATCH_SIZE));
 
+  const textOf = getDb().query<{ text: string }, [number]>('SELECT text FROM lines WHERE id = ?');
   const run = async (batch: CheckLine[]) => {
     const answer = extractJson<{ idx?: number; wrong?: Verdict[] }[]>(
       await completer(buildPrompt(batch), SYSTEM),
@@ -206,6 +207,8 @@ export async function checkSongWords(
         else words.push(word);
       }
       for (const twin of byText.get(row.text)!) {
+        // The song may have been imported again while the model was thinking.
+        if (textOf.get(twin.id)?.text !== row.text) continue;
         saveLineWords(twin.id, words, 'model');
         result.changed ||= JSON.stringify(words) !== (twin.words ?? '[]');
         result.checked++;

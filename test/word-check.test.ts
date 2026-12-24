@@ -146,3 +146,14 @@ test('a line sung twice is asked about once, and a checked line never again', as
   expect(await checkSongWords(song, { completer })).toMatchObject({ changed: false });
   expect(prompts).toHaveLength(1);
 });
+
+test('a line that changed while the model was asked stays to be checked', async () => {
+  const song = await importSong([LINE, '猫がいる'].join('\n'));
+  const result = await checkSongWords(song, {
+    completer: async () => {
+      await importSong(['犬が歩く', '猫がいる'].join('\n'));
+      return JSON.stringify([{ idx: 0, wrong: [] }, { idx: 1, wrong: [] }]);
+    },
+  });
+  expect(result).toMatchObject({ checked: 1, errors: [] });
+});
