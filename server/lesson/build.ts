@@ -349,7 +349,7 @@ function materialize(
   );
   const inKanaIfKnown = (entry: DictEntryLite): DictEntryLite =>
     entry.headword !== entry.reading && dict().usuallyKana(entry) && wordRow.get(entry.reading, entry.reading)
-      ? { ...entry, headword: entry.reading }
+      ? { ...entry, headword: entry.reading, kanjiForm: entry.headword }
       : entry;
   // The surface goes in on conflict too: a re-import of an existing lesson is the
   // path by which older links pick the column up.

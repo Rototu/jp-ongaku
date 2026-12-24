@@ -278,7 +278,7 @@ function normalizeIterationTokens(tokens: KuromojiToken[]): KuromojiToken[] {
  * The entry under its kana, when the lyric has it in kana and so does everybody
  * else. The dictionary files そして under 而して, which nobody writes.
  */
-export function spelledAsWritten(entry: DictEntryLite, surface: string): DictEntryLite {
+function spelledAsWritten(entry: DictEntryLite, surface: string): DictEntryLite {
   if (entry.headword === entry.reading || [...surface].some(isKanjiChar)) return entry;
   if (!dict().usuallyKana(entry)) return entry;
   return { ...entry, headword: entry.reading, kanjiForm: entry.headword };
