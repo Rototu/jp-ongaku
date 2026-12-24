@@ -1,4 +1,4 @@
-import type { Card, GradePreview, ReviewQueue } from '../../../shared/types';
+import type { Card, GradePreview, ReviewQueue, SrsState } from '../../../shared/types';
 
 /** How many cards later a missed card is asked again. Fewer when the session is nearly over. */
 const REPEAT_AFTER = 10;
@@ -13,9 +13,16 @@ export function repeatLabel(pos: number, total: number): string {
   return cards === 1 ? 'next card' : `in ${cards} cards`;
 }
 
-/** The session with the card at `pos` asked once more, on top of the cards it already had. */
-export function withRepeat(session: ReviewQueue, pos: number, card: Card, preview: GradePreview): ReviewQueue {
+/**
+ * The session with the card at `pos` asked once more, on top of the cards it already had.
+ *
+ * It is the card as it was served, with only its schedule brought up to date. The
+ * queue puts the right answer on the card to match its options, and a card read
+ * anywhere else does not have it.
+ */
+export function withRepeat(session: ReviewQueue, pos: number, srs: SrsState, preview: GradePreview): ReviewQueue {
   const at = repeatIndex(pos, session.cards.length);
+  const card = { ...session.cards[pos]!, srs };
   return {
     ...session,
     cards: [...session.cards.slice(0, at), card, ...session.cards.slice(at)],
