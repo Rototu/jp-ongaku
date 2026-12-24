@@ -3,7 +3,7 @@ import { getDb, nowIso } from '../db';
 import { dict } from '../dict';
 import { isLoanword } from '../nlp/kana';
 import { priorityFor } from '../nlp/priority';
-import { spelledAsWritten, type AnalyzedToken } from '../nlp/tokenize';
+import type { AnalyzedToken } from '../nlp/tokenize';
 import type { DictEntryLite } from '../../shared/types';
 
 /**
@@ -142,12 +142,12 @@ export function applyLineWords(tokens: AnalyzedToken[], text: string, words: Lin
 }
 
 /** The dictionary's entry for a corrected word. One it does not have is built from its meaning. */
-function entryFor({ text, headword, reading, meaning }: LineWord): DictEntryLite | undefined {
+function entryFor({ headword, reading, meaning }: LineWord): DictEntryLite | undefined {
   if (!headword || !reading) return undefined;
   const found = dict().find(headword, reading);
   if (found) {
-    const { kanjiForm } = spelledAsWritten(found, text);
-    return { ...found, headword, reading, kanjiForm: headword === reading ? kanjiForm : undefined };
+    const moved = headword === reading && found.headword !== headword && dict().usuallyKana(found);
+    return { ...found, headword, reading, kanjiForm: moved ? found.headword : undefined };
   }
   if (!meaning) return undefined;
   return {

@@ -338,6 +338,18 @@ describe('a word usually written in kana', () => {
     expect(vocabCard('あれ')!.back.answer).toStartWith('that');
   });
 
+  test('keeps its links in every song when one of them was corrected into kana', async () => {
+    const [a, b] = [await importSong('鍵を失くした', 'A'), await importSong('なくしたくない', 'B')];
+    // B is from before this rule.
+    getDb().prepare("UPDATE words SET lemma = '無くす' WHERE lemma = 'なくす'").run();
+    saveLineWords(lineId(a), [correct('失くした', '鍵を失くした', 'なくす', 'なくす')], 'hand');
+    await rebuildLesson(a);
+    await rebuildLesson(b);
+    expect(lemmas(a)).toContain('なくす');
+    expect(lemmas(b)).toContain('なくす');
+    expect(lemmas(b)).not.toContain('無くす');
+  });
+
   test('keeps a corrected meaning when another song has it in kana', async () => {
     const line = '未だ来ない';
     const song = await importSong(line, 'A');
