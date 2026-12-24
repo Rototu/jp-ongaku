@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import type { Card, ReviewQueue } from '../shared/types';
+import type { Card, ReviewQueue, SrsState } from '../shared/types';
 import { isRepeat, repeatLabel, shuffled, withRepeat } from '../web/src/lib/session';
 
 const card = (id: number, reps = 0) => ({ id, srs: { reps } }) as Card;
+const srs = (reps = 0) => ({ reps }) as SrsState;
 const session = (n: number): ReviewQueue => ({
   cards: Array.from({ length: n }, (_, i) => card(i)),
   previews: {},
@@ -13,7 +14,7 @@ const ids = (s: ReviewQueue) => s.cards.map((c) => c.id);
 
 /** Misses the card at `pos` and answers the rest, returning how many cards later it came back. */
 function gap(pos: number, total: number): number {
-  const next = withRepeat(session(total), pos, card(pos, 0), PREVIEW);
+  const next = withRepeat(session(total), pos, srs(), PREVIEW);
   expect(next.cards).toHaveLength(total + 1);
   return ids(next).lastIndexOf(pos) - pos;
 }
@@ -31,7 +32,7 @@ describe('Again', () => {
   });
 
   test('keeps every other card, in order', () => {
-    const next = withRepeat(session(30), 3, card(3), PREVIEW);
+    const next = withRepeat(session(30), 3, srs(), PREVIEW);
     expect(ids(next).filter((id, i) => !(id === 3 && i > 3))).toEqual(ids(session(30)));
   });
 
@@ -42,7 +43,7 @@ describe('Again', () => {
   });
 
   test('brings the card back with its new schedule', () => {
-    const next = withRepeat(session(30), 0, card(0, 7), PREVIEW);
+    const next = withRepeat(session(30), 0, srs(7), PREVIEW);
     expect(next.cards[10]!.srs.reps).toBe(7);
     expect(next.previews[0]).toEqual(PREVIEW);
     expect(isRepeat(next.cards, 0)).toBe(false);
@@ -50,9 +51,16 @@ describe('Again', () => {
     expect(isRepeat(next.cards, 11)).toBe(false);
   });
 
+  test('brings back the answer the card was served with', () => {
+    const served = session(3);
+    served.cards[0]!.back = { answer: 'yozora', lineTranslation: 'The night sky' };
+    const next = withRepeat(served, 0, srs(), PREVIEW);
+    expect(next.cards[3]!.back).toEqual({ answer: 'yozora', lineTranslation: 'The night sky' });
+  });
+
   test('a repeat can be missed again', () => {
-    let s = withRepeat(session(1), 0, card(0), PREVIEW);
-    s = withRepeat(s, 1, card(0), PREVIEW);
+    let s = withRepeat(session(1), 0, srs(), PREVIEW);
+    s = withRepeat(s, 1, srs(), PREVIEW);
     expect(ids(s)).toEqual([0, 0, 0]);
   });
 });
