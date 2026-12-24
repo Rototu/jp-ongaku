@@ -3,7 +3,7 @@ import { getDb, nowIso } from '../db';
 import { dict } from '../dict';
 import { isLoanword } from '../nlp/kana';
 import { priorityFor } from '../nlp/priority';
-import type { AnalyzedToken } from '../nlp/tokenize';
+import { tokenizeLine, type AnalyzedToken } from '../nlp/tokenize';
 import type { DictEntryLite } from '../../shared/types';
 
 /**
@@ -60,6 +60,15 @@ export function checkedLines(db: Db, songId: number, texts: string[]): (CheckedL
   const inPlace = new Map(rows.map((row) => [`${row.idx}|${row.text}`, row]));
   const byText = new Map(rows.map((row) => [row.text, row]));
   return texts.map((text, i) => inPlace.get(`${i}|${text}`) ?? byText.get(text));
+}
+
+/** A stored line split afresh, with its corrections. */
+export async function tokenizeStoredLine(lineId: number, text: string): Promise<AnalyzedToken[]> {
+  const checked = getDb()
+    .query<{ words: string }, [number]>('SELECT words FROM line_words WHERE line_id = ?')
+    .get(lineId);
+  const tokens = await tokenizeLine(text);
+  return checked ? applyLineWords(tokens, text, JSON.parse(checked.words)) : tokens;
 }
 
 /** Files what was checked under the lines as they are now. */

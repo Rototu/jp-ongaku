@@ -4,6 +4,7 @@ import { _setDbForTests, getDb } from '../server/db';
 import { buildLesson, rebuildLesson } from '../server/lesson/build';
 import { saveLineWords, type LineWord } from '../server/lesson/line-words';
 import { RECALL_UNLOCK_DAYS, unlockRecallCards } from '../server/srs/recall';
+import { repairIterationMarks } from '../server/lesson/backfill-cards';
 import { rescopeGrammarCards } from '../server/lesson/rescope-grammar';
 import { pruneMismatchedGrammarCards } from '../server/lesson/regrade-grammar';
 import { dict } from '../server/dict';
@@ -260,6 +261,17 @@ describe('a song imported again', () => {
       youtubeId,
     });
 
+  test('keeps its timings and its listening cards when the import has no timings', async () => {
+    const { songId: song } = await importAgain(['虹を探す', '猫がいる'], 'abc123');
+    const listening = () =>
+      getDb().query<{ id: number }, [number]>("SELECT id FROM cards WHERE kind = 'listening' AND song_id = ?").all(song);
+    const before = listening();
+    for (const { id } of before) srs.grade(id, 4, 1000);
+    await importSong('虹を探す\n猫がいる');
+    expect(listening()).toEqual(before);
+    expect(srs.getCard(before[0].id)!.srs.reps).toBe(1);
+  });
+
   test('takes its corrections along when the lines move', async () => {
     const line = '虹と気をつけて歩く';
     const { songId: song } = await importAgain([line, '猫がいる']);
@@ -284,6 +296,14 @@ describe('a song imported again', () => {
     await importAgain(['虹を探す']);
     expect(listening()).toEqual(before);
   });
+});
+
+test('the repair at start-up leaves corrections in place', async () => {
+  const line = '時々気をつけて歩く';
+  const song = await importSong(line);
+  saveLineWords(lineId(song), [correct('気をつけて', line, '気をつける', 'きをつける')], 'hand');
+  await rebuildLesson(song);
+  expect(await repairIterationMarks()).toEqual({ lines: 0, cards: 0 });
 });
 
 describe('a card that is taken out', () => {
@@ -315,6 +335,18 @@ describe('a card that is taken out', () => {
     await rebuildLesson(a);
     expect(vocabCard('猫')).toMatchObject({ id, songId: b, lineId: lineId(b) });
   });
+
+  test('does not take a withdrawn meaning along', async () => {
+    const line = '息を吐く';
+    const a = await importSong(line, 'A');
+    const [spit] = wordsOf(a).filter((w) => w.lemma === '吐く').map((w) => w.glosses[0]);
+    saveLineWords(lineId(a), [correct('吐く', line, '吐く', 'はく', ['to breathe out'])], 'hand');
+    await rebuildLesson(a);
+    await importSong('嘘を吐く', 'B');
+    saveLineWords(lineId(a), [correct('吐く', line, null)], 'hand');
+    await rebuildLesson(a);
+    expect(vocabCard('吐く')!.back.answer).toStartWith(spit);
+  });
 });
 
 describe('a word usually written in kana', () => {
@@ -336,6 +368,40 @@ describe('a word usually written in kana', () => {
 
     expect(vocabCard('あれ')).toMatchObject({ id, srs: { reps: 2 } });
     expect(vocabCard('あれ')!.back.answer).toStartWith('that');
+  });
+
+  test('takes the same one of two equally common words as the lookup', async () => {
+    // Rock music and a lock are both filed under ロック.
+    await importSong('ロックが好き');
+    expect(vocabCard('ロック')!.back.answer).toStartWith('rock');
+  });
+
+  test('keeps the card with the history when a correction spells it another way', async () => {
+    const line = '鍵を失くした';
+    const [a, b] = [await importSong(line, 'A'), await importSong('夢をなくした', 'B')];
+    const { id } = vocabCard('なくす')!;
+    srs.grade(id, 4, 1000);
+    saveLineWords(lineId(a), [correct('失くした', line, '失くす', 'なくす')], 'hand');
+    const state = () => [wordsOf(a), wordsOf(b)];
+    await rebuildLesson(a);
+    await rebuildLesson(b);
+    const once = state();
+    expect(vocabCard('なくす')).toMatchObject({ id, srs: { reps: 1 } });
+    expect([lemmas(a), lemmas(b)]).toEqual([expect.arrayContaining(['なくす']), expect.arrayContaining(['なくす'])]);
+    await rebuildLesson(a);
+    await rebuildLesson(b);
+    expect(state()).toEqual(once);
+  });
+
+  test('stays one word when the corrected spelling was there first', async () => {
+    const line = '鍵を失くした';
+    const a = await importSong(line, 'A');
+    saveLineWords(lineId(a), [correct('失くした', line, '失くす', 'なくす')], 'hand');
+    await rebuildLesson(a);
+    const { id } = vocabCard('失くす')!;
+    await importSong('夢をなくした', 'B');
+    expect(vocabCard('失くす')).toBeNull();
+    expect(vocabCard('なくす')!.id).toBe(id);
   });
 
   test('keeps its links in every song when one of them was corrected into kana', async () => {
