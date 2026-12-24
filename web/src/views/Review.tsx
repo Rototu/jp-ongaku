@@ -115,6 +115,8 @@ export function Review({
   const [typedCheck, setTypedCheck] = useState<ReadingCheck | null>(null);
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
   const [peek, setPeek] = useState(false);
+  /** A listening card's lyric, shown before the answer. Not a peek: it costs no XP and no combo. */
+  const [lyricShown, setLyricShown] = useState(false);
   const [juice, setJuice] = useState<JuiceState>(() => initialJuice());
   const [comboBrokenFrom, setComboBrokenFrom] = useState<number | null>(null);
   const [comboPop, setComboPop] = useState(0);
@@ -226,6 +228,7 @@ export function Review({
     setTypedRaw(null);
     setTypedCheck(null);
     setPeek(false);
+    setLyricShown(false);
     setJackpot(null);
     setVerdictXp(null);
     peekedEver.current = false;
@@ -683,6 +686,7 @@ export function Review({
         grade(quality, given);
       }
       if (e.key.toLowerCase() === "h" || e.key === "r") playClip();
+      if (e.key.toLowerCase() === "l" && card.kind === "listening") setLyricShown(true);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -824,6 +828,8 @@ export function Review({
             breakdown={breakdown}
             onWord={openWord}
             revealed={revealed}
+            lyricShown={lyricShown}
+            onShowLyric={() => setLyricShown(true)}
             selfGraded={chosen === null && !typedCheck}
             peek={hasRomaji ? peek : null}
             onPeek={togglePeek}
@@ -1022,6 +1028,21 @@ export function Review({
                   : "Listen first, then reveal the line."}
               </span>
             </div>
+            {lyricShown ? (
+              <div className="answer jp-line" style={{ marginTop: 10, textAlign: "center" }}>
+                <Furigana segments={card.back.furigana ?? [{ text: card.back.answer, ruby: "" }]} />
+              </div>
+            ) : (
+              // Kept in place once answered, so the card below does not move.
+              <button
+                type="button"
+                className="ghost small"
+                style={{ marginTop: 8, visibility: revealed ? "hidden" : undefined }}
+                onClick={() => setLyricShown(true)}
+              >
+                Show the Japanese <span className="kbd">L</span>
+              </button>
+            )}
           </div>
         )}
 
