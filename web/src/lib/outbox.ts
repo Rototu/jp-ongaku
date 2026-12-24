@@ -39,7 +39,7 @@ export function createOutbox(
 ) {
   /** Stands in for storage when the browser refuses to write, until it accepts again. */
   let unsaved: Outgoing[] | null = null;
-  let running: Promise<void> | null = null;
+  let running: Promise<boolean> | null = null;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let retryMs = FIRST_RETRY_MS;
   /** Items left behind by the last attempt. Zero while things are simply on their way. */
@@ -73,17 +73,21 @@ export function createOutbox(
     onWaiting.forEach((tell) => tell());
   }
 
-  async function run() {
+  async function run(): Promise<boolean> {
     clearTimeout(timer);
     const tried = new Set<string>();
     const stuckCards = new Set<number>();
     let sent = false;
+    let reachable = true;
     for (;;) {
       const item = read().find((i) => !tried.has(i.id) && !stuckCards.has(i.cardId));
       if (!item) break;
       tried.add(item.id);
       const outcome = await send(item);
-      if (outcome === 'unreachable') break;
+      if (outcome === 'unreachable') {
+        reachable = false;
+        break;
+      }
       if (outcome === 'failed') {
         stuckCards.add(item.cardId);
         continue;
@@ -102,13 +106,14 @@ export function createOutbox(
     running = null;
     setWaiting(left);
     if (sent) onSent.forEach((tell) => tell());
+    return reachable;
   }
 
-  /** Sends what is waiting. Resolves when it is through, or when it is clear that it will not be. */
-  function flush(): Promise<void> {
+  /** Sends what is waiting. Resolves to whether the server could be reached, as far as this showed. */
+  function flush(): Promise<boolean> {
     if (!running && read().length === 0) {
       setWaiting(0);
-      return Promise.resolve();
+      return Promise.resolve(true);
     }
     return (running ??= run());
   }

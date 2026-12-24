@@ -25,12 +25,14 @@ export interface ApiError extends Error {
   payload?: unknown;
 }
 
+const UNREACHABLE = 'Could not reach the server. Check the connection and try again.';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
   }).catch(() => {
-    throw new Error('Could not reach the server. Check the connection and try again.');
+    throw new Error(UNREACHABLE);
   });
   const text = await res.text();
   const payload = text ? safeJson(text) : undefined;
@@ -59,7 +61,6 @@ const SEND_TIMEOUT_MS = 8_000;
 const READ_TIMEOUT_MS = 20_000;
 
 async function deliver({ id, at, path, body }: Outgoing): Promise<Outcome> {
-  let status: number;
   try {
     const res = await fetch(`/api${path}`, {
       method: 'POST',
@@ -67,21 +68,24 @@ async function deliver({ id, at, path, body }: Outgoing): Promise<Outcome> {
       body: JSON.stringify({ ...body, id, agoMs: Date.now() - at }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
-    // The server always answers in JSON. Anything else came from something in between.
+    if (res.status >= 500) return 'failed';
+    // The server speaks JSON. Anything else came from something in between.
     await res.json();
-    status = res.status;
+    return res.ok ? 'sent' : 'refused';
   } catch {
     return 'unreachable';
   }
-  if (status < 400) return 'sent';
-  return status < 500 ? 'refused' : 'failed';
 }
 
 export const outbox = createOutbox(deliver);
 
-/** Reads something that answers change, so it waits for the ones still on their way. */
+/**
+ * Reads something that answers change, once the ones on their way have arrived.
+ * If they cannot get through, this fails too: the server may be back a moment
+ * later, and would serve cards that were just answered.
+ */
 async function readAfterSending<T>(path: string): Promise<T> {
-  await outbox.flush();
+  if (!(await outbox.flush())) throw new Error(UNREACHABLE);
   return request<T>(path, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) });
 }
 
