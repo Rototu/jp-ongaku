@@ -93,6 +93,7 @@ export function App() {
   const health = useAsync(() => api.health(), []);
   const songs = useAsync(() => api.songs(), []);
   useEffect(() => outbox.onSent(stats.reload), [stats.reload]);
+  useEffect(health.reload, [health.reload, view.name]);
 
   /**
    * The sidebar block belongs to whatever is on screen, so the shell leaves it an
@@ -213,6 +214,7 @@ export function App() {
   }, [viewCommands, library, due, leeches, go]);
 
   const llmOn = health.data?.llm.available ?? false;
+  const onlineCopy = health.data?.onlineCopy;
   const showTabs = phone && view.name !== 'song' && view.name !== 'review';
   const reviewActive = view.name === 'review';
   const pageTitle = PAGE_TITLES[view.name];
@@ -269,10 +271,18 @@ export function App() {
               <span className="dot" />
               {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
             </div>
-            <div className="status">
-              <span className="dot" />
-              All local · nothing uploaded
-            </div>
+            {onlineCopy && (
+              <div className={`status${onlineCopy.behindMinutes ? ' off' : ''}`}>
+                <span className="dot" />
+                {onlineCopy.behindMinutes ? 'Online copy is behind' : 'Online copy up to date'}
+              </div>
+            )}
+            {onlineCopy === null && (
+              <div className="status">
+                <span className="dot" />
+                All local · nothing uploaded
+              </div>
+            )}
             <button className="hint" onClick={() => setPaletteOpen(true)}>
               ⌘K FOR ANYTHING
             </button>

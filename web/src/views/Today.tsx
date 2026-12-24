@@ -122,6 +122,7 @@ export function Today({
   }, [focusDetail.data]);
 
   const s = stats.data;
+  const behind = health.data?.onlineCopy?.behindMinutes;
   const kana = s?.dueByKind?.kana ?? 0;
   const typed = s?.dueByKind?.recall ?? 0;
   const due = (s?.dueNow ?? 0) + (spelling ? typed : 0);
@@ -209,6 +210,12 @@ export function Today({
       </div>
 
       {stats.error && <div className="error">{stats.error}</div>}
+      {!!behind && (
+        <div className="error">
+          The online copy has been missing your latest progress for {duration(behind * 60)}. Nothing is
+          lost: it is all saved on the computer running the app.
+        </div>
+      )}
 
       <div className="setlist">
         <div className="orb a" />
