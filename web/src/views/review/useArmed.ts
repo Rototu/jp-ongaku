@@ -1,33 +1,24 @@
 import { useEffect, useState } from "react";
 
 /**
- * True once the current key has been in place for 350ms and a fresh pointerdown
- * has started after that. Always true when disabled, so desktop and keyboard
- * behaviour are unchanged.
+ * True once the current key has been in place for 350ms and a fresh press has
+ * started after that, so the second half of a double tap never grades a card.
  */
-export function useArmed(key: string, enabled: boolean): boolean {
+export function useArmed(key: string): boolean {
   const [armedKey, setArmedKey] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!enabled) return;
-    setArmedKey(null);
-    let passed = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const onPointerDown = () => {
-      if (!passed) return;
-      setArmedKey(key);
-      document.removeEventListener("pointerdown", onPointerDown, true);
-    };
-    timer = setTimeout(() => {
-      passed = true;
-      document.addEventListener("pointerdown", onPointerDown, true);
+    const stop = new AbortController();
+    const timer = setTimeout(() => {
+      for (const press of ["pointerdown", "keydown"]) {
+        document.addEventListener(press, () => setArmedKey(key), { capture: true, once: true, signal: stop.signal });
+      }
     }, 350);
     return () => {
       clearTimeout(timer);
-      document.removeEventListener("pointerdown", onPointerDown, true);
+      stop.abort();
     };
-  }, [key, enabled]);
+  }, [key]);
 
-  if (!enabled) return true;
   return armedKey === key;
 }

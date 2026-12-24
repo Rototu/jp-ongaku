@@ -5,7 +5,7 @@ import { setMuted, useMuted } from "../../lib/juice";
 import { CrossIcon, MutedIcon, SoundIcon } from "../../components/icons";
 
 /** One dark line: the way out, what is playing, how far along, and the sound. */
-export function PhoneHeader({
+export function TopLine({
   title,
   titleFurigana,
   position,

@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { checkReading } from '../shared/kana';
 import type { Card } from '../shared/types';
 import { shortMeaning, tileLabels } from '../web/src/views/review/meaning';
-import { PhoneDock } from '../web/src/views/review/PhoneDock';
+import { Dock } from '../web/src/views/review/Dock';
 
 const nothing = () => {};
 const card: Card = {
@@ -17,9 +17,9 @@ const card: Card = {
   srs: { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0, dueAt: '', leech: false, suspended: false },
 };
 
-const dock = (props: Partial<ComponentProps<typeof PhoneDock>>): string =>
+const dock = (props: Partial<ComponentProps<typeof Dock>>): string =>
   renderToStaticMarkup(
-    <PhoneDock
+    <Dock
       card={card} options={['sleep', 'night', 'star', 'sky']} correctChoice="sleep" chosen={null}
       typedCheck={null} isTypedCard={false} revealed={false} missed={false} xp={null}
       preview={{ hard: 1, good: 3, easy: 7 }} againWhen="in 10 cards" armed

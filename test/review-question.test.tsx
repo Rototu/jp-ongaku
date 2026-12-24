@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Card, CardBack, CardFront, CardKind, JackpotLine, ReviewLine } from '../shared/types';
-import { PhoneCard } from '../web/src/views/review/PhoneCard';
-import { CardQuestion, promptForCard } from '../web/src/views/review/question';
+import { ReviewCard } from '../web/src/views/review/ReviewCard';
+import { promptForCard } from '../web/src/views/review/prompt';
 
 const HAS_KANJI = /[\u3400-\u9fff]/;
 
@@ -28,11 +28,11 @@ function card(kind: CardKind, front: CardFront, back: CardBack = { answer: 'x' }
 
 const nothing = () => {};
 
-function phoneCard(card: Card, prompt: string, { line = null, breakdown = null, revealed = false }: { line?: JackpotLine | null; breakdown?: ReviewLine | null; revealed?: boolean } = {}): string {
+function reviewCard(card: Card, prompt: string, { line = null, breakdown = null, revealed = false }: { line?: JackpotLine | null; breakdown?: ReviewLine | null; revealed?: boolean } = {}): string {
   return renderToStaticMarkup(
-    <PhoneCard card={card} turn={0} prompt={prompt} line={line} breakdown={breakdown} onWord={nothing} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]} grading={null}>
+    <ReviewCard card={card} turn={0} prompt={prompt} line={line} breakdown={breakdown} onWord={nothing} revealed={revealed} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing} playClip={nothing} mnemonic={null} glosses={[]} grading={null}>
       {null}
-    </PhoneCard>,
+    </ReviewCard>,
   );
 }
 
@@ -138,34 +138,30 @@ describe('review question guard', () => {
         }
       }
 
-      for (const html of [
-        renderToStaticMarkup(<CardQuestion card={c.card} prompt={prompt} />),
-        phoneCard(c.card, prompt),
-      ]) {
-        if (c.card.front.jp && HAS_KANJI.test(c.card.front.jp)) {
-          expect(html).toContain('<ruby>');
-          expect(html).toContain('<rt>');
-        }
-        // Strip ruby blocks (kanji + its reading) and then tags: no bare kanji
-        // may remain anywhere in the rendered question.
-        const bare = html
-          .replace(/<ruby>[\s\S]*?<\/ruby>/g, '')
-          .replace(/<[^>]+>/g, '');
-        expect(bare).not.toMatch(HAS_KANJI);
+      const html = reviewCard(c.card, prompt);
+      if (c.card.front.jp && HAS_KANJI.test(c.card.front.jp)) {
+        expect(html).toContain('<ruby>');
+        expect(html).toContain('<rt>');
       }
+      // Strip ruby blocks (kanji + its reading) and then tags: no bare kanji
+      // may remain anywhere in the rendered question.
+      const bare = html
+        .replace(/<ruby>[\s\S]*?<\/ruby>/g, '')
+        .replace(/<[^>]+>/g, '');
+      expect(bare).not.toMatch(HAS_KANJI);
     }
   });
 
-  test('the phone asks what a word means, with its furigana', () => {
+  test('a card asks what a word means, with its furigana', () => {
     const vocab = CASES.find((c) => c.kind === 'vocab')!;
-    const html = phoneCard(vocab.card, promptForCard(vocab.card));
+    const html = reviewCard(vocab.card, promptForCard(vocab.card));
     expect(html).toContain('<rt>ねむ</rt>');
     expect(html).toContain('What does it mean?');
     expect(html).not.toContain('read');
   });
 });
 
-describe('the lyric on the phone card', () => {
+describe('the lyric on the card', () => {
   const line: JackpotLine = {
     id: 1,
     text: '眠りから',
@@ -182,7 +178,7 @@ describe('the lyric on the phone card', () => {
   };
   const show = (kind: CardKind, revealed: boolean) => {
     const c = CASES.find((entry) => entry.kind === kind)!;
-    return phoneCard(c.card, c.prompt, { line, revealed });
+    return reviewCard(c.card, c.prompt, { line, revealed });
   };
 
   test('a word is shown in its lyric, and the translation waits for the answer', () => {
@@ -221,12 +217,12 @@ describe('the lyric word by word', () => {
   const listening = CASES.find((c) => c.kind === 'listening')!;
 
   test('answering colours the words by role and makes them tappable', () => {
-    const before = phoneCard(vocab.card, vocab.prompt, { line, breakdown });
+    const before = reviewCard(vocab.card, vocab.prompt, { line, breakdown });
     expect(words(before)).toHaveLength(3);
     expect(words(before).every((w) => w.includes('disabled'))).toBe(true);
     expect(before).not.toMatch(/class="c\d"/);
 
-    const after = phoneCard(vocab.card, vocab.prompt, { line, breakdown, revealed: true });
+    const after = reviewCard(vocab.card, vocab.prompt, { line, breakdown, revealed: true });
     expect(words(after)).toHaveLength(3);
     expect(words(after).some((w) => w.includes('disabled'))).toBe(false);
     expect(after.match(/class="c\d"/g)).toEqual(['class="c0"', 'class="c2"', 'class="c1"']);
@@ -234,17 +230,17 @@ describe('the lyric word by word', () => {
 
   test('nothing about the line is given away before the answer', () => {
     for (const c of [vocab, listening, grammar]) {
-      const html = phoneCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown });
+      const html = reviewCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown });
       expect(html).not.toContain('Stars shine');
       expect(html).not.toContain('star [subject] shine');
       expect(html).not.toContain('Marks the subject.');
     }
-    expect(words(phoneCard(listening.card, listening.prompt, { breakdown }))).toHaveLength(0);
+    expect(words(reviewCard(listening.card, listening.prompt, { breakdown }))).toHaveLength(0);
   });
 
   test('every card about a line shows its translation, literal reading and grammar', () => {
     for (const c of [vocab, listening, grammar]) {
-      const html = phoneCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown, revealed: true });
+      const html = reviewCard(c.card, c.prompt, { line: c === vocab ? line : null, breakdown, revealed: true });
       expect(html).toContain('Stars shine');
       expect(html).toContain('star [subject] shine');
       expect(html).toContain('Marks the subject.');
@@ -253,7 +249,7 @@ describe('the lyric word by word', () => {
   });
 
   test('the word asked about is marked, and the space the lyric has is kept', () => {
-    const html = phoneCard(vocab.card, vocab.prompt, { line, breakdown });
+    const html = reviewCard(vocab.card, vocab.prompt, { line, breakdown });
     expect(words(html).filter((w) => w.includes('ph-asked'))).toHaveLength(1);
     expect(words(html).find((w) => w.includes('ph-asked'))).toContain('光る');
     expect(html).toContain('<span> <button');
@@ -270,19 +266,19 @@ describe('the lyric word by word', () => {
       },
     };
     const asked = (highlight: string) =>
-      words(phoneCard(vocab.card, vocab.prompt, { line: { ...line, text, highlight }, breakdown: spaced })).filter((w) => w.includes('ph-asked'));
+      words(reviewCard(vocab.card, vocab.prompt, { line: { ...line, text, highlight }, breakdown: spaced })).filter((w) => w.includes('ph-asked'));
     for (const word of ['肩', '震える']) {
       expect(asked(word)).toHaveLength(1);
       expect(asked(word)[0]).toContain(word);
     }
-    expect(words(phoneCard(vocab.card, vocab.prompt, { line, breakdown: spaced }))).toHaveLength(4);
+    expect(words(reviewCard(vocab.card, vocab.prompt, { line, breakdown: spaced }))).toHaveLength(4);
   });
 });
 
 describe('the picture on a listening card', () => {
   const listening = CASES.find((c) => c.kind === 'listening')!;
   const heard = { ...listening.card, front: { ...listening.card.front, audio: { youtubeId: 'x', startMs: 0, endMs: 2000 } } };
-  const show = (revealed: boolean) => phoneCard(heard, listening.prompt, { revealed });
+  const show = (revealed: boolean) => reviewCard(heard, listening.prompt, { revealed });
 
   test('is covered until the answer, because lyric videos print it', () => {
     expect(show(false)).toContain('yt-cover');

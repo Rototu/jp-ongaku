@@ -1,18 +1,16 @@
-import "./review/phone-review.css";
+import "./review/review.css";
 import {
   useCallback,
   useEffect,
   useMemo,
   useRef,
   useState,
+  type ReactNode,
 } from "react";
 import { api } from "../lib/api";
 import { answered as afterAnswer, isRepeat, repeatLabel, shuffled, withRepeat } from "../lib/session";
-import { usePhone } from "../lib/usePhone";
-import { Furigana } from "../components/Furigana";
-import { RubyText } from "../components/RubyText";
-import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
-import { Ring, cardsInMinutes, masteryOf } from "../components/bits";
+import type { PlayerHandle } from "../components/YouTubePlayer";
+import { cardsInMinutes } from "../components/bits";
 import type {
   CardKind,
   CardReasonKind,
@@ -21,18 +19,16 @@ import type {
 } from "../../../shared/types";
 import { JackpotCard } from "./review/JackpotCard";
 import { SessionComplete } from "./review/SessionComplete";
-import { AnswerZone, GhostActions, ReasonPanel } from "./review/AnswerZone";
-import { PhoneCard } from "./review/PhoneCard";
-import { PhoneDock } from "./review/PhoneDock";
+import { GhostActions, ReasonPanel } from "./review/CardHelp";
+import { ReviewCard } from "./review/ReviewCard";
+import { Dock } from "./review/Dock";
 import { useWordSheet } from "./review/LineBreakdown";
-import { PhoneHeader } from "./review/PhoneHeader";
+import { TopLine } from "./review/TopLine";
 import { ReviewStage, type Milestone } from "./review/ReviewStage";
 import { stageTheme, type Cue } from "../components/stage";
-import { MeaningChoices } from "./review/Choices";
-import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
-import { CardQuestion, promptForCard } from "./review/question";
+import { promptForCard } from "./review/prompt";
 import { selfFacts, xpFor, type XpFacts } from "../../../shared/xp";
 import {
   beatClock,
@@ -49,6 +45,8 @@ import {
   type VerdictOutcome,
   type VerdictSource,
 } from "../lib/juice";
+// Last, so it wins over the phone sizes in the files above.
+import "./review/wide.css";
 
 /**
  * The review runner: one card on screen, nothing else.
@@ -98,7 +96,6 @@ export function Review({
   onDone: () => void;
   onOpenSong?: (songId: number) => void;
 }) {
-  const phone = usePhone();
   const [session, setSession] = useState<Session | null>(null);
   const [pos, setPos] = useState(0);
   const [revealed, setRevealed] = useState(false);
@@ -219,7 +216,7 @@ export function Review({
   const currentCardId = useRef(card?.id);
   currentCardId.current = card?.id;
   const preview = card ? session?.previews[card.id] : undefined;
-  const armed = useArmed(`${pos}:${card?.id ?? "none"}:${revealed}`, phone);
+  const armed = useArmed(`${pos}:${card?.id ?? "none"}:${revealed}`);
 
   useEffect(() => {
     shownAt.current = Date.now();
@@ -242,16 +239,18 @@ export function Review({
     };
   }, []);
 
-  // WebAudio needs a user gesture; unlock on the first pointerdown in Review.
+  // WebAudio needs a user gesture; unlock on the first tap or key in Review.
   useEffect(() => {
-    if (!phone) return;
+    const stop = new AbortController();
     const unlock = () => {
       sound.unlock();
-      document.removeEventListener("pointerdown", unlock, true);
+      stop.abort();
     };
-    document.addEventListener("pointerdown", unlock, true);
-    return () => document.removeEventListener("pointerdown", unlock, true);
-  }, [phone]);
+    for (const gesture of ["pointerdown", "keydown"]) {
+      document.addEventListener(gesture, unlock, { capture: true, signal: stop.signal });
+    }
+    return () => stop.abort();
+  }, []);
 
   const togglePeek = useCallback(() => {
     if (!peek) peekedEver.current = true;
@@ -260,7 +259,6 @@ export function Review({
 
   // While the jackpot is open the review behind it is inert, not just covered.
   useEffect(() => {
-    if (!phone) return;
     const page = pageRef.current;
     if (!page) return;
     if (jackpot) {
@@ -274,7 +272,7 @@ export function Review({
       page.removeAttribute("inert");
       page.removeAttribute("aria-hidden");
     };
-  }, [jackpot, phone]);
+  }, [jackpot]);
 
   const recordVerdict = useCallback(
     (source: VerdictSource, feedback: boolean): VerdictOutcome => {
@@ -369,8 +367,8 @@ export function Review({
   }, [card?.id, pos, card?.kind, player, jackpot]);
 
   useEffect(() => {
-    if (phone && jackpot && player) player.pause();
-  }, [phone, jackpot, player]);
+    if (jackpot && player) player.pause();
+  }, [jackpot, player]);
 
   /**
    * Moves to the next card. Every per-card piece of state resets here — a card
@@ -389,13 +387,6 @@ export function Review({
     setJackpot(null);
     advance();
   }, [advance]);
-
-  // The jackpot card is phone-only. Rotating past the phone breakpoint while it
-  // is open unmounts it, so close it the same way "Keep it" would rather than
-  // leaving the review blocked behind a card that is no longer drawn.
-  useEffect(() => {
-    if (jackpot && !phone) dismissJackpot();
-  }, [jackpot, phone, dismissJackpot]);
 
   const playClip = useCallback(() => {
     if (card?.front.audio && player) {
@@ -523,7 +514,6 @@ export function Review({
       }
       setChosen(option);
       setRevealed(true);
-      if (!phone) return;
       haptic("pick");
       const outcome = recordVerdict(
         { kind: "pick", correct: option === correctChoice },
@@ -532,7 +522,7 @@ export function Review({
       pendingFacts.current = outcome.facts;
       setVerdictXp(xpFor({ ...outcome.facts, jackpot: false }));
     },
-    [chosen, phone, correctChoice, recordVerdict],
+    [chosen, correctChoice, recordVerdict],
   );
 
   /** Checks a typed reading, which also reveals the card. */
@@ -546,7 +536,6 @@ export function Review({
       const check = checkReading(typedReading, exact ? typedReading : raw);
       setTypedCheck(check);
       setRevealed(true);
-      if (!phone) return;
       const outcome = recordVerdict(
         { kind: "typed", correct: check.correct },
         true,
@@ -554,7 +543,7 @@ export function Review({
       pendingFacts.current = outcome.facts;
       setVerdictXp(xpFor({ ...outcome.facts, jackpot: false }));
     },
-    [typedReading, typedCheck, isRecall, card, phone, recordVerdict],
+    [typedReading, typedCheck, isRecall, card, recordVerdict],
   );
 
   /**
@@ -571,14 +560,12 @@ export function Review({
       // A repeat carries its new schedule; whether it was new is the first one's to say.
       const firstAsked = session?.cards.find((c) => c.id === card.id);
       let facts: XpFacts | undefined;
-      if (phone) {
-        if (isMultipleChoice || isTypedCard) {
-          facts = pendingFacts.current ?? undefined;
-          pendingFacts.current = null;
-        } else {
-          // Self-graded cards reduce when graded and play nothing special.
-          facts = recordVerdict({ kind: "self", quality }, false).facts;
-        }
+      if (isMultipleChoice || isTypedCard) {
+        facts = pendingFacts.current ?? undefined;
+        pendingFacts.current = null;
+      } else {
+        // Self-graded cards reduce when graded and play nothing special.
+        facts = recordVerdict({ kind: "self", quality }, false).facts;
       }
       setAnswered((prev) => ({
         correct: prev.correct + (quality >= 3 ? 1 : 0),
@@ -595,13 +582,12 @@ export function Review({
         const { combo, correct } = facts;
         setNotes((list) => [...list, correct ? Math.max(1, combo) : 0]);
       }
-      const reward = phone && facts?.jackpot ? session?.jackpots?.[card.id] : undefined;
+      const reward = facts?.jackpot ? session?.jackpots?.[card.id] : undefined;
       if (reward) setJackpot(reward);
       else advance();
     },
     [
       card,
-      phone,
       isMultipleChoice,
       isTypedCard,
       recordVerdict,
@@ -623,7 +609,8 @@ export function Review({
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!card || jackpot || sheetOpen) return;
+      // A held key would answer a card and then grade it unread.
+      if (!card || jackpot || sheetOpen || e.repeat) return;
       if (
         e.target instanceof HTMLInputElement ||
         e.target instanceof HTMLTextAreaElement
@@ -720,33 +707,22 @@ export function Review({
   }, [card]);
 
   if (loading) {
-    return <p className={phone ? "ph-review ph-loading" : "muted"}>Shuffling cards…</p>;
+    return <Notice>Shuffling cards…</Notice>;
   }
 
   if (error) {
     return (
-      <div className="stack">
-        <div className="error">{error}</div>
-        <button type="button" onClick={() => void load()}>
-          Try again
-        </button>
-      </div>
+      <Notice action="Try again" onAction={() => void load()} onLeave={onDone}>
+        {error}
+      </Notice>
     );
   }
 
   if (!session || session.cards.length === 0) {
     return (
-      <div className="empty">
-        <div className="big">✓</div>
-        <p>
-          {options.leeches
-            ? "No trouble cards right now — nothing has failed enough times to need drilling."
-            : "Nothing due. Come back later, or open a song and study it directly."}
-        </p>
-        <button type="button" style={{ marginTop: 16 }} onClick={onDone}>
-          Back
-        </button>
-      </div>
+      <Notice action="Back" onAction={onDone}>
+        {options.leeches ? "Nothing keeps failing. No drill needed." : "Nothing due. Learn a song instead."}
+      </Notice>
     );
   }
 
@@ -769,8 +745,6 @@ export function Review({
     );
   }
 
-  const done = (pos / session.cards.length) * 100;
-  const step = (1 / session.cards.length) * 100;
   const comboBroken = comboBrokenFrom !== null && juice.combo < 2;
   const shownCombo = comboBroken ? comboBrokenFrom : juice.combo;
   const stage = stageFor(juice.combo);
@@ -779,7 +753,6 @@ export function Review({
     comboBroken && comboStage >= 1 ? comboStage : stage;
   const againWhen = repeatLabel(pos, session.cards.length);
   const prompt = promptForCard(card);
-  const cardMastery = masteryOf(card.srs);
   // "What's going wrong?" follows a miss. A pick or typed answer the app just
   // marked right is not one, however often the card failed before.
   const answeredRight =
@@ -789,286 +762,128 @@ export function Review({
     card.kind !== "kana" &&
     (!!card.front.romaji || (revealed && !!card.back.romaji));
 
-  if (phone) {
-    const word = session.jackpots?.[card.id];
-    const resting = cue?.name === "miss";
-    // The second half of a double tap on the last card's button. Nobody has read this card yet.
-    const tooSoon = () => Date.now() - shownAt.current < 350;
-    return (
-      <>
-        <div
-          ref={pageRef}
-          className="ph-review"
-          style={stageTheme(displayStage, resting)}
-          tabIndex={-1}
-        >
-          <PhoneHeader
-            title={card.songTitle ?? options.title ?? "Review"}
-            titleFurigana={word?.line?.songTitle === card.songTitle ? word?.line?.songTitleFurigana : null}
-            position={pos + 1}
-            total={session.cards.length}
-            onQuit={onDone}
-          />
-          <ReviewStage
-            combo={shownCombo}
-            best={bestCombo}
-            stage={displayStage}
-            broken={comboBroken}
-            resting={resting}
-            cue={cue}
-            typing={isTypedCard}
-            milestone={milestone}
-            beat={comboPop}
-          />
-          <PhoneCard
-            card={card}
-            turn={pos}
-            prompt={prompt}
-            line={word?.line ?? null}
-            breakdown={breakdown}
-            onWord={openWord}
-            revealed={revealed}
-            lyricShown={lyricShown}
-            onShowLyric={() => setLyricShown(true)}
-            selfGraded={chosen === null && !typedCheck}
-            peek={hasRomaji ? peek : null}
-            onPeek={togglePeek}
-            onPlayer={setPlayer}
-            playClip={playClip}
-            mnemonic={mnemonic ?? card.back.mnemonic ?? null}
-            glosses={extraGlosses}
-            grading={
-              <>
-                {isRecall && typedCheck && !typedCheck.correct && (
-                  <p className="ph-note">
-                    Another word with this meaning counts too. Grade yourself.
-                  </p>
-                )}
-                <ReasonPanel
-                  card={card}
-                  askReason={askReason}
-                  reason={reason}
-                  setReason={setReason}
-                />
-              </>
-            }
-          >
-            <GhostActions
-              card={card}
-              mnemonic={mnemonic}
-              mnemonicBusy={mnemonicBusy}
-              playClip={playClip}
-              fetchMnemonic={fetchMnemonic}
-              retire={retire}
-            />
-          </PhoneCard>
-          <PhoneDock
-            card={card}
-            options={picks}
-            correctChoice={correctChoice}
-            chosen={chosen}
-            typedCheck={typedCheck}
-            isTypedCard={isTypedCard}
-            revealed={revealed}
-            missed={missed}
-            xp={verdictXp}
-            preview={preview}
-            againWhen={againWhen}
-            armed={armed}
-            onPick={(option) => !tooSoon() && pick(option)}
-            onSubmitTyped={submitTyped}
-            onReveal={() => !tooSoon() && setRevealed(true)}
-            onGrade={(quality) => grade(quality, given)}
-          />
-        </div>
-        {wordSheet}
-        {jackpot && <JackpotCard data={jackpot} stage={displayStage} onDismiss={dismissJackpot} />}
-      </>
-    );
-  }
-
-  const answerZone = (
-    <AnswerZone
-      card={card}
-      preview={preview}
-      againWhen={againWhen}
-      revealed={revealed}
-      isMultipleChoice={isMultipleChoice}
-      isTypedCard={isTypedCard}
-      isRecall={isRecall}
-      missed={missed}
-      typedCheck={typedCheck}
-      typedReading={typedReading}
-      given={given}
-      mnemonic={mnemonic}
-      mnemonicBusy={mnemonicBusy}
-      askReason={askReason}
-      reason={reason}
-      setReason={setReason}
-      grade={grade}
-      submitTyped={submitTyped}
-      playClip={playClip}
-      fetchMnemonic={fetchMnemonic}
-      retire={retire}
-      setRevealed={setRevealed}
-    />
-  );
-
-  const answerRow = (
-    <div className="answer-row">
-      <div className="who">
-        {card.back.furigana?.length ? (
-          <div className="answer jp-line">
-            <Furigana segments={card.back.furigana} />
-          </div>
-        ) : (
-          <div className="answer">{card.back.answer}</div>
-        )}
-        {(card.back.reading || card.back.romaji) && card.kind !== "kana" && (
-          <div className="glosses">
-            <span className="jp">{card.back.reading}</span>
-            {card.back.romaji ? (
-              <>
-                {" · "}
-                <span className="mono">{card.back.romaji}</span>
-              </>
-            ) : null}
-          </div>
-        )}
-        {extraGlosses.length > 0 && (
-          <div className="glosses">
-            <RubyText text={extraGlosses.join(" · ")} />
-          </div>
-        )}
-        {card.back.note && (
-          <div className="note">
-            <RubyText text={card.back.note} />
-          </div>
-        )}
-        {/* Already on screen with a tick next to it when the card was
-            the question about it. */}
-        {card.back.lineTranslation && heardChoices.length === 0 && (
-          <div className="note">
-            <RubyText text={card.back.lineTranslation} />
-          </div>
-        )}
-        {(mnemonic ?? card.back.mnemonic) && (
-          <div className="mnemonic">
-            💡 <RubyText text={mnemonic ?? card.back.mnemonic} />
-          </div>
-        )}
-      </div>
-      <div className="mastery-col">
-        <Ring value={cardMastery} big />
-        <span className="cap" style={{ textAlign: "center" }}>
-          MASTERY
-          <br />
-          {card.srs.lapses > 0
-            ? `${card.srs.lapses} LAPSE${card.srs.lapses === 1 ? "" : "S"}`
-            : `${card.srs.reps} REP${card.srs.reps === 1 ? "" : "S"}`}
-        </span>
-      </div>
-    </div>
-  );
-
-  const revealedAnswer = (
+  const word = session.jackpots?.[card.id];
+  const resting = cue?.name === "miss";
+  // The second half of a double tap on the last card's button. Nobody has read this card yet.
+  const tooSoon = () => Date.now() - shownAt.current < 350;
+  return (
     <>
-      <div className="rule" />
-      {answerRow}
+      <div
+        ref={pageRef}
+        className="ph-review ph-game"
+        style={stageTheme(displayStage, resting)}
+        tabIndex={-1}
+      >
+        <TopLine
+          title={card.songTitle ?? options.title ?? "Review"}
+          titleFurigana={word?.line?.songTitle === card.songTitle ? word?.line?.songTitleFurigana : null}
+          position={pos + 1}
+          total={session.cards.length}
+          onQuit={onDone}
+        />
+        <ReviewStage
+          combo={shownCombo}
+          best={bestCombo}
+          stage={displayStage}
+          broken={comboBroken}
+          resting={resting}
+          cue={cue}
+          typing={isTypedCard}
+          milestone={milestone}
+          beat={comboPop}
+        />
+        <ReviewCard
+          card={card}
+          turn={pos}
+          prompt={prompt}
+          line={word?.line ?? null}
+          breakdown={breakdown}
+          onWord={openWord}
+          revealed={revealed}
+          lyricShown={lyricShown}
+          onShowLyric={() => setLyricShown(true)}
+          selfGraded={chosen === null && !typedCheck}
+          peek={hasRomaji ? peek : null}
+          onPeek={togglePeek}
+          onPlayer={setPlayer}
+          playClip={playClip}
+          mnemonic={mnemonic ?? card.back.mnemonic ?? null}
+          glosses={extraGlosses}
+          grading={
+            <>
+              {isRecall && typedCheck && !typedCheck.correct && (
+                <p className="ph-note">
+                  Another word with this meaning counts too. Grade yourself.
+                </p>
+              )}
+              <ReasonPanel
+                card={card}
+                askReason={askReason}
+                reason={reason}
+                setReason={setReason}
+              />
+            </>
+          }
+        >
+          <GhostActions
+            card={card}
+            mnemonic={mnemonic}
+            mnemonicBusy={mnemonicBusy}
+            playClip={playClip}
+            fetchMnemonic={fetchMnemonic}
+            retire={retire}
+          />
+        </ReviewCard>
+        <Dock
+          card={card}
+          options={picks}
+          correctChoice={correctChoice}
+          chosen={chosen}
+          typedCheck={typedCheck}
+          isTypedCard={isTypedCard}
+          revealed={revealed}
+          missed={missed}
+          xp={verdictXp}
+          preview={preview}
+          againWhen={againWhen}
+          armed={armed}
+          onPick={(option) => !tooSoon() && pick(option)}
+          onSubmitTyped={submitTyped}
+          onReveal={() => !tooSoon() && setRevealed(true)}
+          onGrade={(quality) => grade(quality, given)}
+        />
+      </div>
+      {wordSheet}
+      {jackpot && <JackpotCard data={jackpot} stage={displayStage} onDismiss={dismissJackpot} />}
     </>
   );
+}
 
+/** What a session says when there is no card to show. */
+function Notice({
+  children,
+  action,
+  onAction,
+  onLeave,
+}: {
+  children: ReactNode;
+  action?: string;
+  onAction?: () => void;
+  onLeave?: () => void;
+}) {
   return (
-    <div className="review-page">
-      <div className="review-head">
-        <span className="note">
-          <img src="/icons/icon-64.png" alt="" />
-        </span>
-        <div className="body">
-          <div className="row" style={{ gap: 9 }}>
-            <span className="cap">
-              {options.title ?? sessionLabel(options)}
-            </span>
-            <span className="mono">
-              {pos + 1} / {session.cards.length}
-            </span>
-            {card.songTitle && <span className="tag jps">{card.songTitle}</span>}
-            <span className="spacer" />
-            <span className="mono">{kindLabel(card.kind)}</span>
-          </div>
-          <div className="progress-bar">
-            <span className="done" style={{ width: `${done}%` }} />
-            <span className="now" style={{ width: `${step}%` }} />
-          </div>
-        </div>
-        <button type="button" className="forest quiet" onClick={onDone}>
-          Quit
+    <div className="ph-review ph-loading" role="status">
+      <p>{children}</p>
+      {action && (
+        <button type="button" className="ph-lime" onClick={onAction}>
+          {action}
         </button>
-      </div>
-
-      <div className="review-body">
-        {card.kind === "listening" && card.front.audio && (
-          <div
-            className="card"
-            style={{ maxWidth: 420, margin: "0 auto", width: "100%" }}
-          >
-            <YouTubePlayer
-              videoId={card.front.audio.youtubeId}
-              onReady={setPlayer}
-              scrub={false}
-              cover={revealed ? null : playClip}
-            />
-            <div className="row" style={{ marginTop: 8 }}>
-              <button type="button" className="small" onClick={playClip}>
-                ▶ Replay clip <span className="kbd">H</span>
-              </button>
-              <span className="faint" style={{ fontSize: 13 }}>
-                {heardChoices.length > 0
-                  ? "Play it as often as you need, then pick what it means."
-                  : "Listen first, then reveal the line."}
-              </span>
-            </div>
-            {lyricShown ? (
-              <div className="answer jp-line" style={{ marginTop: 10, textAlign: "center" }}>
-                <Furigana segments={card.back.furigana ?? [{ text: card.back.answer, ruby: "" }]} />
-              </div>
-            ) : (
-              // Kept in place once answered, so the card below does not move.
-              <button
-                type="button"
-                className="ghost small"
-                style={{ marginTop: 8, visibility: revealed ? "hidden" : undefined }}
-                onClick={() => setLyricShown(true)}
-              >
-                Show the Japanese <span className="kbd">L</span>
-              </button>
-            )}
-          </div>
-        )}
-
-        <div className="flashcard">
-          <div className="flags">
-            <span>{kindLabel(card.kind).toUpperCase()}</span>
-            {card.srs.leech && <span className="bad">TROUBLE CARD</span>}
-            {card.srs.reps === 0 && card.srs.lapses === 0 && <span className="new">FIRST TIME</span>}
-          </div>
-
-          <CardQuestion card={card} prompt={prompt} />
-
-          {picks.length > 0 && (
-            <MeaningChoices
-              heardChoices={picks}
-              chosen={chosen}
-              answer={correctChoice}
-              pick={pick}
-            />
-          )}
-
-          {revealed && revealedAnswer}
-        </div>
-
-        {answerZone}
-      </div>
+      )}
+      {onLeave && (
+        <button type="button" onClick={onLeave}>
+          Back
+        </button>
+      )}
     </div>
   );
 }

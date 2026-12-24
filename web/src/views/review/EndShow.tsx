@@ -1,4 +1,4 @@
-import "./phone-end.css";
+import "./end.css";
 import { useEffect, useMemo, useRef, type CSSProperties } from "react";
 import { RubyText } from "../../components/RubyText";
 import { Beams, Crowd, Sloth, stageTheme, Venue, type Cue } from "../../components/stage";
@@ -15,7 +15,7 @@ import {
 import { ArrowIcon, CrownIcon, DiscIcon, MicIcon, PlayIcon, StopIcon } from "../../components/icons";
 import { useCut } from "./useCut";
 
-/** Framing of the sloth, in CSS pixels, on the 485 by 445 canvas in phone-end.css. */
+/** Framing of the sloth, in CSS pixels, on the 485 by 445 canvas in end.css. */
 const CENTRE_STAGE = { x: 0, y: 2.15, scale: 76 };
 
 const PRESSINGS = ["Black vinyl", "Lime vinyl", "Red vinyl", "Pink marble", "Gold pressing"] as const;
@@ -32,7 +32,7 @@ const MOST_RINGS = 10;
 
 const number = (value: number) => value.toLocaleString("en-US");
 
-interface PhoneEndProps {
+interface EndShowProps {
   title: string;
   /** The combo after each card, in order. 0 is a miss. */
   notes: readonly number[];
@@ -51,7 +51,7 @@ interface PhoneEndProps {
 }
 
 /** The end of a round: it becomes a record, the sloth takes centre stage, and the next one is a dare. */
-export function PhoneEnd({
+export function EndShow({
   title,
   notes,
   answered,
@@ -64,7 +64,7 @@ export function PhoneEnd({
   onAgain,
   onDone,
   onStage,
-}: PhoneEndProps) {
+}: EndShowProps) {
   const stage = stageFor(bestCombo);
   const record = recordFor(bestCombo, recordBefore);
   const isRecord = recordBefore !== null && record.isNew;

@@ -47,7 +47,7 @@ function MarkedLine({ parts }: { parts: JackpotLinePart[] }) {
   );
 }
 
-interface PhoneCardProps {
+interface ReviewCardProps {
   card: Card;
   /** Which question of the session this is. A missed card comes back under the same id. */
   turn: number;
@@ -76,7 +76,7 @@ interface PhoneCardProps {
 }
 
 /** The question on paper. The top half never moves; the answer fills the space below it. */
-export function PhoneCard({
+export function ReviewCard({
   card,
   turn,
   prompt,
@@ -95,7 +95,7 @@ export function PhoneCard({
   glosses,
   grading,
   children,
-}: PhoneCardProps) {
+}: ReviewCardProps) {
   const { front, back } = card;
   const word = front.meaning ? shortMeaning(front.meaning) : (front.jp ?? "");
   // On a recall card the lyric gives the answer away.

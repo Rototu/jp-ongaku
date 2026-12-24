@@ -20,7 +20,7 @@ function tileSize(label: string): "l" | "m" | "s" {
   return label.length <= 30 ? "m" : "s";
 }
 
-interface PhoneDockProps {
+interface DockProps {
   card: Card;
   /** The four picks. Empty on typed and self-graded cards. */
   options: string[];
@@ -43,7 +43,7 @@ interface PhoneDockProps {
 }
 
 /** Everything the thumb touches: the answer first, then the verdict and the grades in the same place. */
-export function PhoneDock(props: PhoneDockProps) {
+export function Dock(props: DockProps) {
   const { card, options, isTypedCard, revealed, onPick, onSubmitTyped, onReveal } = props;
   if (revealed) {
     return (
@@ -60,6 +60,7 @@ export function PhoneDock(props: PhoneDockProps) {
         {options.map((option, i) => (
           <button type="button" key={option} data-size={tileSize(labels[i])} onClick={() => onPick(option)}>
             <span>{labels[i]}</span>
+            <kbd className="kbd">{i + 1}</kbd>
           </button>
         ))}
       </div>
@@ -76,7 +77,7 @@ export function PhoneDock(props: PhoneDockProps) {
         />
       ) : (
         <button type="button" className="ph-lime ph-show" onClick={onReveal}>
-          Show answer
+          Show answer <kbd className="kbd">Space</kbd>
         </button>
       )}
     </div>
@@ -84,7 +85,7 @@ export function PhoneDock(props: PhoneDockProps) {
 }
 
 /** The right answer with a tick or a cross, and what it was worth. */
-function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: PhoneDockProps) {
+function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard, missed, xp }: DockProps) {
   if (chosen === null && !typedCheck) return <p className="ph-result ph-self">How well did you know it?</p>;
   const right = isTypedCard ? !!typedCheck?.correct : !missed;
 
@@ -118,24 +119,25 @@ function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard,
   );
 }
 
-function Grades({ missed, preview, againWhen, armed, onGrade }: PhoneDockProps) {
+function Grades({ missed, preview, againWhen, armed, onGrade }: DockProps) {
   const wait = armed ? "" : " ph-unarmed";
   if (missed) {
     return (
       <button type="button" className={`ph-next${wait}`} disabled={!armed} onClick={() => onGrade(0)}>
         <span>Again {againWhen}</span>
         <span>
-          Next <ArrowIcon />
+          Next <kbd className="kbd">⏎</kbd> <ArrowIcon />
         </span>
       </button>
     );
   }
   return (
     <div className="ph-grades">
-      {GRADES.map(({ name, label, quality }) => (
+      {GRADES.map(({ name, label, quality }, i) => (
         <button type="button" key={name} className={`ph-${name}${wait}`} disabled={!armed} onClick={() => onGrade(quality)}>
           {label}
           <small>{name === "again" ? againWhen : preview ? interval(preview[name]) : "–"}</small>
+          <kbd className="kbd">{i + 1}</kbd>
         </button>
       ))}
     </div>

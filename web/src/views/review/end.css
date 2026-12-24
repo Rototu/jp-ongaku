@@ -382,7 +382,7 @@
   --on: var(--show-color);
 }
 
-@media (max-height: 760px) {
+@media (max-width: 720px) and (max-height: 760px) {
   .ph-review.ph-end .ph-play { height: 66px; }
   .ph-play .ph-round { width: 44px; height: 44px; }
   .ph-readout { padding-block: 8px 10px; }
