@@ -12,7 +12,7 @@ import { usePhone } from "../lib/usePhone";
 import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
-import { Ring, masteryOf } from "../components/bits";
+import { Ring, cardsInMinutes, masteryOf } from "../components/bits";
 import type {
   CardKind,
   CardReasonKind,
@@ -75,8 +75,8 @@ export interface ReviewOptions {
   limit?: number;
 }
 
-/** Cards a session asks for when the caller has no opinion — about four minutes. */
-const DEFAULT_LIMIT = 30;
+/** Cards a session asks for when the caller has no opinion. */
+const DEFAULT_LIMIT = cardsInMinutes(15);
 
 /** How long a milestone banner stays, its fade included. */
 const BANNER_MS = 1700;

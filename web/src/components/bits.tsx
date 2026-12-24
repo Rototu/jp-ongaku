@@ -218,10 +218,13 @@ export function duration(seconds: number): string {
   return `${Math.floor(mins / 60)}h ${mins % 60}m`;
 }
 
-/** Seconds a single card costs once you are warm. The unit both ways below. */
-export const SECONDS_PER_CARD = 8;
+/**
+ * Seconds a single card costs, listening cards included: ten cards in five minutes.
+ * Measured over the review history, a listening card takes about 40.
+ */
+export const SECONDS_PER_CARD = 30;
 
-/** Rough minutes a session will take: cards are ~8s each once you are warm. */
+/** Rough minutes a session will take. */
 export function estimateMinutes(cards: number, lines = 0): number {
   return Math.max(1, Math.round((cards * SECONDS_PER_CARD + lines * 22) / 60));
 }
