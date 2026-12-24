@@ -18,6 +18,10 @@ export function hiragana(s: string): string {
   return toHiragana(s, { passRomaji: true });
 }
 
+export function katakana(s: string): string {
+  return s.replace(/[ぁ-ゖ]/g, (c) => String.fromCharCode(c.charCodeAt(0) + 0x60));
+}
+
 /**
  * Kana from user input, which may be typed as romaji.
  * Unlike `hiragana`, this converts "gurenge" into ぐれんげ — the point is to
