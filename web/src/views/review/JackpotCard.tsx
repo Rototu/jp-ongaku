@@ -15,7 +15,7 @@ import { haptic, sound, type JuiceStage } from "../../lib/juice";
 import { useBackToClose } from "../../lib/useBackToClose";
 import { ArrowIcon } from "../../components/icons";
 import { shortMeaning } from "./meaning";
-import "./phone-jackpot.css";
+import "./jackpot.css";
 
 /** The lights go out, then the print drops. Taps before it lands were meant for the grades. */
 const LANDED_MS = 900;

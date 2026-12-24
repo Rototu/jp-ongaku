@@ -31,7 +31,32 @@
 .ph-loading {
   align-items: center;
   justify-content: center;
+  gap: 18px;
+  padding: 24px;
   color: var(--show-soft);
+  text-align: center;
+}
+
+.ph-loading p {
+  max-width: 24em;
+  margin: 0;
+}
+
+.ph-review.ph-loading button {
+  min-width: 220px;
+  height: 64px;
+}
+
+/* Keyboard hints. Hidden on touch screens by phone.css. */
+.ph-review .kbd {
+  flex: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: color-mix(in srgb, currentColor 14%, transparent);
+  color: inherit;
+  font: 700 13px/1 var(--mono);
+  letter-spacing: 0;
+  opacity: 0.8;
 }
 
 .ph-review [lang="ja"],
@@ -134,8 +159,8 @@
 
 .ph-review .ph-round {
   flex: none;
-  width: 42px;
-  height: 42px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   --fill: var(--show-tile);
 }
@@ -191,10 +216,10 @@
 
 .ph-review .ph-peek {
   position: absolute;
-  right: 10px;
-  top: 9px;
-  width: 40px;
-  height: 40px;
+  right: 8px;
+  top: 7px;
+  width: 44px;
+  height: 44px;
   border-radius: 12px;
   font-size: 15px;
   --on: #5b7567;
@@ -413,7 +438,7 @@
 
 .ph-review .ph-answer .chips button,
 .ph-review .ph-answer .ph-ghosts button {
-  min-height: 42px;
+  min-height: 44px;
   padding: 0 13px;
   border: 0;
   border-radius: 13px;
@@ -682,7 +707,7 @@
 }
 
 /* A shorter phone: tighter rows, so the lyric still fits under the word. */
-@media (max-height: 800px) {
+@media (max-width: 720px) and (max-height: 800px) {
   .ph-ask {
     min-height: 44px;
     padding-top: 4px;
@@ -727,7 +752,7 @@
 }
 
 /* The keyboard is up: one row, and the card gets what is left. */
-@media (max-height: 700px) {
+@media (max-width: 720px) and (max-height: 700px) {
   .ph-dock.ph-typing {
     height: auto;
     padding-block: 16px 12px;

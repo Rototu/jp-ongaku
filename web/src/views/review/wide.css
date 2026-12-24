@@ -1,0 +1,316 @@
+/* Wider than it is tall: a phone on its side, or a computer. The card sits on
+   the left; the show, the picks and the grades stack up on the right. Like the
+   upright phone, no size here depends on the answer. */
+
+@media (min-width: 721px) {
+  .ph-game {
+    display: grid;
+    grid-template:
+      "top top" 44px
+      "card live" auto
+      "card dock" minmax(0, 1fr)
+      / minmax(0, 1.06fr) minmax(0, 1fr);
+    column-gap: 14px;
+    padding-inline: max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right));
+  }
+
+  .ph-game .ph-topline {
+    grid-area: top;
+    height: 44px;
+    margin-inline: calc(-1 * max(14px, env(safe-area-inset-left))) calc(-1 * max(14px, env(safe-area-inset-right)));
+  }
+
+  .ph-game .ph-live { grid-area: live; }
+  .ph-game .ph-dock { grid-area: dock; }
+
+  .ph-game .ph-card {
+    grid-area: card;
+    margin: 10px 0 14px;
+  }
+
+  .ph-game .ph-dock,
+  .ph-game .ph-dock.ph-typing {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    height: auto;
+    min-height: 0;
+    padding: 4px 0 14px;
+  }
+
+  .ph-game .ph-dock.ph-picks {
+    display: grid;
+    padding-top: 0;
+  }
+
+  .ph-review .ph-grades,
+  .ph-review .ph-next {
+    margin-top: 4px;
+  }
+
+  .ph-review .ph-show { margin-top: 0; }
+
+  .ph-topline b {
+    max-width: 44%;
+  }
+
+  .ph-banner {
+    width: calc(100% / var(--banner));
+    transform: scale(var(--banner));
+    transform-origin: 0 0;
+  }
+
+  /* ── End show ── */
+
+  .ph-review.ph-end {
+    display: grid;
+    grid-template:
+      "venue ." 1fr
+      "venue play" auto
+      "venue readout" auto
+      "venue foot" auto
+      "venue ." 1fr
+      / minmax(0, 1.05fr) minmax(0, 1fr);
+  }
+
+  .ph-end .ph-play { grid-area: play; }
+  .ph-end .ph-readout { grid-area: readout; }
+  .ph-end .ph-foot { grid-area: foot; }
+
+  .ph-end .ph-venue {
+    grid-area: venue;
+    align-self: center;
+    height: 100dvh;
+  }
+
+  /* The room behind the foil print goes dark and soft as one. */
+  .ph-prize {
+    background: #031107ae;
+    backdrop-filter: blur(4px);
+  }
+
+  .ph-prize-dim,
+  .ph-prize .ph-dock {
+    background: none;
+    backdrop-filter: none;
+  }
+
+  .ph-prize-dim { margin-top: 0; }
+}
+
+/* ── A phone on its side ─────────────────────────────────────────────────── */
+
+@media (min-width: 721px) and (max-height: 540px) {
+  .ph-game { --banner: 0.5; }
+  .ph-banner-band { top: 178px; transform: rotate(-2.5deg); }
+
+  .ph-review .ph-topline .ph-round { --fill: none; }
+  .ph-topline b { font-size: 16px; line-height: 1.7; }
+  .ph-topline rt { font-size: 9px; }
+
+  .ph-live-set { height: 116px; border-radius: 0 0 18px 18px; }
+  .ph-live-sloth, .ph-live-desk { scale: 0.52; }
+  .ph-live-desk { top: 80px; }
+  .ph-live-crowd { height: 50px; }
+
+  .ph-live-combo {
+    top: 8px;
+    left: 16px;
+    transform-origin: 0 0;
+    scale: 0.56;
+  }
+
+  .ph-meter {
+    height: 32px;
+    padding: 0 6px;
+    font-size: 16px;
+  }
+
+  .ph-lamps i { height: 9px; }
+
+  /* Typing needs the room for the keyboard, so those cards never have the show. */
+  .ph-live-low .ph-live-set,
+  .ph-live-low .ph-meter {
+    display: none;
+  }
+
+  .ph-live-low + .ph-card .ph-ask,
+  .ph-ask { min-height: 42px; padding-top: 2px; font-size: 16px; }
+  .ph-review .ph-peek { top: 1px; width: 44px; height: 44px; }
+
+  .ph-live-low + .ph-card .ph-target,
+  .ph-target { min-height: 96px; }
+  .ph-target[data-size="xl"] { font-size: 68px; }
+  .ph-target[data-size="l"] { font-size: 58px; }
+  .ph-target[data-size="m"] { font-size: 48px; }
+  .ph-target[data-size="s"] { font-size: 33px; }
+  .ph-target[data-size="xs"] { font-size: 25px; }
+  .ph-target-en[data-size] { font-size: 34px; }
+  .ph-clip .yt-frame { width: 200px; }
+  .ph-lyric [lang="ja"] { font-size: 22px; }
+  .ph-lyric rt { font-size: 12px; }
+  .ph-answer { gap: 9px; }
+  .ph-answer > :first-child { padding-top: 10px; }
+
+  .ph-review .ph-picks button[data-size="l"] { font-size: 20px; }
+  .ph-review .ph-picks button[data-size="m"] { font-size: 17px; }
+  .ph-review .ph-picks button[data-size="s"] { font-size: 15px; }
+  .ph-picks span { -webkit-line-clamp: 3; }
+
+  .ph-game .ph-result { flex: 0 1 72px; min-height: 48px; padding-bottom: 4px; }
+  .ph-said b[data-size="l"] { font-size: 24px; }
+  .ph-said b[data-size="m"] { font-size: 19px; }
+  .ph-said b[data-size="s"] { font-size: 17px; }
+
+  .ph-review .ph-grades,
+  .ph-review .ph-next { flex: 0 1 88px; min-height: 64px; }
+
+  .ph-review .ph-typing input,
+  .ph-review .ph-typing button { height: 72px; }
+  .ph-typing .typed-preview { height: 72px; line-height: 72px; }
+
+  .ph-review.ph-end .ph-play { height: 56px; }
+  .ph-play .ph-round { width: 42px; height: 42px; }
+  .ph-readout { padding: 8px 24px; }
+  .ph-earned b { font-size: 31px; }
+  .ph-readout dl { margin-top: 10px; }
+  .ph-readout dd { font-size: 22px; }
+  .ph-foot { padding-block: 8px 0; }
+  .ph-foot p { margin-bottom: 8px; font-size: 18px; }
+  .ph-end .ph-foot .ph-again { height: 56px; }
+  .ph-review .ph-links button { height: 44px; font-size: 17px; }
+  .ph-end h2 { top: 40px; font-size: 48px; }
+  .ph-overline { top: 10px; }
+  .ph-end .ph-overline > span { padding: 2px 9px; border-radius: 20px; background: #07160ed9; color: var(--show-paper); }
+
+  /* The print lies on its side as well: picture left, words right. */
+  .ph-prize { flex-direction: row; }
+  .ph-print { width: 640px; height: 350px; --by-height: 0.94; }
+  .ph-print-inner { flex-direction: row; }
+  .ph-print-art { flex: 0 0 300px; }
+  .ph-print-art > svg, .ph-print-art > canvas { left: -38px; top: 22px; }
+  .ph-print-text { flex: 1; align-self: center; max-height: none; }
+
+  .ph-prize .ph-dock {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    width: 250px;
+    height: auto;
+    padding-block: 0;
+  }
+}
+
+/* Its address bar is showing. */
+@media (min-width: 721px) and (max-height: 385px) {
+  .ph-live-set { height: 84px; }
+  .ph-live-sloth, .ph-live-desk { scale: 0.4; }
+  .ph-live-desk { top: 61px; }
+  .ph-live-combo { top: 5px; scale: 0.44; }
+  .ph-live-crowd { height: 36px; }
+  .ph-print { --by-height: 0.84; }
+  .ph-end h2 { font-size: 42px; }
+}
+
+/* Its keyboard is up: the word and the field, nothing else. */
+@media (min-width: 721px) and (max-height: 260px) {
+  .ph-game { grid-template-rows: 0 0 minmax(0, 1fr); }
+  .ph-game .ph-topline, .ph-game .ph-ask { display: none; }
+  .ph-game .ph-card { margin-block: 8px; }
+  .ph-game .ph-card .ph-target { flex: 1; min-height: 0; padding-block: 0; }
+  .ph-game .ph-answer { display: none; }
+  .ph-game .ph-dock.ph-typing { padding-block: 8px; }
+  .ph-typing .typed-row { gap: 8px; }
+  .ph-review .ph-typing input,
+  .ph-review .ph-typing button { height: 56px; }
+  .ph-typing .typed-preview { height: 56px; line-height: 56px; }
+}
+
+/* ── A computer ──────────────────────────────────────────────────────────── */
+
+@media (min-width: 721px) and (min-height: 541px) {
+  .ph-game {
+    --banner: 1.2;
+    --set: clamp(182px, 100dvh - 480px, 370px);
+    --act: 1.5;
+    grid-template:
+      "top top" 72px
+      ". ." minmax(16px, 1fr)
+      "card live" auto
+      "card dock" 290px
+      ". ." minmax(16px, 1.3fr)
+      / minmax(0, 1.1fr) minmax(0, 1fr);
+    column-gap: 28px;
+    padding-inline: max(28px, (100vw - 1240px) / 2);
+  }
+
+  .ph-game .ph-topline {
+    height: 72px;
+    margin-inline: calc(-1 * max(28px, (100vw - 1240px) / 2));
+    padding-inline: max(28px, (100vw - 1240px) / 2);
+  }
+
+  .ph-game .ph-card { margin: 0; border-radius: 28px; }
+
+  .ph-game .ph-live-set { height: var(--set); border-radius: 28px; }
+  .ph-game .ph-live-sloth, .ph-game .ph-live-desk { scale: var(--act); }
+  .ph-game .ph-live-desk { top: calc(154px * var(--act)); }
+  .ph-game .ph-live-crowd { height: 118px; }
+  .ph-game .ph-live-combo { top: 26px; left: 28px; scale: 1.1; transform-origin: 0 0; }
+  .ph-game .ph-meter { height: 56px; }
+  .ph-game .ph-dock { padding: 0; }
+
+  .ph-ask, .ph-live-low + .ph-card .ph-ask { min-height: 68px; font-size: 20px; }
+  .ph-target, .ph-live-low + .ph-card .ph-target { min-height: 190px; }
+  .ph-target[data-size="xl"] { font-size: 124px; }
+  .ph-target[data-size="l"] { font-size: 100px; }
+  .ph-target[data-size="m"] { font-size: 74px; }
+  .ph-target[data-size="s"] { font-size: 46px; }
+  .ph-target[data-size="xs"] { font-size: 34px; }
+  .ph-target-en[data-size] { font-size: 52px; }
+  .ph-clip .yt-frame { width: 340px; }
+  .ph-lyric [lang="ja"] { font-size: 29px; }
+
+  .ph-lyric p { font-size: 20px; }
+  .ph-gloss { font-size: 22px; }
+  .ph-note { max-width: 34em; font-size: 18px; }
+
+  .ph-review .ph-picks button { position: relative; padding-inline: 26px; }
+  .ph-review .ph-picks button[data-size="l"] { font-size: 26px; }
+  .ph-review .ph-picks button[data-size="m"] { font-size: 22px; }
+  .ph-review .ph-picks button[data-size="s"] { font-size: 19px; }
+  .ph-picks .kbd { position: absolute; left: 12px; top: 12px; }
+  .ph-review .ph-picks button:hover { --fill: #1d4030; }
+  .ph-review .ph-grades button:not(.ph-good):hover:not(:disabled) { --fill: #1d4030; }
+  .ph-review .ph-grades, .ph-review .ph-next { height: 112px; }
+
+  .ph-review.ph-end {
+    grid-template-columns: minmax(0, 760px) minmax(0, 460px);
+    justify-content: center;
+    column-gap: 20px;
+  }
+  .ph-end .ph-venue { height: min(780px, 100dvh - 64px); border-radius: 32px; }
+  .ph-end .ph-foot { border: 0; background: none; }
+  .ph-readout { padding-block: 30px 26px; }
+  .ph-earned b { font-size: 58px; }
+  .ph-earned span { font-size: 22px; }
+  .ph-readout dl { margin-top: 28px; }
+  .ph-readout dd { font-size: 32px; }
+
+  .ph-prize .ph-dock { align-self: center; width: 440px; }
+}
+
+@media (min-width: 721px) and (min-height: 541px) and (max-height: 840px) {
+  .ph-game { --act: 1; }
+  .ph-print { --by-height: 0.87; }
+}
+
+@media (min-width: 721px) and (min-height: 541px) and (max-height: 700px) {
+  .ph-game { --act: 0.76; }
+  .ph-print { --by-height: 0.62; }
+}
+
+@container (min-height: 600px) {
+  .ph-act { scale: 1.45; }
+  .ph-end h2 { font-size: 78px; }
+}

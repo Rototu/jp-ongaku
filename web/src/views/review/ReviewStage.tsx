@@ -1,10 +1,10 @@
-import "./phone-live.css";
+import "./live.css";
 import { Fragment } from "react";
 import { STAGE_INFO, stageFor, type JuiceStage } from "../../lib/juice";
 import { Backdrop, Crowd, Desk, Sloth, type Cue } from "../../components/stage";
 import { NoteIcon } from "../../components/icons";
 
-/** Framing of each sloth, in CSS pixels, for the canvas sizes in phone-live.css. */
+/** Framing of each sloth, in CSS pixels, for the canvas sizes in live.css. */
 const AT_THE_DECKS = { x: 0, y: 1.66, scale: 61 };
 const ON_THE_BANNER = { x: 0, y: 2.35, scale: 62 };
 

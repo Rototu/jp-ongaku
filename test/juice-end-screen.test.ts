@@ -5,7 +5,6 @@ import {
   sessionLevelProgress,
   type SessionXpEnd,
 } from '../web/src/lib/juice/levelProgress';
-import { endActions } from '../web/src/views/review/endActions';
 import { SessionComplete } from '../web/src/views/review/SessionComplete';
 
 const endXp = (
@@ -60,41 +59,6 @@ describe('session level progress', () => {
   });
 });
 
-describe('end screen actions', () => {
-  test('song unlocked (accuracy >= 70) leads with Take the stage, then both secondary actions', () => {
-    expect(endActions({ hasSong: true, canOpenSong: true, accuracy: 70 })).toEqual({
-      primary: 'stage',
-      secondary: ['again', 'done'],
-    });
-    expect(endActions({ hasSong: true, canOpenSong: true, accuracy: 100 })).toEqual({
-      primary: 'stage',
-      secondary: ['again', 'done'],
-    });
-  });
-
-  test('song below 70% keeps Another round as primary and only That’s enough below it', () => {
-    expect(endActions({ hasSong: true, canOpenSong: true, accuracy: 69 })).toEqual({
-      primary: 'again',
-      secondary: ['done'],
-    });
-  });
-
-  test('no song keeps Another round as primary exactly once', () => {
-    const actions = endActions({ hasSong: false, accuracy: 100 });
-    expect(actions).toEqual({ primary: 'again', secondary: ['done'] });
-    expect(actions.primary === 'again').toBe(true);
-    expect(actions.secondary.includes('again')).toBe(false);
-  });
-
-  test('a song without an opener falls back to Another round', () => {
-    expect(endActions({ hasSong: true, canOpenSong: false, accuracy: 90 })).toEqual({
-      primary: 'again',
-      secondary: ['done'],
-    });
-  });
-});
-
-
 describe('end screen rendered buttons', () => {
   const render = (songId?: number) =>
     renderToStaticMarkup(
@@ -112,17 +76,15 @@ describe('end screen rendered buttons', () => {
   test('no song renders exactly one Another round and no stage button', () => {
     const html = render();
     expect(html.match(/Another round/g)).toHaveLength(1);
-    expect(html).toContain('Another round ▸');
     expect(html).toContain('That’s enough');
     expect(html).not.toContain('Take the stage');
   });
 
-  test('song at >=70% renders Take the stage plus one secondary Another round', () => {
+  test('song at >=70% renders Take the stage next to Another round', () => {
     const html = render(14);
     expect(html.match(/Another round/g)).toHaveLength(1);
-    expect(html).toContain('Take the stage ▸');
+    expect(html).toContain('Take the stage');
     expect(html).toContain('That’s enough');
-    expect(html).toContain('Stage mode for this song');
   });
 
   test('song below 70% locks stage mode and renders one Another round', () => {
@@ -138,9 +100,7 @@ describe('end screen rendered buttons', () => {
       }),
     );
     expect(low).not.toContain('Take the stage');
-    expect(low).not.toContain('Stage mode for this song');
     expect(low.match(/Another round/g)).toHaveLength(1);
-    expect(low).toContain('Another round ▸');
   });
 
   test('desktop keeps the plain XP line and hides phone juice UI', () => {

@@ -2,12 +2,12 @@ import { describe, expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { dareFor, recordFor } from '../web/src/lib/juice';
-import { PhoneEnd } from '../web/src/views/review/PhoneEnd';
+import { EndShow } from '../web/src/views/review/EndShow';
 
 const nothing = () => {};
-const end = (props: Partial<ComponentProps<typeof PhoneEnd>>): string =>
+const end = (props: Partial<ComponentProps<typeof EndShow>>): string =>
   renderToStaticMarkup(
-    <PhoneEnd
+    <EndShow
       title="Sonare" notes={[1, 2, 0, 1]} answered={{ correct: 3, total: 4 }} learned={2} bestCombo={2}
       recordBefore={9} streakDays={5} xp={1234} level={null} onAgain={nothing} onDone={nothing} onStage={null} {...props}
     />,

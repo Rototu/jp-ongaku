@@ -265,7 +265,7 @@
 }
 
 /* A phone too short for the whole set, or one with its keyboard up. */
-@media (max-height: 800px) {
+@media (max-width: 720px) and (max-height: 800px) {
   .ph-live-set {
     height: 182px;
   }
@@ -294,7 +294,7 @@
   }
 }
 
-@media (max-height: 560px) {
+@media (max-width: 720px) and (max-height: 560px) {
   .ph-live .ph-live-set {
     height: 96px;
   }

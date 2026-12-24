@@ -2,7 +2,7 @@ import { expect, test } from 'bun:test';
 import type { ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import type { Card } from '../shared/types';
-import { PhoneCard } from '../web/src/views/review/PhoneCard';
+import { ReviewCard } from '../web/src/views/review/ReviewCard';
 
 const nothing = () => {};
 const listening: Card = {
@@ -14,13 +14,13 @@ const listening: Card = {
   back: { answer: '夜を歩く', furigana: [{ text: '夜', ruby: 'よる' }, { text: 'を', ruby: '' }, { text: '歩', ruby: 'ある' }, { text: 'く', ruby: '' }] },
   srs: { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0, dueAt: '', leech: false, suspended: false },
 };
-const html = (props: Partial<ComponentProps<typeof PhoneCard>>) =>
+const html = (props: Partial<ComponentProps<typeof ReviewCard>>) =>
   renderToStaticMarkup(
-    <PhoneCard
+    <ReviewCard
       card={listening} turn={0} prompt="" line={null} breakdown={null} onWord={nothing} revealed={false}
       lyricShown={false} onShowLyric={nothing} selfGraded={false} peek={null} onPeek={nothing} onPlayer={nothing}
       playClip={nothing} mnemonic={null} glosses={[]} grading={null} {...props}
-    >{null}</PhoneCard>,
+    >{null}</ReviewCard>,
   );
 
 test('a listening card offers its lyric before the answer, and shows it with readings', () => {
