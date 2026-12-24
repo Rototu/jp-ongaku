@@ -12,6 +12,7 @@ import {
   estimateMinutes,
 } from "../components/bits";
 import { Furigana } from "../components/Furigana";
+import { StarIcon } from "../components/icons";
 import type { ReviewOptions } from "./Review";
 import type { SongMapRow, Stats, TroubleCluster } from "../../../shared/types";
 
@@ -522,7 +523,7 @@ function ContinueRow({
               : "Favourite this song"
           }
         >
-          ★
+          <StarIcon />
         </button>
         {song.dueCards > 0 && (
           <span className="tag new">{song.dueCards} DUE</span>

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { api, type LibrarySong } from '../../lib/api';
 import { Art, Pips } from '../../components/bits';
 import { Furigana } from '../../components/Furigana';
+import { CrossIcon, StarIcon } from '../../components/icons';
 import { AnkiExportButton } from '../../components/AnkiExportButton';
 import { usePhone } from '../../lib/usePhone';
 import type { SongMapRow } from '../../../../shared/types';
@@ -70,7 +71,7 @@ export function SongCard({
               onChanged();
             }}
           >
-            ★
+            <StarIcon />
           </button>
           {song.dueCards > 0 ? (
             <span className="tag new">{song.dueCards}</span>
@@ -117,12 +118,13 @@ export function SongCard({
           <button
             type="button"
             className="ghost small"
+            aria-label="Delete this song"
             onClick={(e) => {
               e.stopPropagation();
               setConfirming(true);
             }}
           >
-            ✕
+            <CrossIcon />
           </button>
         )}
       </div>

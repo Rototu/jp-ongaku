@@ -13,7 +13,7 @@ import { RubyText } from "../../components/RubyText";
 import { FoilArt } from "../../components/stage";
 import { haptic, sound, type JuiceStage } from "../../lib/juice";
 import { useBackToClose } from "../../lib/useBackToClose";
-import { ArrowIcon } from "./icons";
+import { ArrowIcon } from "../../components/icons";
 import { shortMeaning } from "./meaning";
 import "./phone-jackpot.css";
 

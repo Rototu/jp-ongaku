@@ -12,7 +12,7 @@ import {
   type JuiceStage,
   type SessionLevelProgress,
 } from "../../lib/juice";
-import { ArrowIcon, CrownIcon, DiscIcon, MicIcon, PlayIcon, StopIcon } from "./icons";
+import { ArrowIcon, CrownIcon, DiscIcon, MicIcon, PlayIcon, StopIcon } from "../../components/icons";
 import { useCut } from "./useCut";
 
 /** Framing of the sloth, in CSS pixels, on the 485 by 445 canvas in phone-end.css. */

@@ -2,7 +2,7 @@ import type { FuriganaSegment } from "../../../../shared/types";
 import { Furigana } from "../../components/Furigana";
 import { RubyText } from "../../components/RubyText";
 import { setMuted, useMuted } from "../../lib/juice";
-import { CrossIcon, MutedIcon, SoundIcon } from "./icons";
+import { CrossIcon, MutedIcon, SoundIcon } from "../../components/icons";
 
 /** One dark line: the way out, what is playing, how far along, and the sound. */
 export function PhoneHeader({
