@@ -294,6 +294,29 @@ describe('XP persistence on grade', () => {
     expect(stats.bestCombo).toBe(12);
   });
 
+  test('the combo carries over to the next session until a miss, whatever is graded by hand', async () => {
+    const cardId = addCard();
+    const running = async () => [
+      (await (await api.request('/stats')).json()).combo,
+      (await (await api.request('/review/queue')).json()).combo,
+    ];
+    const checked = (combo: number, correct = true) => ({
+      mode: 'checked', correct, peeked: false, combo, fever: combo >= 5, jackpot: false,
+    });
+    expect(await running()).toEqual([0, 0]);
+
+    await grade({ cardId, quality: 4, juice: checked(8), agoMs: 86_400_000 });
+    await grade({ cardId, quality: 4 });
+    expect(await running()).toEqual([8, 8]);
+
+    // An older answer that arrives late does not take over.
+    await grade({ cardId, quality: 4, juice: checked(3), agoMs: 2 * 86_400_000 });
+    expect(await running()).toEqual([8, 8]);
+
+    await grade({ cardId, quality: 0, juice: checked(0, false) });
+    expect(await running()).toEqual([0, 0]);
+  });
+
   test('/stats reports cumulative XP and the level it reaches', async () => {
     const cardId = addCard();
     await grade({ cardId, quality: 5 });

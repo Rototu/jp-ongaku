@@ -869,6 +869,7 @@ api.get("/review/queue", (c) => {
   const jackpots = buildJackpots(cards);
   return c.json({
     cards,
+    combo: srs.currentCombo(),
     listening: buildListeningChoices(cards),
     kana: buildKanaChoices(cards),
     vocab: buildVocabChoices(cards),

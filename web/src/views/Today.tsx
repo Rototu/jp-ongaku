@@ -168,7 +168,7 @@ export function Today({
         </div>
 
         {cards > 0 ? (
-          <GoButton label="Start" note={dareNote(setDare(cards, s?.bestCombo ?? 0))} onClick={start} />
+          <GoButton label="Start" note={setNote(cards, s?.bestCombo ?? 0, s?.combo ?? 0)} onClick={start} />
         ) : next ? (
           <GoButton
             label="Learn"
@@ -226,8 +226,14 @@ export function Today({
   );
 }
 
-function dareNote(dare: SetDare | null): string | undefined {
-  if (!dare) return undefined;
+/** What is at stake: the combo still running, and what this set could make of it. */
+function setNote(cards: number, record: number, combo: number): string | undefined {
+  const dare = setDare(cards, record, combo);
+  if (combo < 2) return dare ? dareNote(dare) : undefined;
+  return dare ? `×${combo} · ${dareNote(dare)}` : `Keep ×${combo} going`;
+}
+
+function dareNote(dare: SetDare): string {
   return dare.stage === null ? `Beat ×${dare.combo}` : `${STAGE_INFO[dare.stage].en} at ×${dare.combo}`;
 }
 

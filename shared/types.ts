@@ -236,6 +236,8 @@ export interface ReviewLine {
 
 export interface ReviewQueue {
   cards: Card[];
+  /** The combo the last session ended on, which this one carries on. */
+  combo?: number;
   listening: Record<number, string[]>;
   /** Kana: romaji look-alikes on offer, the right one among them. */
   kana?: Record<number, string[]>;
@@ -281,6 +283,8 @@ export interface Stats {
   dailyListenSec: number[];
   /** Highest combo ever recorded in xp_events. */
   bestCombo: number;
+  /** The combo still running, 0 after a miss. */
+  combo: number;
   /** Cumulative XP and where it places the learner on the level curve. */
   xp: XpSummary;
 }
