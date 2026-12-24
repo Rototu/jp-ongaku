@@ -1,0 +1,10 @@
+.ph-icon {
+  flex: none;
+  width: 1.17em;
+  height: 1.17em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}

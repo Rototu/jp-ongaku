@@ -236,6 +236,10 @@ button.small {
  border-radius: 10px;
 }
 
+button.small > .ph-icon {
+ display: block;
+}
+
 button.icon-star {
  background: none;
  border: none;
@@ -243,7 +247,12 @@ button.icon-star {
  line-height: 1;
  font-size: 24px;
  color: transparent;
- -webkit-text-stroke: 1.6px var(--ink);
+}
+
+button.icon-star .ph-icon {
+ display: block;
+ fill: currentColor;
+ stroke: var(--ink);
 }
 
 button.icon-star:hover:not(:disabled) {
