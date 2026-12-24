@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { api, type LibrarySong } from "../lib/api";
+import { api, outbox, type LibrarySong } from "../lib/api";
 import { useAsync } from "../lib/useAsync";
 import { usePhone } from "../lib/usePhone";
 import { useCommands, useRail } from "../lib/shell";
@@ -68,6 +68,14 @@ export function Today({
   const map = useAsync(() => api.songMap(), []);
   const trouble = useAsync(() => api.trouble(), []);
   const health = useAsync(() => api.health(), []);
+  // Answers given without a connection can arrive while this page is up.
+  useEffect(
+    () =>
+      outbox.onSent(() => {
+        for (const source of [stats, songs, map, trouble]) source.reload();
+      }),
+    [stats.reload, songs.reload, map.reload, trouble.reload],
+  );
   const [shuffled, setShuffled] = useState(false);
   const [budget, setBudget] = useSessionLength();
   /** For the next session only, so it is not remembered. */

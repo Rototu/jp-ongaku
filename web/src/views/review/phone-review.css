@@ -83,10 +83,6 @@
   opacity: 1;
 }
 
-.ph-review button.ph-busy {
-  opacity: 0.6;
-}
-
 /* ── Top line ──────────────────────────────────────────────────────────── */
 
 .ph-topline {

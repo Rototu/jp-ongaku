@@ -16,19 +16,23 @@ import type {
   TroubleCluster,
   WordExample,
   WordQuestion,
-  GradePreview,
 } from '../../../shared/types';
-import type { XpFacts, XpGradeResult } from '../../../shared/xp';
+import type { XpFacts } from '../../../shared/xp';
+import { createOutbox, type Outcome, type Outgoing } from './outbox';
 
 export interface ApiError extends Error {
   status: number;
   payload?: unknown;
 }
 
+const UNREACHABLE = 'Could not reach the server. Check the connection and try again.';
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`/api${path}`, {
     ...init,
     headers: { 'Content-Type': 'application/json', ...(init?.headers ?? {}) },
+  }).catch(() => {
+    throw new Error(UNREACHABLE);
   });
   const text = await res.text();
   const payload = text ? safeJson(text) : undefined;
@@ -50,6 +54,39 @@ function safeJson(text: string): unknown {
   } catch {
     return { error: text.slice(0, 300) };
   }
+}
+
+/** A sleeping server does not refuse a connection, it says nothing at all. */
+const SEND_TIMEOUT_MS = 8_000;
+const READ_TIMEOUT_MS = 20_000;
+
+async function deliver({ id, at, path, body }: Outgoing): Promise<Outcome> {
+  try {
+    const res = await fetch(`/api${path}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ ...body, id, agoMs: Date.now() - at }),
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
+    });
+    if (res.status >= 500) return 'failed';
+    // The server speaks JSON. Anything else came from something in between.
+    await res.json();
+    return res.ok ? 'sent' : 'refused';
+  } catch {
+    return 'unreachable';
+  }
+}
+
+export const outbox = createOutbox(deliver);
+
+/**
+ * Reads something that answers change, once the ones on their way have arrived.
+ * If they cannot get through, this fails too: the server may be back a moment
+ * later, and would serve cards that were just answered.
+ */
+async function readAfterSending<T>(path: string): Promise<T> {
+  if (!(await outbox.flush())) throw new Error(UNREACHABLE);
+  return request<T>(path, { signal: AbortSignal.timeout(READ_TIMEOUT_MS) });
 }
 
 export interface Health {
@@ -236,7 +273,7 @@ export const api = {
     context?: string;
   }) => request<ImportResult>('/songs/import', { method: 'POST', body: JSON.stringify(input) }),
 
-  songs: () => request<{ songs: LibrarySong[] }>('/songs'),
+  songs: () => readAfterSending<{ songs: LibrarySong[] }>('/songs'),
   song: (id: number) => request<SongDetail>(`/songs/${id}`),
   deleteSong: (id: number) => request<{ deleted: boolean }>(`/songs/${id}`, { method: 'DELETE' }),
 
@@ -287,44 +324,25 @@ export const api = {
     if (opts.leeches) p.set('leeches', '1');
     if (opts.ahead) p.set('ahead', '1');
     if (opts.spelling) p.set('spelling', '1');
-    return request<ReviewQueue>(`/review/queue?${p}`);
+    return readAfterSending<ReviewQueue>(`/review/queue?${p}`);
   },
 
-  grade: (
-    cardId: number,
-    quality: number,
-    ms: number,
-    given?: string,
-    juice?: XpFacts,
-  ) =>
-    request<{
-      card: Card;
-      intervalDays: number;
-      dueAt: string;
-      leech: boolean;
-      becameLeech: boolean;
-      xp: XpGradeResult;
-      preview: GradePreview;
-    }>('/review/grade', {
-      method: 'POST',
-      body: JSON.stringify({ cardId, quality, ms, given, juice }),
-    }),
+  /** Hands an answer to the outbox. `answered` in lib/session says what it does to the card. */
+  grade: (cardId: number, quality: number, ms: number, given?: string, juice?: XpFacts) =>
+    outbox.add(cardId, '/review/grade', { cardId, quality, ms, given, juice }),
 
-  stats: () => request<Stats>('/stats'),
+  stats: () => readAfterSending<Stats>('/stats'),
 
   trouble: (songId?: number) =>
-    request<{ lines: TroubleLine[]; leeches: Card[]; clusters: TroubleCluster[] }>(
+    readAfterSending<{ lines: TroubleLine[]; leeches: Card[]; clusters: TroubleCluster[] }>(
       `/trouble${songId ? `?songId=${songId}` : ''}`,
     ),
 
-  songMap: () => request<{ songs: SongMapRow[] }>('/songmap'),
+  songMap: () => readAfterSending<{ songs: SongMapRow[] }>('/songmap'),
 
   /** Records why a card keeps failing. Changes how the trouble list reads back. */
   cardReason: (cardId: number, reason: CardReasonKind, note?: string) =>
-    request<{ ok: true }>(`/cards/${cardId}/reason`, {
-      method: 'POST',
-      body: JSON.stringify({ reason, note }),
-    }),
+    outbox.add(cardId, `/cards/${cardId}/reason`, { reason, note }),
 
   /** Coarse playback accounting for "listening this week". Fire-and-forget. */
   logListening: (seconds: number) =>
@@ -338,11 +356,9 @@ export const api = {
   mnemonic: (cardId: number) =>
     request<{ mnemonic: string }>(`/cards/${cardId}/mnemonic`, { method: 'POST' }),
 
-  suspend: (cardId: number, suspended: boolean) =>
-    request<{ ok: true }>(`/cards/${cardId}/suspend`, {
-      method: 'POST',
-      body: JSON.stringify({ suspended }),
-    }),
+  /** Takes a card out of the rotation. */
+  retire: (cardId: number) =>
+    outbox.add(cardId, `/cards/${cardId}/suspend`, { suspended: true }),
 
   clearLeech: (cardId: number) =>
     request<{ ok: true }>(`/cards/${cardId}/clear-leech`, { method: 'POST' }),

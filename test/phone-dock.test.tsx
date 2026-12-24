@@ -22,7 +22,7 @@ const dock = (props: Partial<ComponentProps<typeof PhoneDock>>): string =>
     <PhoneDock
       card={card} options={['sleep', 'night', 'star', 'sky']} correctChoice="sleep" chosen={null}
       typedCheck={null} isTypedCard={false} revealed={false} missed={false} xp={null}
-      preview={{ hard: 1, good: 3, easy: 7 }} againWhen="in 10 cards" armed busy={false}
+      preview={{ hard: 1, good: 3, easy: 7 }} againWhen="in 10 cards" armed
       onPick={nothing} onSubmitTyped={nothing} onReveal={nothing} onGrade={nothing} {...props}
     />,
   );

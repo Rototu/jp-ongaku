@@ -1,4 +1,11 @@
+import { previewOf, schedule } from '../../../shared/sm2';
 import type { Card, GradePreview, ReviewQueue, SrsState } from '../../../shared/types';
+
+/** A card's schedule after an answer, worked out with the server's own scheduler, so nothing waits for a reply. */
+export function answered(srs: SrsState, quality: number): { srs: SrsState; preview: GradePreview } {
+  const { dueAt, ...next } = schedule({ ...srs, dueAt: new Date(srs.dueAt) }, quality);
+  return { srs: { ...srs, ...next, dueAt: dueAt.toISOString() }, preview: previewOf(next) };
+}
 
 /** How many cards later a missed card is asked again. Fewer when the session is nearly over. */
 const REPEAT_AFTER = 10;

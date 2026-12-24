@@ -7,7 +7,7 @@ import {
   useState,
 } from "react";
 import { api } from "../lib/api";
-import { isRepeat, repeatLabel, shuffled, withRepeat } from "../lib/session";
+import { answered as afterAnswer, isRepeat, repeatLabel, shuffled, withRepeat } from "../lib/session";
 import { usePhone } from "../lib/usePhone";
 import { Furigana } from "../components/Furigana";
 import { RubyText } from "../components/RubyText";
@@ -33,7 +33,7 @@ import { sessionLabel, kindLabel } from "./review/labels";
 import { useArmed } from "./review/useArmed";
 import { checkReading, type ReadingCheck } from "../../../shared/kana";
 import { CardQuestion, promptForCard } from "./review/question";
-import { xpFor, type XpFacts, type XpGradeResult } from "../../../shared/xp";
+import { selfFacts, xpFor, type XpFacts } from "../../../shared/xp";
 import {
   beatClock,
   haptic,
@@ -92,12 +92,10 @@ function devForcedJackpot(): boolean {
 export function Review({
   options,
   onDone,
-  onChanged,
   onOpenSong,
 }: {
   options: ReviewOptions;
   onDone: () => void;
-  onChanged?: () => void;
   onOpenSong?: (songId: number) => void;
 }) {
   const phone = usePhone();
@@ -117,7 +115,6 @@ export function Review({
   const [typedCheck, setTypedCheck] = useState<ReadingCheck | null>(null);
   const [player, setPlayer] = useState<PlayerHandle | null>(null);
   const [peek, setPeek] = useState(false);
-  const [busyState, setBusyState] = useState(false);
   const [juice, setJuice] = useState<JuiceState>(() => initialJuice());
   const [comboBrokenFrom, setComboBrokenFrom] = useState<number | null>(null);
   const [comboPop, setComboPop] = useState(0);
@@ -127,7 +124,8 @@ export function Review({
   /** What the answer on screen earned. A jackpot is left out, so it stays a surprise. */
   const [verdictXp, setVerdictXp] = useState<number | null>(null);
   const [sessionXp, setSessionXp] = useState(0);
-  const [endXp, setEndXp] = useState<XpGradeResult | null>(null);
+  /** All-time XP when the round began. Null when it could not be read. */
+  const [xpBefore, setXpBefore] = useState<number | null>(null);
   const [bestCombo, setBestCombo] = useState(0);
   /** The round as music, for the end screen: the combo after each card, 0 for a miss. */
   const [notes, setNotes] = useState<number[]>([]);
@@ -144,10 +142,9 @@ export function Review({
   const milestoneTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const milestoneSeq = useRef(0);
   const shownAt = useRef<number>(Date.now());
-  // Set while a grade or a retire is in flight. Both advance the position when
-  // they land, so letting a second one start would grade one card twice and step
-  // past the next card without ever showing it.
-  const busy = useRef(false);
+  // The position already graded or retired. A second tap can land before the next
+  // card is drawn, and must not grade this one twice.
+  const settledPos = useRef(-1);
 
   /** The banner and the falling combo belong to one answer, and must not cover the next question. */
   const endMoments = useCallback(() => {
@@ -174,14 +171,13 @@ export function Review({
           // technically due — the user asked for those cards on purpose.
           ahead: !!options.songId || !!options.leeches,
         }),
-        api
-          .stats()
-          .then((stats) => stats.bestCombo ?? 0)
-          .catch(() => null),
+        api.stats().catch(() => null),
       ]);
       setSession(res);
-      setRecordBefore(baseline);
+      setRecordBefore(baseline && (baseline.bestCombo ?? 0));
+      setXpBefore(baseline && baseline.xp.total);
       setPos(0);
+      settledPos.current = -1;
       setRevealed(false);
       setChosen(null);
       setAnswered({ correct: 0, total: 0 });
@@ -194,7 +190,6 @@ export function Review({
       beatClock.rest(now());
       setCue(null);
       setSessionXp(0);
-      setEndXp(null);
       setBestCombo(0);
       setNotes([]);
       jackpotRolls.current.reset();
@@ -405,24 +400,12 @@ export function Review({
     }
   }, [card, player]);
 
-  const retire = useCallback(async () => {
-    if (!card || busy.current) return;
-    busy.current = true;
-    setBusyState(true);
-    try {
-      await api.suspend(card.id, true);
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "Could not retire that card",
-      );
-      return;
-    } finally {
-      busy.current = false;
-      setBusyState(false);
-    }
-    onChanged?.();
+  const retire = useCallback(() => {
+    if (!card || settledPos.current === pos) return;
+    settledPos.current = pos;
+    api.retire(card.id);
     advance();
-  }, [card, onChanged, advance]);
+  }, [card, pos, advance]);
 
   const fetchMnemonic = async () => {
     if (!card) return;
@@ -578,10 +561,9 @@ export function Review({
   const given = isTypedCard ? (typedRaw ?? undefined) : (chosen ?? undefined);
 
   const grade = useCallback(
-    async (quality: number, given?: string) => {
-      if (!card || busy.current || jackpot) return;
-      busy.current = true;
-      setBusyState(true);
+    (quality: number, given?: string) => {
+      if (!card || settledPos.current === pos || jackpot) return;
+      settledPos.current = pos;
       const ms = Date.now() - shownAt.current;
       // A repeat carries its new schedule; whether it was new is the first one's to say.
       const firstAsked = session?.cards.find((c) => c.id === card.id);
@@ -599,42 +581,20 @@ export function Review({
         correct: prev.correct + (quality >= 3 ? 1 : 0),
         total: prev.total + 1,
       }));
-      let holdForJackpot = false;
-      try {
-        const result = await api.grade(card.id, quality, ms, given, facts);
-        if (quality >= 3 && firstAsked?.srs.reps === 0) setLearned((n) => n + 1);
-        if (quality < 3)
-          setSession((s) => s && withRepeat(s, pos, result.card.srs, result.preview));
-        const xp = result.xp;
-        if (xp) {
-          setSessionXp((n) => n + (xp.gained ?? 0));
-          setEndXp(xp);
-        }
-        if (facts) {
-          const { combo } = facts;
-          setNotes((list) => [...list, facts.correct ? Math.max(1, combo) : 0]);
-        }
-        if (phone) {
-          // Only after the grade has saved: a failed save shows no jackpot.
-          if (facts?.jackpot) {
-            const reward = session?.jackpots?.[card.id];
-            if (reward) {
-              setJackpot(reward);
-              holdForJackpot = true;
-            }
-          }
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error ? err.message : "Could not save that answer",
-        );
-        return;
-      } finally {
-        busy.current = false;
-        setBusyState(false);
+      api.grade(card.id, quality, ms, given, facts);
+      if (quality >= 3 && firstAsked?.srs.reps === 0) setLearned((n) => n + 1);
+      if (quality < 3) {
+        const next = afterAnswer(card.srs, quality);
+        setSession((s) => s && withRepeat(s, pos, next.srs, next.preview));
       }
-      onChanged?.();
-      if (!holdForJackpot) advance();
+      setSessionXp((n) => n + xpFor(facts ?? selfFacts(quality)));
+      if (facts) {
+        const { combo, correct } = facts;
+        setNotes((list) => [...list, correct ? Math.max(1, combo) : 0]);
+      }
+      const reward = phone && facts?.jackpot ? session?.jackpots?.[card.id] : undefined;
+      if (reward) setJackpot(reward);
+      else advance();
     },
     [
       card,
@@ -642,7 +602,6 @@ export function Review({
       isMultipleChoice,
       isTypedCard,
       recordVerdict,
-      onChanged,
       advance,
       jackpot,
       session,
@@ -656,7 +615,7 @@ export function Review({
     openWord,
     sheetOpen,
     sheet: wordSheet,
-  } = useWordSheet(breakdown, revealed && !busyState && !jackpot);
+  } = useWordSheet(breakdown, revealed && !jackpot);
 
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
@@ -716,12 +675,12 @@ export function Review({
       if (revealed && missed) {
         if (e.key === "1" || isSpace || e.key === "Enter") {
           e.preventDefault();
-          void grade(0, given);
+          grade(0, given);
         }
       } else if (revealed && ["1", "2", "3", "4"].includes(e.key)) {
         e.preventDefault();
         const quality = { "1": 0, "2": 3, "3": 4, "4": 5 }[e.key] as number;
-        void grade(quality, given);
+        grade(quality, given);
       }
       if (e.key.toLowerCase() === "h" || e.key === "r") playClip();
     };
@@ -795,7 +754,7 @@ export function Review({
         learned={learned}
         songId={options.songId}
         sessionXp={sessionXp}
-        endXp={endXp}
+        xpBefore={xpBefore}
         bestCombo={bestCombo}
         notes={notes}
         recordBefore={recordBefore}
@@ -910,11 +869,10 @@ export function Review({
             preview={preview}
             againWhen={againWhen}
             armed={armed}
-            busy={busyState}
             onPick={(option) => !tooSoon() && pick(option)}
             onSubmitTyped={submitTyped}
             onReveal={() => !tooSoon() && setRevealed(true)}
-            onGrade={(quality) => void grade(quality, given)}
+            onGrade={(quality) => grade(quality, given)}
           />
         </div>
         {wordSheet}

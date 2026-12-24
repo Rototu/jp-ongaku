@@ -81,11 +81,9 @@ export function ReasonPanel({
             type="button"
             key={option.key}
             className={`chip${reason === option.key ? " on" : ""}`}
-            onClick={async () => {
+            onClick={() => {
               setReason(option.key);
-              await api.cardReason(card.id, option.key).catch(() => {
-                /* a reason is a nicety, not a blocker */
-              });
+              api.cardReason(card.id, option.key);
             }}
           >
             {option.label}
@@ -109,7 +107,7 @@ export function GhostActions({
   mnemonicBusy: boolean;
   playClip: () => void;
   fetchMnemonic: () => Promise<void>;
-  retire: () => Promise<void>;
+  retire: () => void;
 }) {
   const phone = usePhone();
   return (
@@ -181,7 +179,7 @@ export function AnswerZone({
   submitTyped: (raw: string) => void;
   playClip: () => void;
   fetchMnemonic: () => Promise<void>;
-  retire: () => Promise<void>;
+  retire: () => void;
   setRevealed: (revealed: boolean) => void;
 }) {
   const typedInput = (

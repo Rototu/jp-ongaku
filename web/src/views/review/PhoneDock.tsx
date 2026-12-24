@@ -36,7 +36,6 @@ interface PhoneDockProps {
   /** When Again asks this card again. */
   againWhen: string;
   armed: boolean;
-  busy: boolean;
   onPick: (option: string) => void;
   onSubmitTyped: (raw: string) => void;
   onReveal: () => void;
@@ -119,8 +118,8 @@ function Result({ card, options, correctChoice, chosen, typedCheck, isTypedCard,
   );
 }
 
-function Grades({ missed, preview, againWhen, armed, busy, onGrade }: PhoneDockProps) {
-  const wait = `${armed ? "" : " ph-unarmed"}${busy ? " ph-busy" : ""}`;
+function Grades({ missed, preview, againWhen, armed, onGrade }: PhoneDockProps) {
+  const wait = armed ? "" : " ph-unarmed";
   if (missed) {
     return (
       <button type="button" className={`ph-next${wait}`} disabled={!armed} onClick={() => onGrade(0)}>
