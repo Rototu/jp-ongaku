@@ -6,9 +6,8 @@ import { useCommands, useRail } from "../lib/shell";
 import { usePhone } from "../lib/usePhone";
 import { useBackToClose } from "../lib/useBackToClose";
 import { DetailHostProvider } from "../lib/detailHost";
-import { Furigana } from "../components/Furigana";
 import { BackIcon, PauseIcon, PlayIcon } from "../components/icons";
-import { SongReadings } from "../components/RubyText";
+import { SongReadings, TitleText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
 import { AnkiExportButton } from "../components/AnkiExportButton";
 import { useAnkiExport } from "../lib/useAnkiExport";
@@ -146,13 +145,12 @@ export function SongView({
   const scrollToActiveLine = useCallback(() => {
     const el = activeLineRef.current;
     if (!el) return;
-    const rect = barRef.current?.getBoundingClientRect();
-    const offset = rect
-      ? phone
-        ? rect.bottom
-        : Math.max(0, Math.min(rect.bottom, rect.height))
-      : 0;
-    const delta = el.getBoundingClientRect().top - offset - 12;
+    const line = el.getBoundingClientRect();
+    const bar = barRef.current?.getBoundingClientRect();
+    // On a phone on its side the player is beside the lyrics, so it covers none of them.
+    const covers = bar !== undefined && bar.right > line.left;
+    const offset = !covers ? 0 : phone ? bar.bottom : Math.max(0, Math.min(bar.bottom, bar.height));
+    const delta = line.top - offset - 12;
     if (Math.abs(delta) < 2) return;
     window.scrollBy({ top: delta, behavior: "smooth" });
   }, [phone]);
@@ -578,11 +576,7 @@ export function SongView({
                 <BackIcon />
               </button>
               <span className="ph-song-title">
-                {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
-                  <Furigana segments={detail.titleFurigana} />
-                ) : (
-                  detail.title
-                )}
+                <TitleText text={detail.title} furigana={detail.titleFurigana} />
               </span>
               <button
                 className="ph-stage"
@@ -631,18 +625,13 @@ export function SongView({
             {!phone && (
               <div className="row" style={{ gap: 10, alignItems: "baseline" }}>
               <span className="title">
-                {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
-                  <Furigana segments={detail.titleFurigana} />
-                ) : (
-                  detail.title
-                )}
+                <TitleText text={detail.title} furigana={detail.titleFurigana} />
               </span>
               <span className="mono" style={{ fontSize: 12 }}>
                 {detail.titleRomaji ? `${detail.titleRomaji} · ` : ""}
-                {detail.artist} · {detail.lineCount} lines
+                <TitleText text={detail.artist} furigana={detail.artistFurigana} />{" "}
+                · {detail.lineCount} lines
               </span>
-              {detail.synced && <span className="tag">TIMED</span>}
-              {detail.analyzed && <span className="tag">EXPLAINED</span>}
               {/* The palette carries this too, but a wrong video is something you
                 notice while looking at it, so the control lives next to it. */}
               {detail.youtubeId && (
@@ -777,9 +766,6 @@ export function SongView({
                   ◱ Stage <span className="kbd">⇧S</span>
                 </button>
                 <span className="spacer" />
-                <span className="cap" style={{ color: "var(--sage-deep)" }}>
-                  ⌘K for everything else
-                </span>
                 <AnkiExportButton
                   songId={songId}
                   variant="forest"
@@ -944,6 +930,7 @@ export function SongView({
                     Section {focusVerse + 1} only ✕
                   </button>
                 )}
+                {!detail.analyzed && <span className="tag">Not explained yet</span>}
                 <details className="ph-legend-key">
                   <summary>Colour key</summary>
                   <div className="legend">
@@ -958,27 +945,32 @@ export function SongView({
 
             {!phone && (
               <>
-                <div className="legend">
-                  <span className="cap">
-                    {focusVerse === null
-                      ? "every section"
-                      : `section ${focusVerse + 1} only`}
-                  </span>
-                  {focusVerse !== null && (
-                    <button
-                      className="ghost small"
-                      onClick={() => setFocusVerse(null)}
-                    >
-                      Show the whole song
-                    </button>
-                  )}
-                  <span className="spacer" />
-                  <RoleKey />
-                </div>
-
-                <div className="legend" style={{ marginBottom: 8 }}>
-                  <MasteryKey />
-                </div>
+                {(focusVerse !== null || !detail.analyzed) && (
+                  <div className="legend">
+                    <span className="cap">
+                      {focusVerse !== null && `section ${focusVerse + 1} only`}
+                    </span>
+                    {focusVerse !== null && (
+                      <button
+                        className="ghost small"
+                        onClick={() => setFocusVerse(null)}
+                      >
+                        Show the whole song
+                      </button>
+                    )}
+                    <span className="spacer" />
+                    {!detail.analyzed && <span className="tag">Not explained yet</span>}
+                  </div>
+                )}
+                <details className="song-key">
+                  <summary>Colour key</summary>
+                  <div className="legend">
+                    <RoleKey />
+                  </div>
+                  <div className="legend">
+                    <MasteryKey />
+                  </div>
+                </details>
               </>
             )}
 
@@ -1204,8 +1196,8 @@ export function SongView({
 
         {stage && (
           <Stage
-            title={detail.title}
-            artist={detail.artist}
+            title={<TitleText text={detail.title} furigana={detail.titleFurigana} />}
+            artist={<TitleText text={detail.artist} furigana={detail.artistFurigana} />}
             lines={lines}
             activeIdx={activeIdx}
             player={player}

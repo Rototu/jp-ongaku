@@ -210,7 +210,7 @@ button {
    looking switched on. */
 @media (hover: hover) {
  button:hover:not(:disabled) {
-  background: var(--lime);
+  filter: brightness(1.12);
  }
 }
 
@@ -258,7 +258,7 @@ button.ghost {
 
 button.ghost:hover:not(:disabled) {
  background: transparent;
- border-color: var(--edge);
+ border-color: var(--faint);
  color: var(--text);
 }
 
@@ -303,7 +303,7 @@ button.icon-star.on .ph-icon {
 /* on-forest buttons, used in the sidebar and the dark bars */
 button.forest {
  background: var(--forest-2);
- color: var(--lime);
+ color: var(--on-forest);
  border: 1.5px solid var(--forest-3);
  font-weight: 600;
 }
@@ -496,6 +496,10 @@ select:focus {
  gap: 8px;
  font-size: 12px;
  color: var(--sage-dim);
+}
+
+.sidebar-foot .status.off {
+ color: var(--coral-text);
 }
 
 .sidebar-foot .hint {
@@ -700,7 +704,7 @@ h3 {
 
 .notice {
  background: var(--lime-pale);
- border: 2px dashed var(--edge);
+ border: 2px dashed var(--line);
  border-radius: var(--radius-sm);
  padding: 11px 14px;
 }
@@ -710,7 +714,7 @@ h3 {
  width: 14px;
  height: 14px;
  border: 2px solid var(--line);
- border-top-color: var(--edge);
+ border-top-color: var(--lime);
  border-radius: 50%;
  animation: spin 0.7s linear infinite;
 }
@@ -761,7 +765,7 @@ h3 {
 
 .tag.new {
  background: var(--leaf);
- color: var(--white);
+ color: #04240f;
 }
 
 .tag.loan {
@@ -786,7 +790,7 @@ h3 {
 
 .tag.outline {
  background: var(--tile);
- border: 1.5px solid var(--edge);
+ border: 1.5px solid var(--line);
  color: var(--text);
 }
 
@@ -871,7 +875,7 @@ button.dark .kbd {
 }
 
 .ring.low > span {
- color: #6b7a63;
+ color: var(--muted);
 }
 
 /* art placeholder for songs with no cover */
@@ -1080,7 +1084,12 @@ rt {
 }
 
 .cmdk li[aria-selected="true"] {
+ color: var(--ink);
  background: var(--lime);
+}
+
+.cmdk li[aria-selected="true"] .where {
+ color: inherit;
 }
 
 .cmdk .none {
@@ -1159,13 +1168,13 @@ rt {
 
 .chip:hover:not(:disabled) {
  background: var(--paper);
- border-color: var(--edge);
+ border-color: var(--faint);
 }
 
 .chip.on {
  background: var(--tile);
  color: var(--lime);
- border-color: var(--edge);
+ border-color: var(--lime);
 }
 
 .chip.mono {
@@ -1348,8 +1357,8 @@ rt {
 }
 
 .stage-bar .controls .lime {
- background: var(--lime);
- color: var(--ink);
+ background: var(--forest-3);
+ color: var(--on-forest);
  border: none;
  border-radius: 10px;
  padding: 7px 14px;
@@ -1365,11 +1374,6 @@ rt {
  padding: 7px 16px;
  font-weight: 800;
  font-size: 14px;
-}
-
-.stage-bar .controls .study:hover:not(:disabled) {
- background: var(--tile);
- border-color: var(--white);
 }
 
 .scrub {
@@ -1455,6 +1459,18 @@ rt {
  min-width: 0;
 }
 
+.song-key summary {
+ width: fit-content;
+ color: var(--muted);
+ font-size: 13px;
+ font-weight: 700;
+ cursor: pointer;
+}
+
+.song-key .legend {
+ margin-top: 8px;
+}
+
 .legend {
  display: flex;
  align-items: center;
@@ -1537,11 +1553,11 @@ rt {
  font-size: 10px;
  font-weight: 700;
  letter-spacing: 0.1em;
- background: var(--lime);
+ background: var(--canvas);
  border-radius: 999px;
  padding: 3px 9px;
  border: none;
- color: var(--ink);
+ color: var(--muted);
 }
 
 .lyric .jp-line {
@@ -1805,7 +1821,7 @@ rt {
 
 .word-card.songonly {
  background: var(--lime-pale);
- border: 2px dashed var(--edge);
+ border: 2px dashed var(--line);
  box-shadow: none;
 }
 
@@ -1884,8 +1900,8 @@ rt {
 }
 
 .spine button.on {
- background: var(--lime);
- color: var(--ink);
+ background: var(--forest-3);
+ color: var(--lime);
  font-weight: 800;
 }
 
@@ -2419,10 +2435,6 @@ rt {
  font-size: 17px;
 }
 
-.stage .transport .big-btn:hover:not(:disabled) {
- background: var(--tile);
-}
-
 .stage .stage-btn {
  background: transparent;
  color: var(--sage);
@@ -2517,7 +2529,7 @@ rt {
 }
 
 .songmap .row-song:focus-visible {
- outline: 2px solid var(--ink);
+ outline: 2px solid var(--lime);
  outline-offset: 2px;
 }
 

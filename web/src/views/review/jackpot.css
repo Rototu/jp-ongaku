@@ -168,12 +168,20 @@
 }
 
 .ph-prize .ph-print-peek {
-  height: 44px;
-  margin-top: 12px;
+  position: relative;
+  height: 60px;
+  margin-top: 8px;
   padding: 0 18px;
   border-radius: 30px;
   font-size: 18px;
   --fill: #194733;
+}
+
+/* The print shrinks on short screens; the target does not. */
+.ph-prize .ph-print-peek::after {
+  content: "";
+  position: absolute;
+  inset: -10px 0;
 }
 
 .ph-prize-worth {

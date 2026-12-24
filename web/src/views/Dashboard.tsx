@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCommands } from '../lib/shell';
 import { Furigana } from '../components/Furigana';
+import { RubyText, TitleText } from '../components/RubyText';
 import { duration, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
@@ -114,7 +115,7 @@ export function Dashboard({
         <div className="stack">
           <header className="pg-head">
             <h2>Easy to mix up</h2>
-            {!!trouble.data?.clusters?.length && (
+            {!!trouble.data?.leeches.length && (
               <button type="button" onClick={() => onReview({ leeches: true, title: 'Trouble drill' })}>
                 Drill
               </button>
@@ -143,14 +144,14 @@ export function Dashboard({
                 </div>
                 {line.romaji && <div className="romaji">{line.romaji}</div>}
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
-                  <span className="jps">{line.songTitle}</span> · missed {line.lapses}×
+                  <RubyText className="jps" text={line.songTitle} /> · missed {line.lapses}×
                 </div>
               </div>
               <button
                 type="button"
                 onClick={() => onOpenSong(line.songId)}
               >
-                Play
+                Open
               </button>
             </div>
           ))}
@@ -176,11 +177,7 @@ function SongMapRowView({
     >
       <span className="who">
         <span className="t">
-          {row.titleFurigana && row.titleFurigana.length > 0 ? (
-            <Furigana segments={row.titleFurigana} />
-          ) : (
-            row.title
-          )}
+          <TitleText text={row.title} furigana={row.titleFurigana} />
         </span>
       </span>
       <span className="cells">
@@ -203,9 +200,16 @@ function SongMapRowView({
 
 function Pair({ cluster }: { cluster: TroubleCluster }) {
   return (
-    <div className="pg-pair" title={cluster.reason ?? undefined}>
-      <b>{cluster.items.join(' ・ ')}</b>
+    <div className={cluster.items.join('').length > 10 ? 'pg-pair long' : 'pg-pair'}>
+      <b>
+        <RubyText text={cluster.items.join(' ⇄ ')} />
+      </b>
       <span>missed {cluster.lapses}×</span>
+      {cluster.reason && (
+        <q>
+          <RubyText text={cluster.reason} />
+        </q>
+      )}
     </div>
   );
 }

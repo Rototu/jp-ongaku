@@ -53,3 +53,11 @@ html.phone .cmdk li {
 html.phone .cmdk li .where {
   display: block;
 }
+
+/* Big enough for a thumb. */
+html.phone .chip,
+html.phone button.small,
+html.phone select,
+html.phone .songmap .row-song {
+  min-height: 44px;
+}

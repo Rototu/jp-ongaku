@@ -1,6 +1,6 @@
 import './song-tile.css';
 import type { ReactNode } from 'react';
-import { Furigana } from './Furigana';
+import { TitleText } from './RubyText';
 import { Art } from './bits';
 import { StarIcon } from './icons';
 import type { LibrarySong } from '../lib/api';
@@ -23,7 +23,7 @@ export function SongTile({
       <button type="button" className="song-tile-open" onClick={onOpen}>
         <Art youtubeId={song.youtubeId} seed={song.title} />
         <span className="song-tile-name">
-          {song.titleFurigana?.length ? <Furigana segments={song.titleFurigana} /> : song.title}
+          <TitleText text={song.title} furigana={song.titleFurigana} />
         </span>
       </button>
       {song.dueCards > 0 && <span className="song-tile-due">{song.dueCards}</span>}

@@ -6,7 +6,8 @@ import { useAsync, type AsyncState } from '../lib/useAsync';
 import { useCommands } from '../lib/shell';
 import { Booth, stageTheme, type Cue } from '../components/stage';
 import { cardsInMinutes, duration, estimateMinutes } from '../components/bits';
-import { TitleText } from '../components/Furigana';
+import { TitleText } from '../components/RubyText';
+import { RubyText } from '../components/RubyText';
 import { PlayIcon } from '../components/icons';
 import { SongTile } from '../components/SongTile';
 import { Week } from './today/Week';
@@ -200,9 +201,9 @@ export function Today({
           ))}
         </div>
 
-        {pair && (
+        {pair && !!trouble.data?.leeches.length && (
           <Extra
-            label={pair.items.join(' ・ ')}
+            label={<RubyText text={pair.items.join(' ⇄ ')} />}
             note={`Missed ${pair.lapses} time${pair.lapses === 1 ? '' : 's'}`}
             action="Drill"
             onClick={() => onReview({ leeches: true, title: 'Trouble drill' })}
@@ -247,7 +248,7 @@ function Extra({
   action,
   onClick,
 }: {
-  label: string;
+  label: ReactNode;
   note: string;
   action: string;
   onClick: () => void;

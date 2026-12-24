@@ -245,7 +245,8 @@ export function App() {
 
   return (
     <div className={`app${showTabs ? ' ph-has-tabs' : ''}`}>
-      {!phone && (
+      {/* The review covers the window, so the sidebar must not take the keyboard. */}
+      {!phone && view.name !== 'review' && (
         <aside className="sidebar">
           <div className="brand">
             <span className="note">

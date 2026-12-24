@@ -1,5 +1,5 @@
 import './stage/phone-stage.css';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { useBackToClose } from '../lib/useBackToClose';
 import { usePhone } from '../lib/usePhone';
 import { Furigana } from '../components/Furigana';
@@ -48,8 +48,8 @@ export function Stage({
   hooksJob,
   onClose,
 }: {
-  title: string;
-  artist: string;
+  title: ReactNode;
+  artist: ReactNode;
   lines: SongLine[];
   activeIdx: number;
   player: PlayerHandle | null;

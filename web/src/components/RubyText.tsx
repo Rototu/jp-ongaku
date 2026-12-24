@@ -43,6 +43,33 @@ export function RubyText({
   return <Furigana segments={segments} className={['ruby-text', className].filter(Boolean).join(' ')} />;
 }
 
+/**
+ * A song or artist name: ruby above, romaji below, with the readings looked up
+ * when the song did not bring its own.
+ */
+export function TitleText({
+  text,
+  furigana,
+  romaji,
+  className,
+  romajiClassName,
+}: {
+  text: string;
+  furigana?: FuriganaSegment[] | null;
+  romaji?: string | null;
+  className?: string;
+  romajiClassName?: string;
+}) {
+  return (
+    <>
+      <span className={className}>
+        {furigana && furigana.length > 0 ? <Furigana segments={furigana} /> : <RubyText text={text} />}
+      </span>
+      {romaji && <div className={romajiClassName ?? 'romaji'}>{romaji}</div>}
+    </>
+  );
+}
+
 /** Segments for `text`, or null while they are unknown or unnecessary. */
 function useRuby(text: string | null | undefined, songId: number | null): FuriganaSegment[] | null {
   // Cached per song, since the same words read differently from song to song.

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, type LibrarySong } from '../../lib/api';
 import { Pips } from '../../components/bits';
-import { Furigana } from '../../components/Furigana';
+import { TitleText } from '../../components/RubyText';
 import { CrossIcon } from '../../components/icons';
 import { SongTile } from '../../components/SongTile';
 import type { SongMapRow } from '../../../../shared/types';
@@ -49,7 +49,11 @@ export function SongCard({
           </>
         ) : (
           <>
-            <span>{song.artistFurigana?.length ? <Furigana segments={song.artistFurigana} /> : song.artist}</span>
+            {song.analyzed ? (
+              <TitleText text={song.artist} furigana={song.artistFurigana} />
+            ) : (
+              <em>Not explained yet</em>
+            )}
             <button type="button" aria-label={`Delete ${song.title}`} onClick={() => setConfirming(true)}>
               <CrossIcon />
             </button>
