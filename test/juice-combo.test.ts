@@ -33,6 +33,14 @@ describe('juice combo reducer', () => {
     expect(initialJuice()).toEqual({ combo: 0, best: 0, fever: false, xp: 0 });
   });
 
+  test('a round carries on the last one: same combo, fever still on, its own best', () => {
+    expect(initialJuice(4).fever).toBe(false);
+    const { state } = reduceJuice(initialJuice(12), answer({}));
+    expect(state).toMatchObject({ combo: 13, best: 13, fever: true });
+    const missed = reduceJuice(initialJuice(12), answer({ correct: false }));
+    expect(missed).toMatchObject({ comboBroken: true, state: { combo: 0, best: 0, fever: false } });
+  });
+
   test('checked correct not peeked builds combo, best and xp', () => {
     const result = reduceJuice(initialJuice(), answer({ xp: 12 }));
     expect(result.state).toEqual({ combo: 1, best: 1, fever: false, xp: 12 });

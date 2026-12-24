@@ -181,12 +181,14 @@ export function Review({
       setChosen(null);
       setAnswered({ correct: 0, total: 0 });
       setLearned(0);
-      juiceRef.current = initialJuice();
-      setJuice(initialJuice());
+      const carried = initialJuice(res.combo);
+      juiceRef.current = carried;
+      setJuice(carried);
       peekedEver.current = false;
       pendingFacts.current = null;
       endMoments();
-      beatClock.rest(now());
+      if (carried.combo > 0) beatClock.hit(stageFor(carried.combo), now());
+      else beatClock.rest(now());
       setCue(null);
       setSessionXp(0);
       setBestCombo(0);
@@ -580,6 +582,14 @@ export function Review({
       pos,
     ],
   );
+
+  // A wrong pick has only one grade, so leaving before "Again" still counts it.
+  // Otherwise quitting would save the combo it just broke.
+  const onLeave = useRef(() => {});
+  onLeave.current = () => {
+    if (missed) grade(0, given);
+  };
+  useEffect(() => () => onLeave.current(), []);
 
   const lineId = card && (session?.jackpots?.[card.id]?.line?.id ?? card.lineId);
   const breakdown = (lineId && session?.lines?.[lineId]) || null;

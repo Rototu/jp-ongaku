@@ -388,6 +388,16 @@ export function grade(
   };
 }
 
+/** The combo as the last app-checked answer left it. It lasts until a miss, however long ago that answer was. */
+export function currentCombo(): number {
+  const last = getDb()
+    .query<{ combo: number }, []>(
+      `SELECT combo FROM xp_events WHERE mode = 'checked' ORDER BY ts DESC, id DESC LIMIT 1`,
+    )
+    .get();
+  return last?.combo ?? 0;
+}
+
 export function stats(): Stats {
   const db = getDb();
   const now = nowIso();
@@ -463,6 +473,7 @@ export function stats(): Stats {
     weeklyReviews: reviewsPerWeek(52),
     dailyListenSec: listeningPerDay(7),
     bestCombo,
+    combo: currentCombo(),
     xp: { total: totalXp, ...levelFor(totalXp) },
   };
 }

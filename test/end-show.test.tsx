@@ -33,6 +33,15 @@ describe('the dare before a set', () => {
     [30, 3, { combo: 20, stage: 4 }],
     [4, 0, null],
   ] as const)('%d cards against a record of %d', (cards, record, dare) => expect(setDare(cards, record)).toEqual(dare));
+
+  test.each([
+    [10, 30, 8, { combo: 15, stage: 3 }],
+    [10, 12, 8, { combo: 12, stage: null }],
+    [10, 12, 12, { combo: 20, stage: 4 }],
+    [2, 12, 12, null],
+    [10, 40, 25, null],
+  ] as const)('%d cards against a record of %d, already on %d', (cards, record, combo, dare) =>
+    expect(setDare(cards, record, combo)).toEqual(dare));
 });
 
 describe('the record', () => {

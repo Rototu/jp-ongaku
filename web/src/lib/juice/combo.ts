@@ -1,3 +1,5 @@
+import { STAGE_AT } from './stage';
+
 export interface JuiceState {
   combo: number;
   best: number;
@@ -20,8 +22,9 @@ export interface JuiceResult {
   comboBroken: boolean;
 }
 
-export function initialJuice(): JuiceState {
-  return { combo: 0, best: 0, fever: false, xp: 0 };
+/** The start of a round, on the combo the last one ended with. `best` is this round's own, so it starts over. */
+export function initialJuice(combo = 0): JuiceState {
+  return { combo, best: 0, fever: combo >= STAGE_AT[1], xp: 0 };
 }
 
 /**

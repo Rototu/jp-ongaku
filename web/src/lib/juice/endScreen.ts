@@ -26,11 +26,13 @@ export function dareFor(bestCombo: number, previousRecord: number): SetDare {
 
 /**
  * What a set of this many cards is worth trying for: the record when there are enough
- * cards to beat it, or the highest stage in reach. A record below Fever is no dare.
+ * cards to beat it, or the highest stage in reach. A record below Fever is no dare,
+ * and neither is anything the running combo already has.
  */
-export function setDare(cards: number, record: number): SetDare | null {
+export function setDare(cards: number, record: number, combo = 0): SetDare | null {
   const best = nonNegativeInt(record);
-  if (best >= STAGE_AT[1] && cards > best) return { combo: best, stage: null };
-  const stage = stageFor(cards);
-  return stage === 0 ? null : { combo: STAGE_AT[stage], stage };
+  const reach = combo + cards;
+  if (best >= STAGE_AT[1] && best > combo && reach > best) return { combo: best, stage: null };
+  const stage = stageFor(reach);
+  return stage <= stageFor(combo) ? null : { combo: STAGE_AT[stage], stage };
 }
