@@ -3,6 +3,7 @@ import { App } from './App';
 import { outbox } from './lib/api';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import './styles.css';
+import './styles/shell.css';
 import './styles/phone.css';
 
 const root = document.getElementById('root');

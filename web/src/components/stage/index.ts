@@ -1,3 +1,4 @@
+export { Booth } from './Booth';
 /** The live show: the sloth, its set and its crowd, all moving on the shared beat clock. */
 export { Backdrop, Desk } from './Backdrop';
 export { Crowd } from './Crowd';

@@ -1,6 +1,7 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-export const PHONE_QUERY = '(max-width: 720px)';
+/** A phone upright, or on its side: wide then, but short and without a mouse. */
+export const PHONE_QUERY = '(max-width: 720px), (hover: none) and (pointer: coarse) and (max-height: 540px)';
 
 function subscribe(onChange: () => void): () => void {
   if (typeof window === 'undefined') {
@@ -15,7 +16,7 @@ function getSnapshot(): boolean {
   return window.matchMedia(PHONE_QUERY).matches;
 }
 
-/** True while the viewport is phone-width. False during SSR. */
+/** True on a phone, either way up. False during SSR. */
 export function usePhone(): boolean {
   return useSyncExternalStore(subscribe, getSnapshot, () => false);
 }

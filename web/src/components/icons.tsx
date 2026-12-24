@@ -46,3 +46,13 @@ export const DiscIcon = icon(
   </>,
 );
 export const CrownIcon = icon(<path d="M3 6l5 5 4-8 4 8 5-5-3 12H6zm4 15h10" />);
+export const HomeIcon = icon(<path d="M3 11.5 12 4l9 7.5M6 9.5V20h12V9.5M10 20v-6h4v6" />);
+export const CardsIcon = icon(<path d="M9 3h11v14H9zM5 7H4v14h11v-1" />);
+export const ChartIcon = icon(<path d="M4 20v-6m5.3 6V9m5.4 11v-8M20 20V4" />);
+export const GearIcon = icon(
+  <>
+    <circle cx="12" cy="12" r="3.2" />
+    <path d="M12 2.5v3m0 13v3M2.5 12h3m13 0h3M5.3 5.3l2.1 2.1m9.2 9.2 2.1 2.1m0-13.4-2.1 2.1m-9.2 9.2-2.1 2.1" />
+  </>,
+);
+export const MenuIcon = icon(<path d="M5 12h.01M12 12h.01M19 12h.01" strokeWidth="4.5" />);

@@ -1,0 +1,81 @@
+/* The sloth at the decks, in front of a crowd. The parent sets the height, and
+   --act scales the act: 1 is drawn for a set 241px tall. */
+.ph-booth {
+  --act: 1;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--show-sky);
+}
+
+.ph-booth > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.ph-booth-sloth,
+.ph-booth-desk {
+  position: absolute;
+  scale: var(--act);
+  transform-origin: 100% 0;
+}
+
+.ph-booth-sloth {
+  right: -23px;
+  top: 0;
+  width: 320px;
+  height: 241px;
+}
+
+.ph-booth-desk {
+  right: -16px;
+  top: calc(154px * var(--act));
+  width: 298px;
+  line-height: 0;
+}
+
+.ph-booth-crowd {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 118px;
+}
+
+/* A set taller than its act stands the act on the floor. */
+.ph-booth-floor .ph-booth-sloth { top: calc(100% - 241px * var(--act)); }
+.ph-booth-floor .ph-booth-desk { top: calc(100% - 87px * var(--act)); }
+
+.ph-slab {
+  padding: 5px 13px 6px;
+  background: var(--show-color);
+  color: var(--show-ink);
+  box-shadow: 3px 4px 0 var(--show-ink);
+  font: 400 26px/1.08 var(--heavy);
+  letter-spacing: -0.045em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  transform: skew(-10deg);
+}
+
+.ph-lamps {
+  flex: 1;
+  display: flex;
+  gap: 6px;
+  margin-right: 9px;
+  transform: skewX(-13deg);
+}
+
+.ph-lamps i {
+  flex: 1;
+  height: 12px;
+  border-radius: 3px;
+  background: #244634;
+}
+
+.ph-lamps i.on {
+  background: var(--show-color);
+  box-shadow: 0 0 14px color-mix(in srgb, var(--show-color) 28%, transparent);
+}

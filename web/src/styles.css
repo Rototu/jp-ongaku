@@ -1,70 +1,104 @@
 /*
- * jp-ongaku — "Ongaku, turned up."
- *
- * Dark forest chrome, paper canvas, one loud lime. Cards are outlined in ink and
- * offset by a hard shadow rather than blurred, so the whole app reads as printed
- * matter with a stage light on it.
+ * jp-ongaku: one dark room with a stage in it. Paper is only for what is read,
+ * and lime is for the one thing to press.
  */
 
 :root {
- /* surfaces */
- --paper: #f3f4ec;
- --canvas: #e7eade;
- --white: #fff;
- --ink: #0b1710;
- --ink-soft: #071b10;
+ --show-room: #04150c;
+ --show-tile: #152f22;
+ --show-lime: #c8f24a;
+ --show-coral: #ff8d80;
+ --show-soft: #9dbfa8;
+ --show-paper: #f3f4ec;
+ --show-ink: #0b1710;
+ --show-bar: #061b11;
 
- /* forest chrome */
- --forest: #0b2e1c;
- --forest-2: #123c26;
+ /* surfaces */
+ --paper: var(--show-room);
+ --canvas: #0d2519;
+ --tile: var(--show-tile);
+ --white: var(--show-paper);
+ --ink: var(--show-ink);
+ --edge: transparent;
+
+ --forest: var(--show-bar);
+ --forest-2: var(--show-tile);
  --forest-3: #2f5a41;
  --forest-4: #103520;
- --stage: #04150c;
+ --stage: var(--show-room);
 
  /* accents */
  --lime: #c8f24a;
- --lime-pale: #eefbc6;
+ --lime-pale: #1d3a24;
  --leaf: #14b866;
- --leaf-dark: #0e8f4f;
+ --leaf-dark: #7fd9a2;
  --mint: #7fd9a2;
- --mint-pale: #dff7e7;
+ --mint-pale: #17402b;
  --coral: #ff6b5a;
  --coral-ink: #3a0d07;
- --coral-text: #c33a29;
- --coral-pale: #ffe3df;
+ --coral-text: #ff8d80;
+ --coral-pale: #371d17;
  --amber: #ffb02e;
  --amber-ink: #3d2500;
- --amber-pale: #fff3d6;
+ --amber-pale: #30280f;
+ --amber-text: #ffd080;
 
  /* text */
- --text: #0b1710;
- --muted: #4a5c50;
- --faint: #8a9a8f;
- --line: #dfe3d6;
+ --text: var(--show-paper);
+ --muted: #b9d0bf;
+ --faint: #8fb09a;
+ --line: #244634;
  --sage: #9dbfa8;
- --sage-dim: #7fa78c;
- --sage-deep: #4f7a5e;
+ --sage-dim: #8fb09a;
+ --sage-deep: #8fb09a;
  --on-forest: #e8f3e6;
 
  /* the bar under a word: how well it is known. One pair for the legend and the
      lyrics both, so the key cannot drift from the thing it explains. */
- --mastery-track: rgba(11, 23, 16, 0.14);
- --mastery-fill: #4a5c50;
+ --mastery-track: #ffffff24;
+ --mastery-fill: #cfe3d4;
 
- --radius: 16px;
- --radius-lg: 20px;
- --radius-sm: 12px;
- --shadow: 4px 4px 0 rgba(11, 23, 16, 0.16);
- --shadow-lg: 6px 6px 0 rgba(11, 23, 16, 0.16);
- --shadow-ink: 4px 4px 0 var(--ink);
+ --radius: 18px;
+ --radius-lg: 24px;
+ --radius-sm: 14px;
 
- --disp: "Bricolage Grotesque", system-ui, sans-serif;
- --body: "Plus Jakarta Sans", system-ui, -apple-system, sans-serif;
+ --heavy: "Archivo Black", "Arial Black", sans-serif;
+ --plain: "Helvetica Neue", Roboto, Arial, sans-serif;
+ --disp: var(--heavy);
+ --body: var(--plain);
  --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
- --jp: "Zen Maru Gothic", "Noto Sans JP", system-ui, sans-serif;
- --jps: "Noto Sans JP", system-ui, sans-serif;
+ --jp: "Noto Sans JP", "Hiragino Sans", system-ui, sans-serif;
+ --jps: var(--jp);
 
- --sidebar-w: 236px;
+ --sidebar-w: 208px;
+
+ color-scheme: dark;
+ /* Archivo Black has one weight. Do not let the browser thicken it. */
+ font-synthesis-weight: none;
+}
+
+/* A sheet of paper in the dark room: lyrics, and what explains them. */
+.on-paper {
+ --paper: var(--show-paper);
+ --canvas: #e3e9dd;
+ --tile: #fff;
+ --edge: #cad2c8;
+ --lime-pale: #e4f3c4;
+ --leaf-dark: #0c6438;
+ --mint-pale: #dcebd5;
+ --coral-text: #b03424;
+ --coral-pale: #ffe3df;
+ --amber-pale: #fbefd0;
+ --amber-text: #6d4a06;
+ --text: var(--show-ink);
+ --muted: #405248;
+ --faint: #5b7567;
+ --line: #cad2c8;
+ --mastery-track: #0b171024;
+ --mastery-fill: #405248;
+ background: var(--paper);
+ color: var(--text);
+ color-scheme: light;
 }
 
 * {
@@ -158,9 +192,9 @@ a:hover {
 button {
  font: inherit;
  cursor: pointer;
- background: var(--white);
- color: var(--ink);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ color: var(--text);
+ border: 2px solid var(--edge);
  border-radius: var(--radius-sm);
  padding: 9px 15px;
  font-weight: 700;
@@ -187,18 +221,16 @@ button:disabled {
 
 button.primary {
  background: var(--lime);
- border-color: var(--ink);
- box-shadow: var(--shadow-ink);
+ color: var(--ink);
 }
 
 button.primary:hover:not(:disabled) {
  transform: translate(2px, 2px);
- box-shadow: 2px 2px 0 var(--ink);
  background: var(--lime);
 }
 
 button.dark {
- background: var(--ink);
+ background: var(--tile);
  color: var(--lime);
 }
 
@@ -213,7 +245,7 @@ button.coral {
 }
 
 button.coral:hover:not(:disabled) {
- background: var(--ink);
+ background: var(--tile);
  color: var(--coral);
 }
 
@@ -226,8 +258,8 @@ button.ghost {
 
 button.ghost:hover:not(:disabled) {
  background: transparent;
- border-color: var(--ink);
- color: var(--ink);
+ border-color: var(--edge);
+ color: var(--text);
 }
 
 button.small {
@@ -252,7 +284,7 @@ button.icon-star {
 button.icon-star .ph-icon {
  display: block;
  fill: currentColor;
- stroke: var(--ink);
+ stroke: var(--faint);
 }
 
 button.icon-star:hover:not(:disabled) {
@@ -262,6 +294,10 @@ button.icon-star:hover:not(:disabled) {
 
 button.icon-star.on {
  color: var(--amber);
+}
+
+button.icon-star.on .ph-icon {
+ stroke: var(--amber);
 }
 
 /* on-forest buttons, used in the sidebar and the dark bars */
@@ -290,9 +326,9 @@ input,
 textarea,
 select {
  font: inherit;
- color: var(--ink);
+ color: var(--text);
  background: var(--paper);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: var(--radius-sm);
  padding: 10px 13px;
  width: 100%;
@@ -352,13 +388,12 @@ select:focus {
  height: 36px;
  border-radius: 11px;
  background: var(--lime);
- color: var(--forest);
+ color: var(--ink);
  display: flex;
  align-items: center;
  justify-content: center;
  font-size: 21px;
  font-weight: 800;
- animation: wob 4s ease-in-out infinite;
  flex-shrink: 0;
 }
 
@@ -400,33 +435,6 @@ select:focus {
  width: 100%;
 }
 
-.sidebar nav button .dot {
- width: 8px;
- height: 8px;
- border-radius: 50%;
- background: var(--forest-3);
- flex-shrink: 0;
-}
-
-.sidebar nav button:hover:not(:disabled) {
- background: var(--forest-2);
- color: var(--white);
-}
-
-.sidebar nav button.active {
- background: var(--lime);
- color: var(--forest);
- font-weight: 800;
-}
-
-.sidebar nav button.active .dot {
- background: var(--forest);
-}
-
-.sidebar nav .spacer {
- flex: 1;
-}
-
 .badge {
  font-family: var(--mono);
  font-size: 11px;
@@ -446,11 +454,6 @@ select:focus {
 .badge.bad {
  background: var(--coral);
  color: var(--coral-ink);
-}
-
-.sidebar nav button.active .badge {
- background: transparent;
- color: var(--forest);
 }
 
 .rail-slot {
@@ -480,53 +483,6 @@ select:focus {
  text-transform: uppercase;
 }
 
-.streak-head {
- display: flex;
- align-items: center;
- gap: 8px;
-}
-
-.streak-head .n {
- font-family: var(--disp);
- font-size: 26px;
- font-weight: 800;
- color: var(--lime);
- letter-spacing: -0.02em;
-}
-
-.streak-head small {
- font-size: 12px;
- color: var(--sage-dim);
- line-height: 1.2;
-}
-
-.streak-bars {
- display: flex;
- gap: 4px;
-}
-
-.streak-bars span {
- flex: 1;
- height: 22px;
- border-radius: 5px;
- background: var(--forest);
-}
-
-.streak-bars span.on {
- background: var(--leaf);
-}
-
-.streak-bars span.dim {
- background: var(--leaf-dark);
-}
-
-.streak-bars span.today {
- background: var(--lime);
- box-shadow:
-  0 0 0 2px var(--forest),
-  0 0 0 3.5px var(--lime);
-}
-
 .sidebar-foot {
  margin-top: auto;
  display: flex;
@@ -540,18 +496,6 @@ select:focus {
  gap: 8px;
  font-size: 12px;
  color: var(--sage-dim);
-}
-
-.sidebar-foot .status .dot {
- width: 7px;
- height: 7px;
- border-radius: 50%;
- background: var(--leaf);
- flex-shrink: 0;
-}
-
-.sidebar-foot .status.off .dot {
- background: var(--forest-3);
 }
 
 .sidebar-foot .hint {
@@ -681,7 +625,7 @@ h3 {
 .mnemo {
  margin-top: 7px;
  padding-top: 7px;
- border-top: 1px solid rgba(0, 0, 0, 0.1);
+ border-top: 1px solid var(--line);
  display: flex;
  flex-direction: column;
  gap: 5px;
@@ -691,11 +635,10 @@ h3 {
 }
 
 .card {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: var(--radius);
  padding: 16px 18px;
- box-shadow: var(--shadow);
 }
 
 .card.flat {
@@ -757,7 +700,7 @@ h3 {
 
 .notice {
  background: var(--lime-pale);
- border: 2px dashed var(--ink);
+ border: 2px dashed var(--edge);
  border-radius: var(--radius-sm);
  padding: 11px 14px;
 }
@@ -767,7 +710,7 @@ h3 {
  width: 14px;
  height: 14px;
  border: 2px solid var(--line);
- border-top-color: var(--ink);
+ border-top-color: var(--edge);
  border-radius: 50%;
  animation: spin 0.7s linear infinite;
 }
@@ -851,14 +794,14 @@ h3 {
 }
 
 .tag.ink {
- background: var(--ink);
+ background: var(--tile);
  color: var(--lime);
 }
 
 .tag.outline {
- background: var(--white);
- border: 1.5px solid var(--ink);
- color: var(--ink);
+ background: var(--tile);
+ border: 1.5px solid var(--edge);
+ color: var(--text);
 }
 
 .kbd {
@@ -916,7 +859,7 @@ button.dark .kbd {
  width: 16px;
  height: 16px;
  border-radius: 50%;
- background: var(--white);
+ background: var(--tile);
  font-family: var(--mono);
  font-size: 8px;
  font-weight: 800;
@@ -949,7 +892,7 @@ button.dark .kbd {
 .art {
  border-radius: 12px;
  flex-shrink: 0;
- border: 1.5px solid var(--ink);
+ border: 1.5px solid var(--edge);
  background: repeating-linear-gradient(135deg, #dfe3d6 0 7px, #eef1e6 7px 14px);
  display: flex;
  align-items: flex-end;
@@ -1022,19 +965,19 @@ button.dark .kbd {
  background: var(--canvas) !important;
 }
 .k1 {
- background: var(--lime) !important;
+ background: #1f5a3c !important;
 }
 .k2 {
- background: var(--mint) !important;
+ background: #1f8a54 !important;
 }
 .k3 {
- background: var(--leaf) !important;
+ background: #3fbf6f !important;
 }
 .k4 {
- background: var(--leaf-dark) !important;
+ background: #8fdc62 !important;
 }
 .k5 {
- background: var(--forest) !important;
+ background: var(--show-lime) !important;
 }
 .kbad {
  background: var(--coral) !important;
@@ -1091,25 +1034,6 @@ rt {
 
 /* ── command palette (⌘K) ────────────────────────────────────────────────── */
 
-.cmdk-hint {
- display: flex;
- align-items: center;
- gap: 8px;
- background: var(--white);
- border: 2px solid var(--ink);
- border-radius: var(--radius-sm);
- padding: 8px 12px;
- box-shadow: 3px 3px 0 var(--ink);
- font-size: 14px;
- color: var(--muted);
- font-weight: 500;
-}
-
-.cmdk-hint:hover:not(:disabled) {
- background: var(--lime);
- color: var(--ink);
-}
-
 .cmdk-back {
  position: fixed;
  inset: 0;
@@ -1124,17 +1048,16 @@ rt {
 .cmdk {
  width: min(620px, 100%);
  background: var(--paper);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: var(--radius-lg);
- box-shadow: 10px 10px 0 rgba(4, 21, 12, 0.4);
  overflow: hidden;
 }
 
 .cmdk input {
  border: none;
  border-radius: 0;
- border-bottom: 2px solid var(--ink);
- background: var(--white);
+ border-bottom: 2px solid var(--edge);
+ background: var(--tile);
  font-size: 18px;
  padding: 16px 18px;
 }
@@ -1183,13 +1106,12 @@ rt {
 
 .setlist {
  background: var(--forest);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: 22px;
  padding: 26px 28px;
  display: flex;
  gap: 28px;
  align-items: center;
- box-shadow: 6px 6px 0 var(--ink);
  position: relative;
  overflow: hidden;
  color: var(--on-forest);
@@ -1243,10 +1165,9 @@ rt {
  letter-spacing: 0.06em;
  background: var(--forest-2);
  color: var(--sage-dim);
- border: 1.5px solid var(--ink);
+ border: 1.5px solid var(--edge);
  border-radius: 999px;
  padding: 3px 9px;
- box-shadow: 2px 2px 0 var(--ink-soft);
 }
 
 .setlist .pill.star {
@@ -1264,9 +1185,8 @@ rt {
  flex: 1;
  min-width: 180px;
  background: var(--forest-2);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: 14px;
- box-shadow: 4px 4px 0 var(--ink-soft);
  padding: 14px;
  display: flex;
  flex-direction: column;
@@ -1324,12 +1244,11 @@ rt {
 .setlist .go .start {
  background: var(--lime);
  color: var(--ink);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: var(--radius);
  padding: 20px 18px;
  font-weight: 800;
  font-size: 19px;
- box-shadow: 5px 5px 0 var(--ink-soft);
  display: flex;
  flex-direction: column;
  gap: 4px;
@@ -1339,7 +1258,6 @@ rt {
 
 .setlist .go .start:hover:not(:disabled) {
  transform: translate(2px, 2px);
- box-shadow: 3px 3px 0 var(--ink-soft);
 }
 
 .setlist .go .start small {
@@ -1351,12 +1269,10 @@ rt {
 }
 
 .setlist .go .forest {
- box-shadow: 3px 3px 0 var(--ink-soft);
 }
 
 .setlist .go .forest:hover:not(:disabled) {
  transform: translate(2px, 2px);
- box-shadow: 1px 1px 0 var(--ink-soft);
 }
 
 .today-cols {
@@ -1376,11 +1292,10 @@ rt {
  display: flex;
  align-items: center;
  gap: 16px;
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: 18px;
  padding: 14px;
- box-shadow: var(--shadow);
  flex-wrap: wrap;
 }
 
@@ -1416,7 +1331,7 @@ rt {
  align-items: center;
  gap: 14px;
  background: var(--lime-pale);
- border: 2px dashed var(--ink);
+ border: 2px dashed var(--edge);
  border-radius: 18px;
  padding: 14px 16px;
  flex-wrap: wrap;
@@ -1434,11 +1349,10 @@ rt {
 }
 
 .stat-tile {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: var(--radius);
  padding: 14px;
- box-shadow: 3px 3px 0 rgba(11, 23, 16, 0.16);
 }
 
 .stat-tile .value {
@@ -1468,7 +1382,7 @@ rt {
 
 .stat-tile.forest {
  background: var(--forest);
- border-color: var(--ink);
+ border-color: var(--edge);
 }
 
 .stat-tile.forest .value {
@@ -1481,7 +1395,6 @@ rt {
 
 .stat-tile.bad {
  border-color: var(--coral);
- box-shadow: 4px 4px 0 var(--coral);
 }
 
 .stat-tile.bad .value {
@@ -1490,9 +1403,8 @@ rt {
 
 .week-chart {
  background: var(--forest);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: 18px;
- box-shadow: var(--shadow-ink);
  padding: 16px;
  display: flex;
  flex-direction: column;
@@ -1527,7 +1439,7 @@ rt {
 }
 
 .trouble-card {
- background: var(--white);
+ background: var(--tile);
  border: 2px solid var(--coral);
  border-radius: 18px;
  padding: 14px 16px;
@@ -1564,17 +1476,16 @@ rt {
  border-radius: 10px;
  padding: 9px 11px;
  font-size: 12.5px;
- color: #3a4a34;
+ color: var(--muted);
 }
 
 /* ── 02 · Songs ──────────────────────────────────────────────────────────── */
 
 .import-card {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: 22px;
  padding: 24px 26px;
- box-shadow: var(--shadow-lg);
  display: flex;
  flex-direction: column;
  gap: 14px;
@@ -1593,7 +1504,7 @@ rt {
  display: flex;
  align-items: center;
  gap: 12px;
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: 14px;
  padding: 0 16px;
  background: var(--paper);
@@ -1622,7 +1533,6 @@ rt {
  padding: 0 26px;
  font-size: 17px;
  font-weight: 800;
- box-shadow: var(--shadow-ink);
 }
 
 .chips {
@@ -1642,18 +1552,18 @@ rt {
  border: 1.5px solid var(--line);
  border-radius: 999px;
  padding: 6px 12px;
- color: var(--ink);
+ color: var(--text);
 }
 
 .chip:hover:not(:disabled) {
  background: var(--paper);
- border-color: var(--ink);
+ border-color: var(--edge);
 }
 
 .chip.on {
- background: var(--ink);
+ background: var(--tile);
  color: var(--lime);
- border-color: var(--ink);
+ border-color: var(--edge);
 }
 
 .chip.mono {
@@ -1685,7 +1595,6 @@ rt {
  background: var(--forest-2);
  border-color: var(--forest-3);
  color: var(--sage);
- box-shadow: 2px 2px 0 var(--ink-soft);
 }
 
 .chip.dark:hover:not(:disabled) {
@@ -1693,7 +1602,6 @@ rt {
  border-color: var(--lime);
  color: var(--lime);
  transform: translate(1px, 1px);
- box-shadow: 1px 1px 0 var(--ink-soft);
 }
 
 .chip.dark.on {
@@ -1764,7 +1672,7 @@ rt {
 }
 
 .spelling-switch[aria-checked="true"] i::after {
- background: var(--ink);
+ background: var(--tile);
  transform: translateX(18px);
 }
 
@@ -1777,7 +1685,7 @@ rt {
 .rail-card .chip.on {
  background: var(--lime);
  border-color: var(--lime);
- color: var(--forest);
+ color: var(--ink);
 }
 
 .rail-card .chip.star.on {
@@ -1835,7 +1743,7 @@ rt {
  align-items: center;
  gap: 14px;
  background: var(--lime-pale);
- border: 1.5px solid var(--ink);
+ border: 1.5px solid var(--edge);
  border-radius: var(--radius-sm);
  padding: 10px 14px;
 }
@@ -1845,7 +1753,7 @@ rt {
  height: 48px;
  object-fit: cover;
  border-radius: 8px;
- border: 1.5px solid var(--ink);
+ border: 1.5px solid var(--edge);
  flex-shrink: 0;
 }
 
@@ -1879,11 +1787,10 @@ rt {
 }
 
 .song-card {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: 18px;
  padding: 14px;
- box-shadow: var(--shadow);
  display: flex;
  flex-direction: column;
  gap: 11px;
@@ -1892,9 +1799,8 @@ rt {
 }
 
 .song-card:hover {
- background: var(--white);
+ background: var(--tile);
  transform: translate(2px, 2px);
- box-shadow: 2px 2px 0 rgba(11, 23, 16, 0.16);
 }
 
 .song-card.quiet {
@@ -1947,7 +1853,7 @@ rt {
 }
 
 .stage-bar {
- background: var(--ink);
+ background: var(--tile);
  padding: 14px 24px;
  display: flex;
  gap: 20px;
@@ -2026,7 +1932,7 @@ rt {
 }
 
 .stage-bar .controls .study:hover:not(:disabled) {
- background: var(--white);
+ background: var(--tile);
  border-color: var(--white);
 }
 
@@ -2082,7 +1988,7 @@ rt {
  height: 14px;
  border-radius: 50%;
  background: var(--lime);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
 }
 
 .scrub .track .mark {
@@ -2166,9 +2072,8 @@ rt {
 
 .lyric.active {
  padding: 16px 18px;
- background: var(--white);
- border: 2px solid var(--ink);
- box-shadow: 5px 5px 0 rgba(11, 23, 16, 0.16);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: 18px;
 }
 
@@ -2223,7 +2128,7 @@ rt {
 
 .lyric.active .translation {
  font-size: 17px;
- color: var(--ink);
+ color: var(--text);
  font-weight: 600;
  margin-top: 8px;
 }
@@ -2244,7 +2149,7 @@ rt {
  padding: 8px 12px;
  margin-top: 8px;
  font-size: 13.5px;
- color: #6d4a06;
+ color: var(--amber-text);
 }
 
 .note-chip b {
@@ -2384,12 +2289,12 @@ rt {
  font-size: 17px;
  font-weight: 700;
  margin-top: 6px;
- color: var(--ink);
+ color: var(--text);
 }
 
 .chunk-detail .explanation {
  font-size: 14.5px;
- color: #3a4a34;
+ color: var(--muted);
  margin-top: 4px;
  text-wrap: pretty;
 }
@@ -2408,7 +2313,7 @@ rt {
  align-items: center;
  gap: 12px;
  background: var(--lime-pale);
- border: 2px solid var(--ink);
+ border: 2px solid var(--edge);
  border-radius: var(--radius-sm);
  padding: 10px 14px;
  flex-wrap: wrap;
@@ -2419,7 +2324,7 @@ rt {
  min-width: 120px;
  height: 7px;
  border-radius: 999px;
- background: var(--white);
+ background: var(--tile);
  overflow: hidden;
 }
 
@@ -2431,7 +2336,7 @@ rt {
 /* word garden */
 .garden {
  background: var(--canvas);
- border-left: 2px solid var(--ink);
+ border-left: 2px solid var(--edge);
  padding: 22px;
  display: flex;
  flex-direction: column;
@@ -2452,11 +2357,10 @@ rt {
 }
 
 .word-card {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: var(--radius);
  padding: 12px;
- box-shadow: 3px 3px 0 rgba(11, 23, 16, 0.14);
  display: flex;
  flex-direction: column;
  gap: 6px;
@@ -2465,7 +2369,7 @@ rt {
 
 .word-card.songonly {
  background: var(--lime-pale);
- border: 2px dashed var(--ink);
+ border: 2px dashed var(--edge);
  box-shadow: none;
 }
 
@@ -2506,8 +2410,8 @@ rt {
 }
 
 .bulk-add {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: var(--radius);
  padding: 14px;
  display: flex;
@@ -2545,7 +2449,7 @@ rt {
 
 .spine button.on {
  background: var(--lime);
- color: var(--forest);
+ color: var(--ink);
  font-weight: 800;
 }
 
@@ -2926,7 +2830,7 @@ rt {
  /* Wider than the word alone needs: the kanji column now carries two memory
      hooks per character, and squeezing them makes them unreadable. */
  width: min(860px, 94vw);
- background: var(--ink);
+ background: var(--tile);
  border: 1.5px solid var(--lime);
  border-radius: 18px;
  padding: 14px 18px;
@@ -3080,7 +2984,7 @@ rt {
 }
 
 .stage .transport .big-btn:hover:not(:disabled) {
- background: var(--white);
+ background: var(--tile);
 }
 
 .stage .stage-btn {
@@ -3143,7 +3047,6 @@ rt {
 
 .stat-row .stat-tile {
  padding: 16px 18px;
- box-shadow: var(--shadow);
 }
 
 .stat-row .stat-tile .value {
@@ -3165,11 +3068,10 @@ rt {
 }
 
 .songmap {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: var(--radius-lg);
  padding: 20px 22px;
- box-shadow: 5px 5px 0 rgba(11, 23, 16, 0.16);
  display: flex;
  flex-direction: column;
  gap: 14px;
@@ -3262,7 +3164,7 @@ rt {
 
 .songmap .row-song:hover .chev,
 .songmap .row-song:active .chev {
- color: var(--ink);
+ color: var(--text);
 }
 
 .year-grid {
@@ -3278,17 +3180,17 @@ rt {
 }
 
 .year-grid span.w1 {
- background: var(--leaf-dark);
+ background: #1f8a54;
 }
 .year-grid span.w2 {
- background: var(--leaf);
+ background: #8fdc62;
 }
 .year-grid span.w3 {
  background: var(--lime);
 }
 
 .cluster {
- background: var(--white);
+ background: var(--tile);
  border: 2px solid var(--line);
  border-radius: 18px;
  padding: 15px 17px;
@@ -3324,11 +3226,10 @@ rt {
 }
 
 .replay {
- background: var(--white);
- border: 2px solid var(--ink);
+ background: var(--tile);
+ border: 2px solid var(--edge);
  border-radius: 18px;
  padding: 15px 17px;
- box-shadow: var(--shadow);
  display: flex;
  align-items: center;
  gap: 14px;
@@ -3390,7 +3291,7 @@ rt {
 }
 
 .sense {
- background: var(--white);
+ background: var(--tile);
  border: 1.5px solid var(--line);
  border-radius: var(--radius-sm);
  padding: 10px 12px;
@@ -3418,7 +3319,7 @@ rt {
 }
 
 .word-extras .example {
- background: var(--white);
+ background: var(--tile);
  border: 1.5px solid var(--line);
  border-radius: var(--radius-sm);
  padding: 10px 12px;
@@ -3430,7 +3331,7 @@ rt {
 
 .word-extras .example .en {
  font-size: 14px;
- color: var(--ink);
+ color: var(--text);
 }
 
 .word-extras .example .note {
@@ -3468,7 +3369,7 @@ rt {
 }
 
 .context-box {
- background: var(--white);
+ background: var(--tile);
  border: 1.5px solid var(--line);
  border-radius: var(--radius-sm);
  padding: 10px 14px;
@@ -3682,6 +3583,6 @@ rt {
 
  .garden {
   border-left: none;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--edge);
  }
 }

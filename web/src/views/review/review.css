@@ -3,15 +3,6 @@
    answer, so answering never moves the layout. */
 
 .ph-review {
-  --show-room: #04150c;
-  --show-tile: #152f22;
-  --show-lime: #c8f24a;
-  --show-coral: #ff8d80;
-  --show-soft: #9dbfa8;
-  --show-paper: #f3f4ec;
-  --show-ink: #0b1710;
-  --heavy: "Archivo Black", "Arial Black", sans-serif;
-  --plain: "Helvetica Neue", Roboto, Arial, sans-serif;
   position: fixed;
   inset: 0;
   z-index: 35;
@@ -117,7 +108,7 @@
   gap: 12px;
   height: calc(66px + env(safe-area-inset-top));
   padding: env(safe-area-inset-top) 14px 0;
-  background: #061b11;
+  background: var(--show-bar);
 }
 
 .ph-topline b {
