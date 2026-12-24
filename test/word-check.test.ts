@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Db } from '../server/sqlite';
 import { _setDbForTests, getDb } from '../server/db';
 import { buildLesson, rebuildLesson } from '../server/lesson/build';
+import { saveLineWords } from '../server/lesson/line-words';
 import { checkSongWords } from '../server/llm/words';
 import { parsePlain } from '../server/lyrics/lrc';
 
@@ -83,6 +84,10 @@ describe('an answer that does not hold up', () => {
     ['a number that is not in the line', { n: [42], word: '虹', reading: 'にじ' }],
     ['no number at all', { word: '虹', reading: 'にじ' }],
     ['a real word called no word', { n: [5], word: null }],
+    ['the right word in the wrong place', { n: [5], word: '猫', reading: 'ねこ' }],
+    ['a number that is no list', { n: 0, word: '虹', reading: 'にじ' }],
+    ['a word that is no text', { n: [0], word: 7, reading: 'にじ' }],
+    ['nothing', null as unknown as object],
     ['a span over a word it does not mention', { n: [2, 5], word: '虹', reading: 'にじ' }],
   ])('%s changes nothing', async (_, answer) => {
     const song = await importSong();
@@ -98,6 +103,31 @@ describe('an answer that does not hold up', () => {
     expect(result.errors).toHaveLength(1);
     expect(await check(song, [])).toMatchObject({ checked: 1 });
   });
+});
+
+test('one bad answer does not cost the others', async () => {
+  const song = await importSong();
+  const good = { n: [2, 3, 4], word: '気をつける', reading: 'きをつける' };
+  expect(await check(song, [{ n: 3 }, good])).toMatchObject({ checked: 1, corrected: 1, errors: [] });
+});
+
+test('asked again, it starts from the lyric and leaves hand corrections alone', async () => {
+  const song = await importSong([LINE, '猫がいる'].join('\n'));
+  const ids = getDb().query<{ id: number }, []>('SELECT id FROM lines ORDER BY idx').all().map((l) => l.id);
+  await check(song, [{ n: [2, 3, 4], word: '気をつける', reading: 'きをつける' }]);
+  saveLineWords(ids[1], [], 'hand');
+
+  const prompts: string[] = [];
+  const completer = async (prompt: string) => {
+    prompts.push(prompt);
+    return JSON.stringify([{ idx: 0, wrong: [] }]);
+  };
+  await checkSongWords(song, { completer, force: true });
+  await rebuildLesson(song);
+
+  expect(prompts.join()).toContain('4. つけて');
+  expect(prompts.join()).not.toContain('猫がいる');
+  expect(wordsOf(song).map((w) => w.lemma)).toContain('気');
 });
 
 test('a line sung twice is asked about once, and a checked line never again', async () => {
