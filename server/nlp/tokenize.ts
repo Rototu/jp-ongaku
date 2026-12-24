@@ -284,6 +284,11 @@ export function spelledAsWritten(entry: DictEntryLite, surface: string): DictEnt
   return { ...entry, headword: entry.reading, kanjiForm: entry.headword };
 }
 
+/** Whether another, more common word is the one shown under this entry's kana. */
+function sharesItsKana(entry: DictEntryLite): boolean {
+  return !entry.kanjiForm && entry.headword === entry.reading && !dict().usuallyKana(entry);
+}
+
 export interface AnalyzedToken extends Token {
   /** Grammar patterns carried by this chunk. */
   grammar: GrammarNote[];
@@ -381,8 +386,10 @@ export async function tokenizeLine(text: string): Promise<AnalyzedToken[]> {
       functionGloss: fw?.gloss,
       grammar,
       parts: chunk.tokens.map((t) => t.surface_form),
+      // A rarer word that looks the same in kana as a common one gets no card: the
+      // two would share it.
       priority:
-        filler || grammarOnly
+        filler || grammarOnly || (chosen && sharesItsKana(chosen))
           ? 0
           : priorityFor({
               pos: head.pos,

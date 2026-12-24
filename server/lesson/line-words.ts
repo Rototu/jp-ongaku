@@ -40,14 +40,44 @@ export function saveLineWords(lineId: number, words: LineWord[], source: LineWor
     .run(lineId, JSON.stringify(words), source, nowIso());
 }
 
-/** A song's corrections, by the line's position. */
-export function lineWordsOf(db: Db, songId: number): Map<number, LineWord[]> {
+interface CheckedLine {
+  words: string;
+  source: LineWordSource;
+  updated_at: string;
+}
+
+/**
+ * What was checked in a song, for lyrics that may have changed since. A line that
+ * stayed in place keeps its own; one that moved is found by its text.
+ */
+export function checkedLines(db: Db, songId: number, texts: string[]): (CheckedLine | undefined)[] {
   const rows = db
-    .query<{ idx: number; words: string }, [number]>(
-      'SELECT l.idx, w.words FROM line_words w JOIN lines l ON l.id = w.line_id WHERE l.song_id = ?',
+    .query<CheckedLine & { idx: number; text: string }, [number]>(
+      `SELECT l.idx, l.text, w.words, w.source, w.updated_at
+       FROM line_words w JOIN lines l ON l.id = w.line_id WHERE l.song_id = ? ORDER BY l.idx`,
     )
     .all(songId);
-  return new Map(rows.map((row) => [row.idx, JSON.parse(row.words) as LineWord[]]));
+  const inPlace = new Map(rows.map((row) => [`${row.idx}|${row.text}`, row]));
+  const byText = new Map(rows.map((row) => [row.text, row]));
+  return texts.map((text, i) => inPlace.get(`${i}|${text}`) ?? byText.get(text));
+}
+
+/** Files what was checked under the lines as they are now. */
+export function moveCheckedLines(db: Db, lineIds: number[], checked: (CheckedLine | undefined)[]): void {
+  const held = db.query<CheckedLine, [number]>('SELECT words, source, updated_at FROM line_words WHERE line_id = ?');
+  const put = db.prepare(
+    `INSERT INTO line_words (line_id, words, source, updated_at) VALUES (?, ?, ?, ?)
+     ON CONFLICT (line_id) DO UPDATE SET
+       words = excluded.words, source = excluded.source, updated_at = excluded.updated_at`,
+  );
+  lineIds.forEach((id, i) => {
+    const now = checked[i];
+    const before = held.get(id);
+    if (!now && before) db.prepare('DELETE FROM line_words WHERE line_id = ?').run(id);
+    if (now && (now.words !== before?.words || now.source !== before.source)) {
+      put.run(id, now.words, now.source, now.updated_at);
+    }
+  });
 }
 
 /**
@@ -62,13 +92,14 @@ export function correctedMeanings(db: Db): Map<string, string[]> {
     .all();
   const meanings = new Map<string, string[]>();
   for (const word of rows.flatMap((row) => JSON.parse(row.words) as LineWord[])) {
-    const key = wordKey(word.headword ?? '', word.reading ?? '');
-    if (word.headword && word.meaning && !meanings.has(key)) meanings.set(key, word.meaning);
+    const entry = entryFor(word);
+    if (entry && word.meaning && !meanings.has(wordKey(entry))) meanings.set(wordKey(entry), word.meaning);
   }
   return meanings;
 }
 
-export const wordKey = (headword: string, reading: string) => `${headword}|${reading}`;
+/** The same for a word however it is spelled: 未だ and まだ are one entry. */
+export const wordKey = ({ id, headword, reading }: DictEntryLite) => `${id || headword}|${reading}`;
 
 /** The tokens' positions in the line. */
 export function tokenSpans(tokens: AnalyzedToken[], text: string): { start: number; end: number }[] {

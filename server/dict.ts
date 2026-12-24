@@ -206,6 +206,12 @@ class Dict {
     return written[0]?.id === entry.id;
   }
 
+  /** The dictionary's own spelling of a word that is shown in kana. */
+  filedUnder(headword: string, reading: string): string {
+    if (headword !== reading) return headword;
+    return this.entriesFor(reading).find((e) => this.usuallyKana(e))?.headword ?? headword;
+  }
+
   private isReadingOf(entryId: string, reading: string): boolean {
     return !!this.db
       ?.query("SELECT 1 FROM terms WHERE entry_id = ? AND term = ? AND kind = 'kana'")

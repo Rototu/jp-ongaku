@@ -4,6 +4,9 @@ import { _setDbForTests, getDb } from '../server/db';
 import { buildLesson, rebuildLesson } from '../server/lesson/build';
 import { saveLineWords, type LineWord } from '../server/lesson/line-words';
 import { RECALL_UNLOCK_DAYS, unlockRecallCards } from '../server/srs/recall';
+import { rescopeGrammarCards } from '../server/lesson/rescope-grammar';
+import { pruneMismatchedGrammarCards } from '../server/lesson/regrade-grammar';
+import { dict } from '../server/dict';
 import * as srs from '../server/srs/store';
 import { parsePlain } from '../server/lyrics/lrc';
 
@@ -152,6 +155,20 @@ describe('a corrected line', () => {
 });
 
 describe('a corrected meaning', () => {
+  test('goes from every card when it is taken back', async () => {
+    const line = '息を吐く';
+    const song = await importSong(line);
+    const { id } = vocabCard('吐く')!;
+    getDb().prepare('UPDATE srs SET reps = 3, interval_days = ? WHERE card_id = ?').run(RECALL_UNLOCK_DAYS, id);
+    saveLineWords(lineId(song), [correct('吐く', line, '吐く', 'はく', ['to breathe out, slowly and at length'])], 'hand');
+    await rebuildLesson(song);
+    unlockRecallCards();
+    saveLineWords(lineId(song), [], 'hand');
+    await rebuildLesson(song);
+    const faces = getDb().query<{ front: string; back: string }, []>('SELECT front, back FROM cards WHERE word_id IS NOT NULL').all();
+    expect(JSON.stringify([faces, wordsOf(song)])).not.toContain('at length');
+  });
+
   test('reaches a card the user added for a word below the bar', async () => {
     const line = '煙ったい部屋';
     const song = await importSong(line);
@@ -232,7 +249,109 @@ describe('a card for the wrong word', () => {
   });
 });
 
+describe('a song imported again', () => {
+  const importAgain = (lines: string[], youtubeId?: string) =>
+    buildLesson({
+      title: 'Line Words',
+      artist: 'Test Artist',
+      source: 'paste',
+      lines: lines.map((text, i) => ({ text, timeMs: i * 5000 })),
+      raw: lines.join('\n'),
+      youtubeId,
+    });
+
+  test('takes its corrections along when the lines move', async () => {
+    const line = '虹と気をつけて歩く';
+    const { songId: song } = await importAgain([line, '猫がいる']);
+    saveLineWords(lineId(song), [correct('気をつけて', line, '気をつける', 'きをつける')], 'hand');
+    await rebuildLesson(song);
+    const { id } = vocabCard('気をつける')!;
+
+    await importAgain(['新しい朝が来た', line, '猫がいる']);
+
+    expect(vocabCard('気をつける')!.id).toBe(id);
+    expect(lemmas(song)).not.toContain('気');
+    const checked = getDb().query<{ line_id: number }, []>('SELECT line_id FROM line_words').all();
+    expect(checked).toEqual([{ line_id: lineId(song, 1) }]);
+  });
+
+  test('keeps its video and its listening cards when the import names none', async () => {
+    const { songId: song } = await importAgain(['虹を探す'], 'abc123');
+    const listening = () =>
+      getDb().query<{ id: number }, [number]>("SELECT id FROM cards WHERE kind = 'listening' AND song_id = ?").all(song);
+    const before = listening();
+    expect(before).toHaveLength(1);
+    await importAgain(['虹を探す']);
+    expect(listening()).toEqual(before);
+  });
+});
+
+describe('a card that is taken out', () => {
+  test('is never mistaken for a card in use', async () => {
+    const song = await importSong('窓が開いていない');
+    const grammar = getDb().query<{ id: number }, []>("SELECT id FROM cards WHERE kind = 'grammar'").all();
+    expect(grammar.length).toBeGreaterThan(0);
+    for (const { id } of grammar) srs.grade(id, 4, 1000);
+    getDb().prepare("UPDATE lines SET text = '猫を見た' WHERE song_id = ?").run(song);
+    await rebuildLesson(song);
+
+    rescopeGrammarCards();
+    pruneMismatchedGrammarCards();
+    expect((await rebuildLesson(song))!.cardsPruned).toBe(0);
+    expect(getDb().query<{ n: number }, []>('SELECT COUNT(*) AS n FROM reviews').get()!.n).toBe(grammar.length);
+
+    getDb().prepare("UPDATE lines SET text = '窓が開いていない' WHERE song_id = ?").run(song);
+    await rebuildLesson(song);
+    rescopeGrammarCards();
+    const back = getDb().query<{ id: number }, [number]>("SELECT id FROM cards WHERE kind = 'grammar' AND song_id = ?").all(song);
+    expect(back).toHaveLength(grammar.length);
+  });
+
+  test('moves to another song that has the word', async () => {
+    const a = await importSong('猫を探す', 'A');
+    const b = await importSong('猫が歩く', 'B');
+    const { id } = vocabCard('猫')!;
+    saveLineWords(lineId(a), [correct('猫', '猫を探す', null)], 'hand');
+    await rebuildLesson(a);
+    expect(vocabCard('猫')).toMatchObject({ id, songId: b, lineId: lineId(b) });
+  });
+});
+
 describe('a word usually written in kana', () => {
+  test('never shares its card with a rarer word that looks the same', async () => {
+    // あれ is "that" (彼) here, and "huh?" on its own.
+    const [that, huh] = ['あれは星', 'あれ？違う'];
+    const song = await importSong(that, 'A');
+    const { id } = vocabCard('あれ')!;
+    // A library from before this rule: the common word in kanji, the rarer one under the kana.
+    getDb().prepare("UPDATE words SET lemma = '彼' WHERE lemma = 'あれ'").run();
+    getDb().prepare('UPDATE srs SET reps = 2 WHERE card_id = ?').run(id);
+    getDb()
+      .prepare("INSERT INTO words (lemma, reading, romaji, furigana, glosses, pos, common, priority, created_at) VALUES ('あれ', 'あれ', 'are', '[]', '[\"huh?\"]', '', 1, 50, '')")
+      .run();
+    const other = await importSong(huh, 'B');
+
+    await rebuildLesson(song);
+    await rebuildLesson(other);
+
+    expect(vocabCard('あれ')).toMatchObject({ id, srs: { reps: 2 } });
+    expect(vocabCard('あれ')!.back.answer).toStartWith('that');
+  });
+
+  test('keeps a corrected meaning when another song has it in kana', async () => {
+    const line = '未だ来ない';
+    const song = await importSong(line, 'A');
+    saveLineWords(lineId(song), [correct('未だ', line, '未だ', 'まだ', ['not yet'])], 'hand');
+    await rebuildLesson(song);
+    await importSong('まだ来ない', 'B');
+    expect(vocabCard('まだ')!.back.answer).toBe('not yet');
+  });
+
+  test('keeps the Anki note it had under its kanji', () => {
+    expect(dict().filedUnder('まだ', 'まだ')).toBe('未だ');
+    expect(dict().filedUnder('猫', 'ねこ')).toBe('猫');
+  });
+
   test('is shown in kana, and an older kanji card keeps its history', async () => {
     const song = await importSong('まだここにいる');
     const word = wordsOf(song).find((w) => w.lemma === 'まだ')!;
