@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { Db } from '../server/sqlite';
 import { _setDbForTests, getDb } from '../server/db';
 import { buildLesson } from '../server/lesson/build';
+import { saveLineWords } from '../server/lesson/line-words';
 import { pruneMismatchedGrammarCards } from '../server/lesson/regrade-grammar';
 import { api } from '../server/routes/api';
 import * as srs from '../server/srs/store';
@@ -98,6 +99,35 @@ describe('deleting a song', () => {
     expect((await importSong('Sky', SKY)).cardsCreated).toBe(cardsCreated);
   });
 
+  test('a card that belongs to this song on another song\'s line goes to that song', async () => {
+    const a = await importSong('Sky', SKY);
+    const b = await importSong('Star', ['星を見る']);
+    const card = wordCard('星')!;
+    srs.grade(card.id, 5);
+    // Left like this by earlier versions, after a re-import dropped the line.
+    getDb()
+      .prepare('DELETE FROM word_songs WHERE song_id = ? AND word_id = (SELECT word_id FROM cards WHERE id = ?)')
+      .run(a.songId, card.id);
+    expect(card.song_id).toBe(a.songId);
+
+    await remove(a.songId);
+
+    expect(wordCard('星')).toMatchObject({ id: card.id, song_id: b.songId });
+    expect(getDb().query('SELECT reps FROM srs WHERE card_id = ?').get(card.id)).toEqual({ reps: 1 });
+  });
+
+  test('readings typed for another song stay', async () => {
+    const a = await importSong('Sky', SKY);
+    const b = await importSong('夜空', ['星を見る']);
+    getDb().prepare("UPDATE songs SET title_romaji = 'sora', artist_romaji = 'mine' WHERE id = ?").run(b.songId);
+
+    await remove(a.songId);
+
+    expect(getDb().query('SELECT title_romaji, artist_romaji FROM songs').all()).toEqual([
+      { title_romaji: 'sora', artist_romaji: 'mine' },
+    ]);
+  });
+
   test('a song that is not there is reported as not deleted', async () => {
     expect(await (await remove(99)).json()).toEqual({ deleted: false });
   });
@@ -129,6 +159,19 @@ describe('importing a song again with fewer lines', () => {
 
     expect(cards("dedupe_key = 'by-hand'")).toMatchObject([{ id: card.id, line_id: first.id }]);
   });
+});
+
+test('a meaning corrected on a line that is gone goes with it', async () => {
+  await importSong('Sky', ['星を見る', '星が光る']);
+  const line = getDb().query<{ id: number }, []>('SELECT id FROM lines ORDER BY idx DESC').get()!;
+  saveLineWords(line.id, [{ start: 0, text: '星', headword: '星', reading: 'ほし', meaning: ['star performer'] }], 'hand');
+  await importSong('Sky', ['星を見る', '星が光る']);
+  const back = () => getDb().query<{ back: string }, []>("SELECT back FROM cards WHERE kind = 'vocab' AND back LIKE '%star%'").get()!.back;
+  expect(back()).toContain('star performer');
+
+  await importSong('Sky', ['星を見る']);
+
+  expect(back()).not.toContain('star performer');
 });
 
 test('taking a video away works after a listening card was answered', async () => {

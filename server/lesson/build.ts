@@ -141,10 +141,12 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
   db.transaction(() => {
     if (existing) {
       songId = existing.id;
+      // Same title and artist, so readings already there stay: they may be typed by hand.
       db.prepare(
         `UPDATE songs SET album = ?, source = ?, source_id = COALESCE(?, source_id),
          duration_ms = COALESCE(?, duration_ms), youtube_id = COALESCE(?, youtube_id), synced = ?,
-         title_furigana = ?, title_romaji = ?, artist_furigana = ?, artist_romaji = ?,
+         title_furigana = COALESCE(title_furigana, ?), title_romaji = COALESCE(NULLIF(title_romaji, ''), ?),
+         artist_furigana = COALESCE(artist_furigana, ?), artist_romaji = COALESCE(NULLIF(artist_romaji, ''), ?),
          context = COALESCE(?, context)
          WHERE id = ?`,
       ).run(
@@ -161,6 +163,10 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
         input.context?.trim() || null,
         songId,
       );
+      // What was corrected on a line that is going no longer counts for its words.
+      db.prepare(
+        'DELETE FROM line_words WHERE line_id IN (SELECT id FROM lines WHERE song_id = ? AND idx >= ?)',
+      ).run(songId, input.lines.length);
     } else {
       const res = db
         .prepare(
@@ -614,15 +620,16 @@ export function removeCards(db: Db, ids: number[]): void {
  * Clears the cards off a song's lines from `fromIdx` on, before those lines are
  * deleted: a deleted line takes its cards with it, answered or not. A word that is
  * still sung elsewhere takes its cards there, to its own song first. The rest is
- * removed. Returns the other songs that received a card.
+ * removed. From 0 on it is the whole song, with every card that belongs to it.
+ * Returns the other songs that received a card.
  */
 function freeLines(db: Db, songId: number, fromIdx: number): Set<number> {
   const cards = db
-    .query<{ id: number; kind: string; word_id: number | null; song_id: number | null }, [number, number]>(
-      `SELECT c.id, c.kind, c.word_id, c.song_id FROM cards c JOIN lines l ON l.id = c.line_id
-       WHERE l.song_id = ? AND l.idx >= ?`,
+    .query<{ id: number; kind: string; word_id: number | null; song_id: number | null }, [number, number, number, number]>(
+      `SELECT c.id, c.kind, c.word_id, c.song_id FROM cards c LEFT JOIN lines l ON l.id = c.line_id
+       WHERE (l.song_id = ? AND l.idx >= ?) OR (? = 0 AND c.song_id = ?)`,
     )
-    .all(songId, fromIdx);
+    .all(songId, fromIdx, fromIdx, songId);
   const nextLink = db.query<{ song_id: number; line_id: number }, [number, number, number, number | null]>(
     `SELECT ws.song_id, ws.line_id FROM word_songs ws JOIN lines l ON l.id = ws.line_id
      WHERE ws.word_id = ? AND NOT (l.song_id = ? AND l.idx >= ?)
@@ -657,8 +664,6 @@ export async function deleteSong(songId: number): Promise<boolean> {
   db.transaction(() => {
     const pruned = pruneStale(db, songId, { keys: new Set(), wordLinks: new Set() });
     for (const id of [...pruned.movedTo, ...freeLines(db, songId, 0)]) movedTo.add(id);
-    const left = db.query<{ id: number }, [number]>('SELECT id FROM cards WHERE song_id = ?').all(songId);
-    removeCards(db, left.map((c) => c.id));
     deleted = db.prepare('DELETE FROM songs WHERE id = ?').run(songId).changes > 0;
   })();
   // A card that went to another song is written for that song: its line, its meaning.
