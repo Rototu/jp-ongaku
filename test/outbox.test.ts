@@ -193,7 +193,7 @@ describe('an answer, from the app to the database', () => {
     line = 'up';
     await appOutbox.flush();
     expect(reviews()).toEqual([{ quality: 0 }, { quality: 4 }]);
-    const { ease, intervalDays, reps, lapses, dueAt } = answered(answered(start, 0).card, 4).card.srs;
+    const { ease, intervalDays, reps, lapses, dueAt } = answered(answered(start.srs, 0).srs, 4).srs;
     const row = getDb()
       .query<{ due_at: string }, [number]>('SELECT ease, interval_days, reps, lapses, due_at FROM srs WHERE card_id = ?')
       .get(id)!;
