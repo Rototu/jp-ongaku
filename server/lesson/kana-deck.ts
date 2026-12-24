@@ -1,5 +1,5 @@
 import { getDb, nowIso } from '../db';
-import { freshState } from '../srs/sm2';
+import { freshState } from '../../shared/sm2';
 import { toRomaji } from '../nlp/kana';
 import type { CardBack, CardFront } from '../../shared/types';
 

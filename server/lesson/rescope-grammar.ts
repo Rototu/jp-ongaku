@@ -2,7 +2,7 @@ import { getDb, nowIso } from '../db';
 import type { AnalyzedToken } from '../nlp/tokenize';
 import { lineRomaji } from '../nlp/tokenize';
 import { lineFurigana } from './build';
-import { freshState } from '../srs/sm2';
+import { freshState } from '../../shared/sm2';
 import type { CardBack, CardFront } from '../../shared/types';
 
 /**

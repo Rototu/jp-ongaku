@@ -1,4 +1,4 @@
-import type { SrsState } from '../../shared/types';
+import type { GradePreview, SrsState } from './types';
 
 /**
  * SM-2 spaced repetition, as used by SuperMemo and Anki's classic scheduler.
@@ -105,6 +105,15 @@ export function schedule(
   const dueAt = new Date(now.getTime() + intervalDays * 86_400_000);
 
   return { ease, intervalDays, reps, lapses, dueAt, leech: lapses >= LEECH_THRESHOLD };
+}
+
+/** What each passing grade would set, in days. */
+export function previewOf(state: ScheduleInput): GradePreview {
+  return {
+    hard: schedule(state, 3).intervalDays,
+    good: schedule(state, 4).intervalDays,
+    easy: schedule(state, 5).intervalDays,
+  };
 }
 
 /** Days until due; negative means overdue. */

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { interval } from '../web/src/components/bits';
-import { schedule, freshState, LEECH_THRESHOLD } from '../server/srs/sm2';
+import { schedule, freshState, LEECH_THRESHOLD } from '../shared/sm2';
 
 const base = { ease: 2.5, intervalDays: 0, reps: 0, lapses: 0 };
 const NOW = new Date('2026-01-01T12:00:00Z');

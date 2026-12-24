@@ -21,6 +21,11 @@ export interface XpFacts {
   jackpot: boolean;
 }
 
+/** The facts for a grade the user gave themselves: flat XP, no combo, no drops. */
+export function selfFacts(quality: number): XpFacts {
+  return { mode: 'self', correct: quality >= 3, peeked: false, combo: 0, fever: false, jackpot: false };
+}
+
 export const SELF_XP = 5;
 export const WRONG_XP = 1;
 export const PEEKED_XP = 5;
