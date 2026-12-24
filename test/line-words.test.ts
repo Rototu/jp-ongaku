@@ -376,21 +376,25 @@ describe('a word usually written in kana', () => {
     expect(vocabCard('ロック')!.back.answer).toStartWith('rock');
   });
 
-  test('keeps the card with the history when a correction spells it another way', async () => {
+  test('keeps the card with the history when a library has the word twice', async () => {
     const line = '鍵を失くした';
-    const [a, b] = [await importSong(line, 'A'), await importSong('夢をなくした', 'B')];
+    const a = await importSong(line, 'A');
+    saveLineWords(lineId(a), [correct('失くした', line, '失くす', 'なくす')], 'hand');
+    await rebuildLesson(a);
+    // A library from before this rule has one row for each spelling.
+    getDb().prepare("UPDATE words SET reading = '-' WHERE lemma = '失くす'").run();
+    const b = await importSong('夢をなくした', 'B');
+    getDb().prepare("UPDATE words SET reading = 'なくす' WHERE lemma = '失くす'").run();
     const { id } = vocabCard('なくす')!;
     srs.grade(id, 4, 1000);
-    saveLineWords(lineId(a), [correct('失くした', line, '失くす', 'なくす')], 'hand');
-    const state = () => [wordsOf(a), wordsOf(b)];
+
     await rebuildLesson(a);
-    await rebuildLesson(b);
-    const once = state();
+    const once = [wordsOf(a), wordsOf(b)];
     expect(vocabCard('なくす')).toMatchObject({ id, srs: { reps: 1 } });
-    expect([lemmas(a), lemmas(b)]).toEqual([expect.arrayContaining(['なくす']), expect.arrayContaining(['なくす'])]);
-    await rebuildLesson(a);
+    expect(once.map((words) => words.filter((w) => w.reading === 'なくす').length)).toEqual([1, 1]);
     await rebuildLesson(b);
-    expect(state()).toEqual(once);
+    await rebuildLesson(a);
+    expect([wordsOf(a), wordsOf(b)]).toEqual(once);
   });
 
   test('stays one word when the corrected spelling was there first', async () => {
