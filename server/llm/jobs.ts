@@ -97,9 +97,9 @@ export function start(songId: number, opts: { force?: boolean } = {}): JobStatus
     job.error = result.errors[0] ?? null;
 
     // With the lines explained, the words behind them can be checked against what
-    // they mean. The lesson is built again only when something was wrong.
+    // they mean. The lesson is built again only when that changed something.
     const words = await checkSongWords(songId, { force: opts.force });
-    if (words.corrected > 0) await rebuildLesson(songId);
+    if (words.changed) await rebuildLesson(songId);
     job.error = job.error ?? words.errors[0] ?? null;
 
     // The second phase runs even when every line was already explained: an older

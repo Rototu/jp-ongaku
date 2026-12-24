@@ -30,6 +30,8 @@ interface LineRow {
   idx: number;
   text: string;
   translation: string | null;
+  /** What an earlier check stored, as JSON. */
+  words: string | null;
 }
 
 interface CheckLine extends LineRow {
@@ -151,6 +153,8 @@ function judge(verdict: Verdict, tokens: AnalyzedToken[], text: string): LineWor
 export interface WordCheck {
   checked: number;
   corrected: number;
+  /** Whether any line's words differ from what was stored, a withdrawn correction included. */
+  changed: boolean;
   /** Answers that did not hold up, and why. */
   rejected: string[];
   errors: string[];
@@ -167,7 +171,7 @@ export async function checkSongWords(
 ): Promise<WordCheck> {
   const rows = getDb()
     .query<LineRow, [number, number]>(
-      `SELECT l.id, l.idx, l.text, a.translation
+      `SELECT l.id, l.idx, l.text, a.translation, w.words
        FROM lines l
        LEFT JOIN line_analysis a ON a.line_id = l.id
        LEFT JOIN line_words w ON w.line_id = l.id
@@ -183,7 +187,7 @@ export async function checkSongWords(
   const distinct: CheckLine[] = [];
   for (const [row] of byText.values()) distinct.push({ ...row, tokens: await tokenizeLine(row.text) });
 
-  const result: WordCheck = { checked: 0, corrected: 0, rejected: [], errors: [] };
+  const result: WordCheck = { checked: 0, corrected: 0, changed: false, rejected: [], errors: [] };
   const batches: CheckLine[][] = [];
   for (let i = 0; i < distinct.length; i += BATCH_SIZE) batches.push(distinct.slice(i, i + BATCH_SIZE));
 
@@ -203,6 +207,7 @@ export async function checkSongWords(
       }
       for (const twin of byText.get(row.text)!) {
         saveLineWords(twin.id, words, 'model');
+        result.changed ||= JSON.stringify(words) !== (twin.words ?? '[]');
         result.checked++;
         result.corrected += words.length;
       }

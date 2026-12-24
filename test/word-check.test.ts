@@ -122,7 +122,8 @@ test('asked again, it starts from the lyric and leaves hand corrections alone', 
     prompts.push(prompt);
     return JSON.stringify([{ idx: 0, wrong: [] }]);
   };
-  await checkSongWords(song, { completer, force: true });
+  // Nothing is corrected any more, and that is a change the lesson has to get.
+  expect(await checkSongWords(song, { completer, force: true })).toMatchObject({ corrected: 0, changed: true });
   await rebuildLesson(song);
 
   expect(prompts.join()).toContain('4. つけて');
@@ -142,6 +143,6 @@ test('a line sung twice is asked about once, and a checked line never again', as
   };
   expect(await checkSongWords(song, { completer })).toMatchObject({ checked: 3, corrected: 2 });
   expect(prompts.join().split(LINE)).toHaveLength(2);
-  await checkSongWords(song, { completer });
+  expect(await checkSongWords(song, { completer })).toMatchObject({ changed: false });
   expect(prompts).toHaveLength(1);
 });
