@@ -139,7 +139,7 @@ html.phone .stage-bar .ph-play {
   width: 44px;
   height: 44px;
   padding: 0;
-  border: 2px solid var(--ink);
+  border: 0;
   border-radius: 50%;
   background: var(--lime);
   color: var(--ink);
@@ -201,8 +201,8 @@ html.phone .ph-focus-chip {
   padding: 0 10px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--white);
-  color: var(--ink);
+  background: var(--tile);
+  color: var(--text);
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -210,7 +210,7 @@ html.phone .ph-focus-chip {
 }
 
 html.phone .ph-focus-chip {
-  border-color: var(--ink);
+  border-color: var(--text);
   background: var(--lime-pale);
 }
 
@@ -219,7 +219,7 @@ html.phone .ph-legend-key {
   flex: 0 0 auto;
   border: 1.5px solid var(--line);
   border-radius: 12px;
-  background: var(--white);
+  background: var(--tile);
   padding: 0 10px;
 }
 
@@ -297,7 +297,7 @@ html.phone .verse-head button.ghost.small {
   padding: 3px 9px;
   border: 1.5px solid var(--line);
   border-radius: 999px;
-  background: var(--white);
+  background: var(--tile);
   color: var(--muted);
   font-family: var(--body);
   font-size: 10.5px;
@@ -420,8 +420,8 @@ html.phone .ph-sheet-title {
   padding: 0 16px 6px;
   font-family: var(--disp);
   font-size: 16px;
-  font-weight: 800;
-  color: var(--ink);
+  font-weight: 400;
+  color: var(--text);
 }
 
 html.phone .ph-sections-body {
@@ -450,7 +450,7 @@ html.phone .ph-sec {
   border-bottom: 1px solid var(--line);
   border-radius: 0;
   background: transparent;
-  color: var(--ink);
+  color: var(--text);
   font-family: var(--body);
   font-size: 14px;
   font-weight: 700;
@@ -535,7 +535,7 @@ html.phone .ph-sec-state.trouble {
 }
 
 html.phone .ph-sec-state.now {
-  color: var(--forest);
+  color: var(--text);
 }
 
 /* Tap-sync dock */
@@ -550,8 +550,7 @@ html.phone .ph-sync-dock {
   flex-direction: column;
   gap: 8px;
   padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
-  background: var(--ink);
-  border-top: 2px solid var(--forest-3);
+  background: var(--show-bar);
   box-shadow: 0 -8px 24px rgba(4, 21, 12, 0.3);
 }
 
@@ -571,7 +570,7 @@ html.phone .ph-sync-dock button {
 
 html.phone .ph-sync-dock .ph-sync-tap {
   width: 100%;
-  border: 2px solid #000;
+  border: 0;
   background: var(--lime);
   color: var(--ink);
   font-family: var(--disp);
@@ -617,7 +616,6 @@ html.phone .ph-follow-pill {
   font-size: 13px;
   font-weight: 800;
   white-space: nowrap;
-  box-shadow: 3px 3px 0 rgba(0, 0, 0, 0.25);
 }
 
 /* Grammar notes: pattern above its explanation, not two squeezed columns. */

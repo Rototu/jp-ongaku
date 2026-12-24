@@ -66,7 +66,7 @@ export function Ring({
 }
 
 /**
- * One bar per section of a song, darker where the lines are better known.
+ * One bar per section of a song, brighter where the lines are better known.
  *
  * Bars are sampled from the line-level map rather than counted from progress
  * flags: a section is not "done" because it was ticked, it is known because its
@@ -103,14 +103,14 @@ export function Pips({
 
 /** Background pairs a generated cover is drawn from, all inside the app's palette. */
 const COVER_TONES = [
-  { bg: 'var(--forest)', fg: 'var(--lime)' },
-  { bg: 'var(--lime)', fg: 'var(--ink)' },
-  { bg: 'var(--leaf)', fg: 'var(--white)' },
-  { bg: 'var(--mint)', fg: 'var(--forest)' },
-  { bg: 'var(--amber)', fg: 'var(--amber-ink)' },
-  { bg: 'var(--coral)', fg: 'var(--coral-ink)' },
-  { bg: 'var(--forest-3)', fg: 'var(--lime-pale)' },
-  { bg: 'var(--lime-pale)', fg: 'var(--forest)' },
+  { bg: '#0b2e1c', fg: '#c8f24a' },
+  { bg: '#c8f24a', fg: '#0b1710' },
+  { bg: '#14b866', fg: '#f3f4ec' },
+  { bg: '#7fd9a2', fg: '#0b2e1c' },
+  { bg: '#ffb02e', fg: '#3d2500' },
+  { bg: '#ff6b5a', fg: '#3a0d07' },
+  { bg: '#2f5a41', fg: '#eefbc6' },
+  { bg: '#eefbc6', fg: '#0b2e1c' },
 ];
 
 /** Stable small integer for a string, so a song's cover never changes on reload. */

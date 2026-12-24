@@ -927,7 +927,7 @@ export function SongView({
 
         <div className="song-body">
           <DetailHostProvider target={phone ? sheetTarget : null}>
-            <div className="lyrics-pane">
+            <div className="lyrics-pane on-paper">
             {phone && (
               <div className="ph-lyrics-bar">
                 <button

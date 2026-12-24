@@ -1,20 +1,16 @@
 import "./live.css";
 import { Fragment } from "react";
 import { STAGE_INFO, stageFor, type JuiceStage } from "../../lib/juice";
-import { Backdrop, Crowd, Desk, Sloth, type Cue } from "../../components/stage";
+import { Backdrop, Booth, Sloth, type Cue } from "../../components/stage";
 import { NoteIcon } from "../../components/icons";
 
-/** Framing of each sloth, in CSS pixels, for the canvas sizes in live.css. */
-const AT_THE_DECKS = { x: 0, y: 1.66, scale: 61 };
+/** Framing of the sloth, in CSS pixels, for the canvas size in live.css. */
 const ON_THE_BANNER = { x: 0, y: 2.35, scale: 62 };
 
 const CALLS: Readonly<Record<JuiceStage, string>> = { 0: "On beat", 1: "Fever!", 2: "Red hot", 3: "Hyper!", 4: "God mode" };
 const BANNER_NOTES: Readonly<Record<JuiceStage, string>> = {
   0: "", 1: "Double XP", 2: "The hall is full", 3: "The arena is up", 4: "The whole dome",
 };
-
-const CROWD_ROWS: Readonly<Record<JuiceStage, number>> = { 0: 1, 1: 2, 2: 2, 3: 3, 4: 3 };
-const CROWD_SIZE: Readonly<Record<JuiceStage, number>> = { 0: 30, 1: 29, 2: 27, 3: 25, 4: 24 };
 
 export interface Milestone {
   id: number;
@@ -68,20 +64,13 @@ export function ReviewStage({ combo, best, stage, broken, resting, cue, typing, 
   const { lit, label } = climb(combo);
   return (
     <div className={`ph-live${typing ? " ph-live-low" : ""}${milestone ? " ph-live-banner-on" : ""}`}>
-      <div className="ph-live-set">
-        <Backdrop stage={stage} resting={resting} />
-        <Sloth className="ph-live-sloth" stage={stage} role="dj" camera={AT_THE_DECKS} cue={cue} />
-        <div className="ph-live-desk">
-          <Desk stage={stage} resting={resting} />
-        </div>
-        <Crowd
-          className="ph-live-crowd"
-          stage={stage}
-          rows={CROWD_ROWS[stage]}
-          size={CROWD_SIZE[stage]}
-          lit={resting ? 0.9 : combo === 0 ? 0.3 : Math.min(1, 0.55 + 0.1 * lit + 0.1 * stage)}
-          resting={resting}
-        />
+      <Booth
+        className="ph-live-set"
+        stage={stage}
+        resting={resting}
+        cue={cue}
+        lit={resting ? 0.9 : combo === 0 ? 0.3 : Math.min(1, 0.55 + 0.1 * lit + 0.1 * stage)}
+      >
         <div className="ph-live-combo" aria-live="polite">
           <span className="ph-slab">{resting ? "One rest" : CALLS[stage]}</span>
           <div className={broken ? "ph-live-count ph-live-count-lost" : "ph-live-count"} data-long={combo > 9} key={broken ? "lost" : beat}>
@@ -92,7 +81,7 @@ export function ReviewStage({ combo, best, stage, broken, resting, cue, typing, 
             </span>
           </div>
         </div>
-      </div>
+      </Booth>
       <div className="ph-meter" aria-hidden="true">
         <div className="ph-lamps">
           {[0, 1, 2, 3, 4].map((lamp) => (

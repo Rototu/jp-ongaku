@@ -132,7 +132,7 @@ export function Library({
             {totals.songs} song{totals.songs === 1 ? '' : 's'} · {totals.cards} cards · {totals.due} due
           </span>
         </h2>
-        <span className="cap">each bar = one stretch of lines, darker = better known</span>
+        <span className="cap">each bar = one stretch of lines, brighter = better known</span>
       </div>
 
       {songs.error && <div className="error">{songs.error}</div>}

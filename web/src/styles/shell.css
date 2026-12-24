@@ -1,0 +1,177 @@
+/* The frame around every screen: a sidebar on a computer, tabs under the thumb on
+   a phone, and a narrow rail when the phone is on its side. */
+
+.nav-item {
+  display: flex;
+  align-items: center;
+  border: 0;
+  background: none;
+  color: var(--sage);
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-item .ph-icon {
+  flex: none;
+  font-size: 22px;
+}
+
+.nav-item[aria-current="page"] {
+  color: var(--lime);
+}
+
+.nav-item .badge {
+  background: var(--tile);
+  color: var(--text);
+}
+
+.nav-item .badge.bad {
+  background: var(--coral);
+  color: var(--coral-ink);
+}
+
+/* ── A computer ──────────────────────────────────────────────────────────── */
+
+.sidebar nav .nav-item {
+  gap: 13px;
+  min-height: 48px;
+  font-size: 16px;
+}
+
+.sidebar nav .nav-item .badge {
+  margin-left: auto;
+}
+
+.sidebar nav .nav-item[aria-current="page"] {
+  background: var(--tile);
+  color: var(--lime);
+}
+
+/* ── A phone ─────────────────────────────────────────────────────────────── */
+
+html.phone {
+  --ph-tabs-h: calc(60px + env(safe-area-inset-bottom));
+  --ph-rail-w: 0px;
+  overscroll-behavior-y: contain;
+}
+
+html.phone .app {
+  flex-direction: column;
+  gap: 0;
+}
+
+html.phone .main {
+  min-width: 0;
+  padding: 14px 16px;
+}
+
+html.phone .app.ph-has-tabs .main {
+  padding-bottom: calc(var(--ph-tabs-h) + 16px);
+}
+
+html.phone .ph-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 44px;
+}
+
+html.phone .ph-top h1 {
+  font-size: 32px;
+}
+
+/* The bar already says it. */
+@media (max-width: 720px) {
+  html.phone .main-settings .page-head h1 {
+    display: none;
+  }
+}
+
+.ph-menu {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--tile);
+  color: var(--text);
+  font-size: 20px;
+}
+
+/* Today opens with the stage, so only the button floats over it. */
+html.phone .ph-top-over {
+  position: absolute;
+  z-index: 5;
+  top: calc(12px + env(safe-area-inset-top));
+  right: 12px;
+}
+
+html.phone .ph-top-over .ph-menu {
+  background: #04150ccc;
+}
+
+html.phone .ph-tabs {
+  position: fixed;
+  z-index: 40;
+  inset: auto 0 0;
+  display: flex;
+  height: var(--ph-tabs-h);
+  padding-bottom: env(safe-area-inset-bottom);
+  background: var(--show-bar);
+}
+
+html.phone .ph-tabs .nav-item {
+  position: relative;
+  flex: 1 1 0;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  padding: 0;
+  font-size: 13px;
+  line-height: 1;
+}
+
+html.phone .ph-tabs .badge {
+  position: absolute;
+  top: 5px;
+  left: calc(50% + 7px);
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+}
+
+html.phone .ph-tabs .ph-tab-menu {
+  display: none;
+}
+
+@media (min-width: 721px) {
+  html.phone {
+    --ph-rail-w: calc(72px + env(safe-area-inset-left));
+    --ph-tabs-h: 0px;
+  }
+
+  html.phone .ph-has-tabs .main {
+    margin-left: var(--ph-rail-w);
+  }
+
+  html.phone .ph-tabs {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    width: var(--ph-rail-w);
+    height: auto;
+    padding: 6px 0 6px env(safe-area-inset-left);
+  }
+
+  html.phone .ph-tabs .ph-tab-menu {
+    display: flex;
+  }
+
+  /* The rail has the menu, and says which screen this is. */
+  html.phone .ph-top {
+    display: none;
+  }
+}

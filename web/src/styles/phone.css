@@ -6,127 +6,9 @@
   }
 }
 
-html.phone {
-  --ph-tabs-h: calc(56px + env(safe-area-inset-bottom));
-  --ph-dock-h: 240px;
-  overscroll-behavior-y: contain;
-}
-
 .yt-scrub .track,
 .stage-bar .scrub {
   touch-action: none;
-}
-
-/* Shell */
-
-html.phone .app {
-  flex-direction: column;
-  gap: 0;
-}
-
-html.phone .main {
-  padding: 12px 16px;
-  min-width: 0;
-}
-
-html.phone .app.ph-has-tabs .main {
-  padding-bottom: calc(var(--ph-tabs-h) + 8px);
-}
-
-html.phone .ph-top {
-  position: sticky;
-  top: 0;
-  margin: -12px -16px 0;
-  padding: 0 4px 0 16px;
-  z-index: 30;
-  height: 52px;
-  background: var(--paper);
-  border-bottom: 1px solid var(--line);
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-html.phone .ph-top img {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  flex-shrink: 0;
-}
-
-html.phone .ph-top .ph-title {
-  font-family: var(--disp);
-  font-weight: 800;
-  font-size: 18px;
-  letter-spacing: -0.02em;
-}
-
-html.phone .ph-top .ph-cmd {
-  margin-left: auto;
-  width: 44px;
-  height: 44px;
-  padding: 0;
-  border: none;
-  background: transparent;
-  color: var(--ink);
-  font-size: 22px;
-  line-height: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-html.phone .ph-tabs {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  width: 100%;
-  z-index: 40;
-  height: var(--ph-tabs-h);
-  padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-  display: flex;
-}
-
-html.phone .ph-tabs button {
-  flex: 1 1 25%;
-  width: 25%;
-  min-width: 0;
-  min-height: 48px;
-  padding: 0 4px;
-  border: none;
-  background: transparent;
-  color: var(--muted);
-  font-family: var(--body);
-  font-size: 12px;
-  font-weight: 600;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  white-space: nowrap;
-}
-
-html.phone .ph-tabs button .badge {
-  flex-shrink: 0;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 16px;
-  padding: 0 5px;
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 700;
-  line-height: 1;
-}
-
-html.phone .ph-tabs button[aria-current="page"] {
-  color: var(--leaf-dark);
-  font-weight: 800;
 }
 
 html.phone .songmap .row-song {
@@ -135,28 +17,6 @@ html.phone .songmap .row-song {
 
 html.phone .songmap .row-song:active {
   background: var(--lime-pale);
-}
-
-html.phone .main > .rail-card {
-  margin-top: 16px;
-}
-
-/* Today */
-
-html.phone .setlist .go {
-  width: 100%;
-}
-
-html.phone .length-picker .cap {
-  flex-basis: 100%;
-}
-
-html.phone .length-picker .chip {
-  padding: 6px 10px;
-}
-
-html.phone .stat-tiles {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 html.phone .cmdk-back {
@@ -192,8 +52,4 @@ html.phone .cmdk li {
 
 html.phone .cmdk li .where {
   display: block;
-}
-
-html.phone .cmdk-hint {
-  display: none;
 }

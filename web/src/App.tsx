@@ -6,6 +6,7 @@ import { useBackToClose } from './lib/useBackToClose';
 import { ShellProvider, type Command } from './lib/shell';
 import { CommandPalette } from './components/CommandPalette';
 import { WaitingNote } from './components/WaitingNote';
+import { CardsIcon, ChartIcon, DiscIcon, GearIcon, HomeIcon, MenuIcon } from './components/icons';
 import { Library } from './views/Library';
 import { SongView } from './views/SongView';
 import { Review, type ReviewOptions } from './views/Review';
@@ -216,8 +217,31 @@ export function App() {
   const llmOn = health.data?.llm.available ?? false;
   const onlineCopy = health.data?.onlineCopy;
   const showTabs = phone && view.name !== 'song' && view.name !== 'review';
-  const reviewActive = view.name === 'review';
-  const pageTitle = PAGE_TITLES[view.name];
+  const tabs = (
+    <>
+      <NavItem icon={<HomeIcon />} label="Today" active={view.name === 'today'} onClick={() => go({ name: 'today' })} />
+      <NavItem
+        icon={<DiscIcon />}
+        label="Songs"
+        active={view.name === 'library' || view.name === 'song'}
+        onClick={() => go({ name: 'library' })}
+      />
+      <NavItem
+        icon={<CardsIcon />}
+        label="Review"
+        active={view.name === 'review'}
+        badge={due > 0 && <span className="badge">{due}</span>}
+        onClick={() => go({ name: 'review', options: {} })}
+      />
+      <NavItem
+        icon={<ChartIcon />}
+        label="Progress"
+        active={view.name === 'progress'}
+        badge={leeches > 0 && <span className="badge bad">{leeches}</span>}
+        onClick={() => go({ name: 'progress' })}
+      />
+    </>
+  );
 
   return (
     <div className={`app${showTabs ? ' ph-has-tabs' : ''}`}>
@@ -229,79 +253,33 @@ export function App() {
             </span>
             <div>
               <div className="name">jp-ongaku</div>
-              <small>japanese through song</small>
             </div>
           </div>
 
           <nav>
-            <NavItem
-              label="Today"
-              active={view.name === 'today'}
-              onClick={() => go({ name: 'today' })}
-            />
-            <NavItem
-              label="Songs"
-              active={view.name === 'library' || view.name === 'song'}
-              badge={library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
-              onClick={() => go({ name: 'library' })}
-            />
-            <NavItem
-              label="Review"
-              active={view.name === 'review'}
-              badge={due > 0 ? <span className="badge">{due}</span> : null}
-              onClick={() => go({ name: 'review', options: {} })}
-            />
-            <NavItem
-              label="Progress"
-              active={view.name === 'progress'}
-              badge={leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
-              onClick={() => go({ name: 'progress' })}
-            />
-            <NavItem
-              label="Settings"
-              active={view.name === 'settings'}
-              onClick={() => go({ name: 'settings' })}
-            />
+            {tabs}
+            <NavItem icon={<GearIcon />} label="Settings" active={view.name === 'settings'} onClick={() => go({ name: 'settings' })} />
           </nav>
 
           <div className="rail-slot" ref={setRailSlot} />
 
           <div className="sidebar-foot">
-            <div className={`status${llmOn ? '' : ' off'}`}>
-              <span className="dot" />
-              {llmOn ? 'AI layer on' : 'AI layer off — dictionary only'}
-            </div>
-            {onlineCopy && (
-              <div className={`status${onlineCopy.behindMinutes ? ' off' : ''}`}>
-                <span className="dot" />
-                {onlineCopy.behindMinutes ? 'Online copy is behind' : 'Online copy up to date'}
-              </div>
-            )}
-            {onlineCopy === null && (
-              <div className="status">
-                <span className="dot" />
-                All local · nothing uploaded
-              </div>
-            )}
+            {!llmOn && <div className="status off">AI layer off</div>}
+            {!!onlineCopy?.behindMinutes && <div className="status off">Online copy is behind</div>}
             <button className="hint" onClick={() => setPaletteOpen(true)}>
-              ⌘K FOR ANYTHING
+              <span className="kbd">⌘K</span> Search
             </button>
           </div>
         </aside>
       )}
 
-      <main className="main">
+      <main className={`main main-${view.name}`}>
         {/* The song page carries its own header with ⋯, so it skips this one. */}
-        {phone && view.name !== 'song' && (
-          <header className="ph-top">
-            <img src="/icons/icon-64.png" alt="" width={32} height={32} />
-            <span className="ph-title">{pageTitle}</span>
-            <button
-              className="ph-cmd"
-              aria-label="Commands"
-              onClick={() => setPaletteOpen(true)}
-            >
-              ⋯
+        {showTabs && (
+          <header className={view.name === 'today' ? 'ph-top ph-top-over' : 'ph-top'}>
+            {view.name !== 'today' && <h1>{PAGE_TITLES[view.name]}</h1>}
+            <button className="ph-menu" aria-label="Menu" onClick={() => setPaletteOpen(true)}>
+              <MenuIcon />
             </button>
           </header>
         )}
@@ -311,7 +289,6 @@ export function App() {
               onReview={(options) => go({ name: 'review', options })}
               onOpenSong={(songId) => go({ name: 'song', songId })}
               onNewSong={() => go({ name: 'library' })}
-              onSearch={() => setPaletteOpen(true)}
             />
           )}
 
@@ -367,32 +344,10 @@ export function App() {
 
       {showTabs && (
         <nav className="ph-tabs">
-          <button
-            aria-current={view.name === 'today' ? 'page' : undefined}
-            onClick={() => go({ name: 'today' })}
-          >
-            Today
-          </button>
-          <button
-            aria-current={view.name === 'library' ? 'page' : undefined}
-            onClick={() => go({ name: 'library' })}
-          >
-            Songs
-            {library.length > 0 ? <span className="badge quiet">{library.length}</span> : null}
-          </button>
-          <button
-            aria-current={reviewActive ? 'page' : undefined}
-            onClick={() => go({ name: 'review', options: {} })}
-          >
-            Review
-            {due > 0 ? <span className="badge">{due}</span> : null}
-          </button>
-          <button
-            aria-current={view.name === 'progress' ? 'page' : undefined}
-            onClick={() => go({ name: 'progress' })}
-          >
-            Progress
-            {leeches > 0 ? <span className="badge bad">{leeches}</span> : null}
+          {tabs}
+          <button className="nav-item ph-tab-menu" onClick={() => setPaletteOpen(true)}>
+            <MenuIcon />
+            Menu
           </button>
         </nav>
       )}
@@ -409,22 +364,23 @@ export function App() {
   );
 }
 
-export function NavItem({
+function NavItem({
+  icon,
   label,
   active,
   badge,
   onClick,
 }: {
+  icon: ReactNode;
   label: string;
   active: boolean;
   badge?: ReactNode;
   onClick: () => void;
 }) {
   return (
-    <button className={active ? 'active' : ''} onClick={onClick}>
-      <span className="dot" />
+    <button className="nav-item" aria-current={active ? 'page' : undefined} onClick={onClick}>
+      {icon}
       {label}
-      <span className="spacer" />
       {badge}
     </button>
   );

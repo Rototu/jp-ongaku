@@ -55,12 +55,10 @@ export function Today({
   onReview,
   onOpenSong,
   onNewSong,
-  onSearch,
 }: {
   onReview: (options: ReviewOptions) => void;
   onOpenSong: (songId: number) => void;
   onNewSong: () => void;
-  onSearch: () => void;
 }) {
   const phone = usePhone();
   const stats = useAsync(() => api.stats(), []);
@@ -203,10 +201,6 @@ export function Today({
           <h1>{greeting()}</h1>
           <p className="sub">{blurb(s, due, focus, nextSection?.lines ?? 0)}</p>
         </div>
-        <button className="cmdk-hint" onClick={onSearch}>
-          <span className="mono faint">⌘K</span>
-          Search songs, words, anything…
-        </button>
       </div>
 
       {stats.error && <div className="error">{stats.error}</div>}
