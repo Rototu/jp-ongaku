@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { AnalyzedTokenView } from '../lib/types';
 import { api, type KanjiInfo } from '../lib/api';
 import { Furigana } from './Furigana';
+import { CrossIcon } from './icons';
 import { RubyText } from './RubyText';
 import { WordExtras } from './WordExtras';
 
@@ -73,7 +74,7 @@ export function WordPanel({
         </span>
         {token.romaji && <span className="romaji">{token.romaji}</span>}
         <button className="ghost small close" onClick={onClose} aria-label="Close">
-          ✕
+          <CrossIcon />
         </button>
       </div>
 

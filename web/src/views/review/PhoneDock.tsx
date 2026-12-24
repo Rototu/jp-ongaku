@@ -4,7 +4,7 @@ import type { ReadingCheck } from "../../../../shared/kana";
 import type { GradePreview } from "../../lib/api";
 import { interval } from "../../components/bits";
 import { Furigana } from "../../components/Furigana";
-import { ArrowIcon, BoltIcon, CheckIcon, CrossIcon } from "./icons";
+import { ArrowIcon, BoltIcon, CheckIcon, CrossIcon } from "../../components/icons";
 import { shortMeaning, tileLabels } from "./meaning";
 import { TypedAnswer } from "./TypedAnswer";
 
