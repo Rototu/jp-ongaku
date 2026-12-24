@@ -8,7 +8,7 @@ import { Booth, stageTheme, type Cue } from '../components/stage';
 import { cardsInMinutes, duration, estimateMinutes } from '../components/bits';
 import { TitleText } from '../components/Furigana';
 import { PlayIcon } from '../components/icons';
-import { SongTile } from './today/SongTile';
+import { SongTile } from '../components/SongTile';
 import { Week } from './today/Week';
 import type { ReviewOptions } from './Review';
 import type { LibrarySong } from '../lib/api';
@@ -186,7 +186,7 @@ export function Today({
             Add a song
           </button>
         </header>
-        <div className="td-tiles">
+        <div className="song-tiles">
           {library.slice(0, SONGS_SHOWN).map((song) => (
             <SongTile
               key={song.id}
