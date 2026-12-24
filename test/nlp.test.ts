@@ -168,7 +168,8 @@ describe('priority', () => {
 
   test('proper nouns are pushed below the bar', () => {
     const score = priorityFor({
-      token: { ...noun('田中'), pos_detail_1: '固有名詞' },
+      pos: '名詞',
+      posDetail: '固有名詞',
       entry: {
         id: '1',
         headword: '田中',
@@ -184,7 +185,7 @@ describe('priority', () => {
   });
 
   test('words absent from the dictionary do not enroll', () => {
-    const score = priorityFor({ token: noun('ヌルポ'), entry: undefined, loanword: true });
+    const score = priorityFor({ pos: '名詞', posDetail: '一般', entry: undefined, loanword: true });
     expect(shouldEnroll(score)).toBe(false);
   });
 });

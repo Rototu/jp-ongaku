@@ -1,5 +1,7 @@
 import { analyzeSong, generateSongKanjiMnemonics } from './analyze';
 import { LlmUnavailable, resolveProvider } from './provider';
+import { checkSongWords } from './words';
+import { rebuildLesson } from '../lesson/build';
 import { getDb, getSetting } from '../db';
 
 /**
@@ -10,7 +12,8 @@ import { getDb, getSetting } from '../db';
  * request. Jobs run detached and the UI polls for progress.
  *
  * Two phases, in order. The lines are explained first, because that is what the
- * page is waiting to show; then every kanji in the song gets its memory hooks,
+ * page is waiting to show, and the words behind them are checked against that
+ * explanation; then every kanji in the song gets its memory hooks,
  * so a word already has them by the time it is tapped. Both are resumable by
  * being skippable: analyzeSong ignores lines that already have an analysis, and
  * the mnemonic phase ignores characters that already have hooks.
@@ -92,6 +95,12 @@ export function start(songId: number, opts: { force?: boolean } = {}): JobStatus
       return;
     }
     job.error = result.errors[0] ?? null;
+
+    // With the lines explained, the words behind them can be checked against what
+    // they mean. The lesson is built again only when that changed something.
+    const words = await checkSongWords(songId, { force: opts.force });
+    if (words.changed) await rebuildLesson(songId);
+    job.error = job.error ?? words.errors[0] ?? null;
 
     // The second phase runs even when every line was already explained: an older
     // song still has kanji that were never given hooks.

@@ -1,5 +1,4 @@
 import type { DictEntryLite } from '../../shared/types';
-import type { KuromojiToken } from './tokenize';
 
 /** Above this, a word is auto-enrolled into the SRS deck. */
 export const ENROLL_THRESHOLD = 40;
@@ -28,7 +27,9 @@ function freqBonus(rank: number | null): number {
 }
 
 interface Args {
-  token: KuromojiToken;
+  pos: string;
+  /** The tokenizer's finer class: 固有名詞 for a name. */
+  posDetail: string;
   entry?: DictEntryLite;
   loanword: boolean;
 }
@@ -40,8 +41,8 @@ interface Args {
  * nudge. Proper nouns and archaic/rare senses are pushed below the enrollment
  * threshold so song-only poetry stays browsable but doesn't bloat the deck.
  */
-export function priorityFor({ token, entry, loanword }: Args): number {
-  if (LOW_VALUE_POS.has(token.pos)) return 0;
+export function priorityFor({ pos, posDetail, entry, loanword }: Args): number {
+  if (LOW_VALUE_POS.has(pos)) return 0;
 
   let score = 20;
 
@@ -70,9 +71,9 @@ export function priorityFor({ token, entry, loanword }: Args): number {
     score -= 25;
   }
 
-  if (token.pos === '名詞' && token.pos_detail_1 === '固有名詞') score -= 40;
-  if (token.pos === '感動詞') score -= 15;
-  if (token.pos === '接続詞') score -= 5;
+  if (pos === '名詞' && posDetail === '固有名詞') score -= 40;
+  if (pos === '感動詞') score -= 15;
+  if (pos === '接続詞') score -= 5;
   if (loanword) score += 6; // katakana loanwords are high-yield for this user
 
   return Math.max(0, Math.min(100, Math.round(score)));

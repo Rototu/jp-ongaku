@@ -180,6 +180,50 @@ class Dict {
   }
 
   /**
+   * The entry that is written `headword` and can be read `reading`, or nothing.
+   * The entry filed under that spelling wins: 虹 is also slang for 二次. In kana
+   * the word usually written so comes first: こと is 事 before it is a particle.
+   */
+  find(headword: string, reading: string): DictEntryLite | undefined {
+    const entries = this.entriesFor(headword).filter(
+      (e) => e.reading === reading || this.isReadingOf(e.id, reading),
+    );
+    const inKana = headword === reading ? entries.find((e) => this.usuallyKana(e)) : undefined;
+    return inKana ?? entries.find((e) => e.headword === headword) ?? entries[0];
+  }
+
+  /**
+   * Whether people write this word in kana, whatever the dictionary files it under.
+   * Of several words that would look the same only the most common one counts, so
+   * that まだ is 未だ and あら is "oh!", not a fish. Between equally common ones the
+   * number of senses decides, as it does in `lookup`: ロック is the music, not a lock.
+   */
+  usuallyKana(entry: DictEntryLite): boolean {
+    const written = this.entriesFor(entry.reading).filter(
+      (e) =>
+        e.reading === entry.reading &&
+        (e.headword === e.reading || !!e.senses[0]?.misc.includes('uk')),
+    );
+    const [first] = written;
+    const [top] = written
+      .filter((e) => e.common === first.common && e.freqRank === first.freqRank)
+      .sort((a, b) => b.senses.length - a.senses.length);
+    return top?.id === entry.id;
+  }
+
+  /** The dictionary's own spelling of a word that is shown in kana. */
+  filedUnder(headword: string, reading: string): string {
+    if (headword !== reading) return headword;
+    return this.entriesFor(reading).find((e) => this.usuallyKana(e))?.headword ?? headword;
+  }
+
+  private isReadingOf(entryId: string, reading: string): boolean {
+    return !!this.db
+      ?.query("SELECT 1 FROM terms WHERE entry_id = ? AND term = ? AND kind = 'kana'")
+      .get(entryId, reading);
+  }
+
+  /**
    * Best entry for a word.
    *
    * Tries the dictionary form first (走る beats the noun 走り for a conjugated

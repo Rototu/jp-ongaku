@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { FuriganaSegment } from '../../shared/types';
+import { dict } from '../dict';
 import { getDb } from '../db';
 import type { AnalyzedToken } from '../nlp/tokenize';
 import { lineRomaji } from '../nlp/tokenize';
@@ -38,6 +39,8 @@ export interface PackInputLine {
 }
 
 export interface PackInputWord {
+  /** The dictionary's spelling. A note keeps its id when the word is shown in kana instead. */
+  filedUnder?: string;
   lemma: string;
   reading: string;
   romaji: string;
@@ -219,7 +222,7 @@ export function buildPack(input: PackInput): AnkiPack {
   for (const word of input.words) {
     if (!word.enrolled && !shouldEnroll(word.priority)) continue;
     if (word.glosses.length === 0) continue;
-    const contentKey = `${word.lemma}\u0000${word.reading}`;
+    const contentKey = `${word.filedUnder ?? word.lemma}\u0000${word.reading}`;
     if (seenVocabKeys.has(contentKey)) continue;
     seenVocabKeys.add(contentKey);
 
@@ -471,6 +474,7 @@ export function loadPackInput(songId: number): PackInput | null {
       const rawGlosses = parseJson<unknown[]>(row.glosses, []);
       word = {
         lemma: row.lemma,
+        filedUnder: dict().filedUnder(row.lemma, row.reading),
         reading: row.reading,
         romaji: row.romaji,
         furigana: parseSegments(parseJson<unknown[]>(row.furigana, [])),

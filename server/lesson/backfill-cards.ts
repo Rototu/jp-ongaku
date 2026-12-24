@@ -1,6 +1,7 @@
 import { getDb } from '../db';
 import type { AnalyzedToken } from '../nlp/tokenize';
-import { lineKana, lineRomaji, tokenizeLine } from '../nlp/tokenize';
+import { lineKana, lineRomaji } from '../nlp/tokenize';
+import { tokenizeStoredLine } from './line-words';
 import { lineFurigana } from './build';
 import { alignFurigana } from '../nlp/furigana';
 import { toRomaji } from '../nlp/kana';
@@ -268,7 +269,7 @@ export async function repairIterationMarks(): Promise<{ lines: number; cards: nu
     tokensJson: string;
   }[];
   for (const row of rows) {
-    const tokens = await tokenizeLine(row.text);
+    const tokens = await tokenizeStoredLine(row.id, row.text);
     prepared.push({
       id: row.id,
       text: row.text,

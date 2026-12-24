@@ -8,9 +8,12 @@ import { alignFurigana } from '../nlp/furigana';
 import { getDb, nowIso } from '../db';
 import { freshState } from '../../shared/sm2';
 import type { ParsedLine } from '../lyrics/lrc';
+import { dict } from '../dict';
 import { groupVerses } from '../lyrics/lrc';
 import { annotate } from './titles';
-import type { CardBack, CardFront, FuriganaSegment, LyricSource } from '../../shared/types';
+import { applyLineWords, checkedLines, correctedMeanings, moveCheckedLines, wordKey } from './line-words';
+import { refreshRecallCard } from '../srs/recall';
+import type { CardBack, CardFront, DictEntryLite, FuriganaSegment, LyricSource } from '../../shared/types';
 import { isProviderId } from '../lyrics/providers';
 
 /**
@@ -73,8 +76,9 @@ export function lineFurigana(tokens: AnalyzedToken[]): FuriganaSegment[] {
  */
 function noteForSurface(token: AnalyzedToken, headword?: string): string | undefined {
   const parts: string[] = [];
-  if (headword && token.surface !== headword) {
-    parts.push(`Seen in the song as ${token.surface} (${token.romaji})`);
+  const seen = token.seenAs ?? token.surface;
+  if (headword && seen !== headword) {
+    parts.push(`Seen in the song as ${seen}${token.seenAs ? '' : ` (${token.romaji})`}`);
   }
   if (isNegated(token)) {
     const lemma = token.entry?.headword ?? token.baseForm;
@@ -100,10 +104,32 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
   const artistAnn = await annotate(input.artist);
 
   const existing = db
-    .query<{ id: number }, [string, string]>('SELECT id FROM songs WHERE title = ? AND artist = ?')
+    .query<{ id: number; youtube_id: string | null }, [string, string]>(
+      'SELECT id, youtube_id FROM songs WHERE title = ? AND artist = ?',
+    )
     .get(input.title, input.artist);
+  // The song keeps its video and its timings when the import has none, so its
+  // listening cards stay too.
+  const timings = new Map(
+    db
+      .query<{ idx: number; time_ms: number | null }, [number]>('SELECT idx, time_ms FROM lines WHERE song_id = ?')
+      .all(existing?.id ?? 0)
+      .map((line) => [line.idx, line.time_ms]),
+  );
+  input = {
+    ...input,
+    youtubeId: input.youtubeId ?? existing?.youtube_id,
+    lines: input.lines.map((line, i) => ({ ...line, timeMs: line.timeMs ?? timings.get(i) ?? null })),
+  };
+
+  const checked = existing ? checkedLines(db, existing.id, input.lines.map((l) => l.text)) : [];
+  input.lines.forEach((line, i) => {
+    const row = checked[i];
+    if (row) tokenized[i] = applyLineWords(tokenized[i], line.text, JSON.parse(row.words));
+  });
 
   let songId: number;
+  let movedTo = new Set<number>();
   let stats: Omit<BuildResult, 'songId' | 'lineCount' | 'verseCount'> = {
     wordsEnrolled: 0,
     wordsSongOnly: 0,
@@ -192,6 +218,7 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
       ) as { id: number };
       lineIds.push(row.id);
     });
+    if (existing) moveCheckedLines(db, lineIds, checked);
 
     for (const verse of new Set(verses)) {
       db.prepare(
@@ -206,7 +233,8 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
     // considered — a first import has nothing to prune.
     const pruned = existing
       ? pruneStale(db, songId, built)
-      : { cardsPruned: 0, linksPruned: 0 };
+      : { cardsPruned: 0, linksPruned: 0, movedTo };
+    movedTo = pruned.movedTo;
 
     stats = {
       wordsEnrolled: built.wordsEnrolled,
@@ -216,6 +244,13 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
       cardsPruned: pruned.cardsPruned,
     };
   })();
+
+  // A card that went to another song is written for that song: its line, its meaning.
+  for (const id of movedTo) {
+    const other = await rebuildLesson(id);
+    stats.cardsCreated += other?.cardsCreated ?? 0;
+    stats.cardsPruned += other?.cardsPruned ?? 0;
+  }
 
   return {
     songId: songId!,
@@ -320,9 +355,23 @@ function materialize(
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
      ON CONFLICT (lemma, reading) DO UPDATE SET
        priority = MAX(priority, excluded.priority),
-       glosses  = CASE WHEN length(excluded.glosses) > length(glosses) THEN excluded.glosses ELSE glosses END
+       furigana = excluded.furigana,
+       glosses  = excluded.glosses
      RETURNING id`,
   );
+  const respell = db.prepare('UPDATE words SET lemma = ? WHERE id = ?');
+  const readAs = db.query<StoredWord, [string]>('SELECT id, lemma, reading, glosses FROM words WHERE reading = ?');
+  const refreshed = new Set<number>();
+  const meanings = correctedMeanings(db);
+  // 事 is the こと of another song. One word has one row and one card, under its
+  // kana as soon as any lyric has it that way.
+  const wordRow = db.query<{ id: number }, [string, string]>(
+    'SELECT id FROM words WHERE lemma = ? AND reading = ?',
+  );
+  const inKanaIfKnown = (entry: DictEntryLite): DictEntryLite =>
+    entry.headword !== entry.reading && dict().usuallyKana(entry) && wordRow.get(entry.reading, entry.reading)
+      ? { ...entry, headword: entry.reading, kanjiForm: entry.headword }
+      : entry;
   // The surface goes in on conflict too: a re-import of an existing lesson is the
   // path by which older links pick the column up.
   const linkWord = db.prepare(
@@ -357,6 +406,7 @@ function materialize(
      ON CONFLICT (card_id) DO NOTHING`,
   );
 
+  const hasCard = db.query<{ id: number }, [string]>('SELECT id FROM cards WHERE dedupe_key = ?');
   const addCard = (
     kind: string,
     dedupeKey: string,
@@ -394,8 +444,11 @@ function materialize(
     const studyable = tokens.filter((t) => !t.filler && t.entry && t.priority > 0);
 
     for (const token of studyable) {
-      const entry = token.entry!;
-      const glosses = entry.senses.flatMap((s) => s.glosses).slice(0, 6);
+      const entry = inKanaIfKnown(token.entry!);
+      // A corrected meaning comes first: cards and answer choices show the first three.
+      const corrected = meanings.get(wordKey(entry));
+      const listed = entry.senses.flatMap((s) => s.glosses);
+      const glosses = corrected ? [...new Set([...corrected, ...listed])].slice(0, 6) : listed.slice(0, 6);
       if (glosses.length === 0) continue;
 
       // Ruby and romaji must describe the *dictionary form* stored alongside
@@ -404,6 +457,25 @@ function materialize(
       // above the word everywhere the lemma is shown.
       const lemmaFurigana = alignFurigana(entry.headword, entry.reading);
       const lemmaRomaji = toRomaji(entry.reading);
+
+      // The same word, stored earlier under a kanji spelling the lyric does not use.
+      // Renaming it keeps its card and its history.
+      const sameReading = entry.kanjiForm ? readAs.all(entry.reading) : [];
+      const inKanji = sameReading.filter(
+        (w) => w.lemma !== entry.headword && dict().find(w.lemma, w.reading)?.id === entry.id,
+      );
+      let kept = sameReading.find((w) => w.lemma === entry.headword);
+      for (const word of inKanji) {
+        const inKana = kept;
+        kept = inKana ? uniteWords(db, inKana, word, listed) : word;
+        respell.run(entry.headword, kept.id);
+        // Earlier lines of this song may have been linked to the row that went.
+        const gone = kept === word ? inKana : word;
+        for (const link of gone ? [...wordLinks] : []) {
+          const [id, line] = link.split(':');
+          if (Number(id) === gone!.id) wordLinks.add(`${kept.id}:${line}`);
+        }
+      }
 
       const row = upsertWord.get(
         entry.headword,
@@ -418,14 +490,17 @@ function materialize(
         isLoanword(token.surface) ? 1 : 0,
         now,
       ) as { id: number };
+      refreshed.add(row.id);
 
-      linkWord.run(row.id, songId, lineId, token.surface);
+      linkWord.run(row.id, songId, lineId, token.seenAs ?? token.surface);
       wordLinks.add(`${row.id}:${lineId}`);
 
-      if (shouldEnroll(token.priority)) {
+      // A word below the bar has a card only if the user added it. It is kept up to date too.
+      const vocabKey = `vocab:${row.id}`;
+      if (shouldEnroll(token.priority) || hasCard.get(vocabKey)) {
         addCard(
           'vocab',
-          `vocab:${row.id}`,
+          vocabKey,
           {
             prompt: 'What does this word mean?',
             jp: entry.headword,
@@ -433,7 +508,7 @@ function materialize(
             romaji: lemmaRomaji,
           },
           {
-            answer: glosses.slice(0, 3).join('; '),
+            answer: (corrected ?? glosses).slice(0, 3).join('; '),
             reading: entry.reading,
             romaji: lemmaRomaji,
             glosses,
@@ -509,7 +584,67 @@ function materialize(
     }
   });
 
+  for (const wordId of refreshed) refreshRecallCard(wordId);
   return { wordsEnrolled, wordsSongOnly, grammarPoints, cardsCreated, keys, wordLinks };
+}
+
+/**
+ * Takes cards out of the deck. One that was answered keeps its row, because its
+ * reviews still count for the streak and the XP. It is cut loose from the song, so
+ * that nothing takes it for a card in use and the same card can be made again.
+ */
+function removeCards(db: Db, ids: number[]): void {
+  const answered = db.query<{ n: number }, [number]>(
+    'SELECT COUNT(*) AS n FROM reviews WHERE card_id = ?',
+  );
+  for (const id of ids) {
+    if (answered.get(id)!.n === 0) {
+      db.prepare('DELETE FROM cards WHERE id = ?').run(id);
+      continue;
+    }
+    db.prepare('DELETE FROM srs WHERE card_id = ?').run(id);
+    db.prepare(
+      `UPDATE cards SET song_id = NULL, line_id = NULL, word_id = NULL, grammar_id = NULL,
+         dedupe_key = 'retired:' || id WHERE id = ?`,
+    ).run(id);
+  }
+}
+
+interface StoredWord {
+  id: number;
+  lemma: string;
+  reading: string;
+  glosses: string;
+}
+
+/**
+ * Makes one row of two that turn out to be the same word, and returns it: the one
+ * answered more often, since only one card can stay. What the kana row holds may
+ * also be a rarer word that only looks the same, from before such words went
+ * without a card. That one is removed.
+ */
+function uniteWords(db: Db, inKana: StoredWord, inKanji: StoredWord, glosses: string[]): StoredWord {
+  const stored = JSON.parse(inKana.glosses) as string[];
+  if (!stored.some((gloss) => glosses.includes(gloss))) {
+    removeWord(db, inKana.id);
+    return inKanji;
+  }
+  const answers = db.query<{ n: number }, [number]>(
+    'SELECT COUNT(*) AS n FROM reviews r JOIN cards c ON c.id = r.card_id WHERE c.word_id = ?',
+  );
+  const [kept, gone] =
+    answers.get(inKanji.id)!.n > answers.get(inKana.id)!.n ? [inKanji, inKana] : [inKana, inKanji];
+  db.prepare('UPDATE OR IGNORE word_songs SET word_id = ? WHERE word_id = ?').run(kept.id, gone.id);
+  removeWord(db, gone.id);
+  return kept;
+}
+
+/** Removes a word with its links and cards. Returns how many cards went. */
+function removeWord(db: Db, wordId: number): number {
+  const cards = db.query<{ id: number }, [number]>('SELECT id FROM cards WHERE word_id = ?').all(wordId);
+  removeCards(db, cards.map((c) => c.id));
+  db.prepare('DELETE FROM words WHERE id = ?').run(wordId);
+  return cards.length;
 }
 
 /**
@@ -520,19 +655,13 @@ function materialize(
  * better dictionary lookup moved きいて off 菊 "chrysanthemum", the 菊 card and
  * its link to the song remained, and the queue kept asking about a flower that is
  * not in the song. Only rows this song owns are touched, and a word is dropped
- * solely when no song links it any more — deleting one takes its cards, and with
- * them their history, so the condition has to be exact.
+ * solely when no song links it any more.
  */
 function pruneStale(
   db: Db,
   songId: number,
   produced: { keys: Set<string>; wordLinks: Set<string> },
-): { cardsPruned: number; linksPruned: number } {
-  const countCards = db.query<{ n: number }, [number]>(
-    'SELECT COUNT(*) AS n FROM cards WHERE song_id = ?',
-  );
-  const before = countCards.get(songId)?.n ?? 0;
-
+): { cardsPruned: number; linksPruned: number; movedTo: Set<number> } {
   // Vocabulary cards are exempt: a word below the enrolment bar gets no card
   // here, and the user can add one by hand from the song page. Judging those by
   // "did this pass produce the key" would delete every card they chose to study.
@@ -546,8 +675,8 @@ function pruneStale(
     .all(songId);
   const stale = cards.filter((c) => !produced.keys.has(c.dedupe_key));
 
-  const delCard = db.prepare('DELETE FROM cards WHERE id = ?');
-  for (const card of stale) delCard.run(card.id);
+  removeCards(db, stale.map((c) => c.id));
+  let cardsPruned = stale.length;
 
   const links = db
     .query<{ word_id: number; line_id: number }, [number]>(
@@ -557,18 +686,24 @@ function pruneStale(
   const staleLinks = links.filter((l) => !produced.wordLinks.has(`${l.word_id}:${l.line_id}`));
 
   const delLink = db.prepare('DELETE FROM word_songs WHERE word_id = ? AND line_id = ?');
-  const delWord = db.prepare(
-    `DELETE FROM words WHERE id = ?
-     AND NOT EXISTS (SELECT 1 FROM word_songs ws WHERE ws.word_id = words.id)`,
-  );
   for (const link of staleLinks) delLink.run(link.word_id, link.line_id);
   // Words this song was the last to mention, and the cards that hung off them.
   // Scoped to the links just removed: a word orphaned by something else is not
   // this pass's business, and deleting one costs its review history.
-  for (const wordId of new Set(staleLinks.map((l) => l.word_id))) delWord.run(wordId);
+  // A word that lives on in another song moves there with its cards, which would
+  // otherwise keep coming up under this one.
+  const nextLink = db.query<{ song_id: number; line_id: number }, [number, number]>(
+    'SELECT song_id, line_id FROM word_songs WHERE word_id = ? ORDER BY song_id = ? DESC, line_id LIMIT 1',
+  );
+  const moveCards = db.prepare('UPDATE cards SET song_id = ?, line_id = ? WHERE word_id = ? AND song_id = ?');
+  const movedTo = new Set<number>();
+  for (const wordId of new Set(staleLinks.map((l) => l.word_id))) {
+    const next = nextLink.get(wordId, songId);
+    if (!next) cardsPruned += removeWord(db, wordId);
+    else if (next.song_id !== songId && moveCards.run(next.song_id, next.line_id, wordId, songId).changes > 0) {
+      movedTo.add(next.song_id);
+    }
+  }
 
-  // Counted from the table rather than from `stale`, so the vocabulary cards that
-  // went with a deleted word are included.
-  const after = countCards.get(songId)?.n ?? 0;
-  return { cardsPruned: Math.max(0, before - after), linksPruned: staleLinks.length };
+  return { cardsPruned, linksPruned: staleLinks.length, movedTo };
 }

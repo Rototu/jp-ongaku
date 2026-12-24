@@ -1,6 +1,6 @@
 import kuromoji from 'kuromoji';
 import { join } from 'node:path';
-import type { FuriganaSegment, GrammarNote, Token } from '../../shared/types';
+import type { DictEntryLite, FuriganaSegment, GrammarNote, Token } from '../../shared/types';
 import { ROOT } from '../paths';
 import { dict } from '../dict';
 import { alignFurigana } from './furigana';
@@ -274,6 +274,21 @@ function normalizeIterationTokens(tokens: KuromojiToken[]): KuromojiToken[] {
   });
 }
 
+/**
+ * The entry under its kana, when the lyric has it in kana and so does everybody
+ * else. The dictionary files そして under 而して, which nobody writes.
+ */
+export function spelledAsWritten(entry: DictEntryLite, surface: string): DictEntryLite {
+  if (entry.headword === entry.reading || [...surface].some(isKanjiChar)) return entry;
+  if (!dict().usuallyKana(entry)) return entry;
+  return { ...entry, headword: entry.reading, kanjiForm: entry.headword };
+}
+
+/** Whether another, more common word is the one shown under this entry's kana. */
+function sharesItsKana(entry: DictEntryLite): boolean {
+  return !entry.kanjiForm && entry.headword === entry.reading && !dict().usuallyKana(entry);
+}
+
 export interface AnalyzedToken extends Token {
   /** Grammar patterns carried by this chunk. */
   grammar: GrammarNote[];
@@ -281,6 +296,8 @@ export interface AnalyzedToken extends Token {
   functionGloss?: string;
   /** Raw tokenizer surfaces that were merged into this chunk. */
   parts: string[];
+  /** The word as the lyric has it, when a correction gave the token more or less than its surface. */
+  seenAs?: string;
 }
 
 export async function tokenizeLine(text: string): Promise<AnalyzedToken[]> {
@@ -299,7 +316,7 @@ export async function tokenizeLine(text: string): Promise<AnalyzedToken[]> {
     const grammarOnly = GRAMMAR_POS.has(head.pos);
 
     const headReading = readingOf(head);
-    const chosen =
+    const found =
       filler || grammarOnly
         ? undefined
         : d.lookup({
@@ -313,6 +330,8 @@ export async function tokenizeLine(text: string): Promise<AnalyzedToken[]> {
             // happens to share its reading (きいて -> 聞く, never 菊).
             pos: head.pos,
           });
+
+    const chosen = found && spelledAsWritten(found, head.surface_form);
 
     const fw = functionWordGloss(head.surface_form, head.pos);
     const grammar = filler ? [] : detectPatterns(chunk.tokens);
@@ -367,10 +386,17 @@ export async function tokenizeLine(text: string): Promise<AnalyzedToken[]> {
       functionGloss: fw?.gloss,
       grammar,
       parts: chunk.tokens.map((t) => t.surface_form),
+      // A rarer word that looks the same in kana as a common one gets no card: the
+      // two would share it.
       priority:
-        filler || grammarOnly
+        filler || grammarOnly || (chosen && sharesItsKana(chosen))
           ? 0
-          : priorityFor({ token: head, entry: chosen, loanword: isLoanword(surface) }),
+          : priorityFor({
+              pos: head.pos,
+              posDetail: head.pos_detail_1,
+              entry: chosen,
+              loanword: isLoanword(surface),
+            }),
     });
   });
 
