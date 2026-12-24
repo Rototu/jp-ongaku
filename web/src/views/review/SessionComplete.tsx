@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { levelFor } from '../../../../shared/xp';
-import { api } from '../../lib/api';
+import { api, outbox } from '../../lib/api';
 import { sessionLevelProgress } from '../../lib/juice';
 import { usePhone } from '../../lib/usePhone';
 import { endActions } from './endActions';
@@ -54,10 +54,13 @@ export function SessionComplete({
   }, [xpBefore, sessionXp]);
 
   useEffect(() => {
-    void api
-      .stats()
-      .then((stats) => setStreak(stats.streakDays))
-      .catch(() => setStreak(null));
+    const load = () =>
+      void api
+        .stats()
+        .then((stats) => setStreak(stats.streakDays))
+        .catch(() => setStreak(null));
+    load();
+    return outbox.onSent(load);
   }, []);
 
   const actions = endActions({ hasSong: !!songId, canOpenSong: !!onOpenSong, accuracy });

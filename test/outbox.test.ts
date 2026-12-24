@@ -209,6 +209,39 @@ describe('an answer, from the app to the database', () => {
     expect(appOutbox.waiting()).toBe(1);
   });
 
+  test('no new round is served while answers cannot get through', async () => {
+    const id = addCard();
+    line = 'down';
+    api.grade(id, 4, 900);
+    await appOutbox.flush();
+    // The first request after the server wakes is the send that times out, not the read.
+    fetching.mockImplementation((async (url: string, init?: RequestInit) => {
+      if (init?.method === 'POST') throw new TypeError('signal timed out');
+      return server.request(url.replace('/api', ''), init);
+    }) as typeof fetch);
+    await expect(api.queue({ ahead: true })).rejects.toThrow('Could not reach the server');
+    await appOutbox.flush();
+  });
+
+  test('an error page from the server holds back one card, not the rest', async () => {
+    const [bad, good] = [addCard(), addCard()];
+    fetching.mockImplementation((async (url: string, init?: RequestInit) =>
+      url.includes('/reason')
+        ? new Response('Internal Server Error', { status: 500 })
+        : server.request(url.replace('/api', ''), init)) as typeof fetch);
+    api.cardReason(bad, 'meaning');
+    api.grade(good, 4, 900);
+    await appOutbox.flush();
+    expect(reviews()).toHaveLength(1);
+    expect(appOutbox.waiting()).toBe(1);
+  });
+
+  test('a reason for a deleted card is dropped', async () => {
+    api.cardReason(999, 'meaning');
+    await appOutbox.flush();
+    expect(appOutbox.waiting()).toBe(0);
+  });
+
   test('a retired card stays out of the queue', async () => {
     const id = addCard();
     api.retire(id);
