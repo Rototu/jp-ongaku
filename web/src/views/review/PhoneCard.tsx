@@ -3,7 +3,7 @@ import type { AiChunk, Card, CardKind, JackpotLine, JackpotLinePart, ReviewLine 
 import { Furigana } from "../../components/Furigana";
 import { RubyText } from "../../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../../components/YouTubePlayer";
-import { GroovesIcon, PlayIcon } from "./icons";
+import { GroovesIcon, PlayIcon } from "../../components/icons";
 import { LineNotes, WordLine, lineRomaji } from "./LineBreakdown";
 import { shortMeaning } from "./meaning";
 

@@ -7,6 +7,7 @@ import { usePhone } from "../lib/usePhone";
 import { useBackToClose } from "../lib/useBackToClose";
 import { DetailHostProvider } from "../lib/detailHost";
 import { Furigana } from "../components/Furigana";
+import { BackIcon, PauseIcon, PlayIcon } from "../components/icons";
 import { SongReadings } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
 import { AnkiExportButton } from "../components/AnkiExportButton";
@@ -574,7 +575,7 @@ export function SongView({
                 onClick={onBack}
                 aria-label="Back to the library"
               >
-                ←
+                <BackIcon />
               </button>
               <span className="ph-song-title">
                 {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
@@ -672,7 +673,7 @@ export function SongView({
                 disabled={!player}
                 aria-label={playing ? "Pause" : "Play"}
               >
-                {playing ? "❚❚" : "▶"}
+                {playing ? <PauseIcon /> : <PlayIcon />}
               </button>
             )}
 
