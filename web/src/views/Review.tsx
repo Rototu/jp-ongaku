@@ -604,7 +604,7 @@ export function Review({
         const result = await api.grade(card.id, quality, ms, given, facts);
         if (quality >= 3 && firstAsked?.srs.reps === 0) setLearned((n) => n + 1);
         if (quality < 3)
-          setSession((s) => s && withRepeat(s, pos, result.card, result.preview));
+          setSession((s) => s && withRepeat(s, pos, result.card.srs, result.preview));
         const xp = result.xp;
         if (xp) {
           setSessionXp((n) => n + (xp.gained ?? 0));
