@@ -57,6 +57,9 @@ interface PhoneCardProps {
   breakdown: ReviewLine | null;
   onWord: (chunk: AiChunk) => void;
   revealed: boolean;
+  /** A listening card's lyric, asked for before answering. Costs nothing: the clip can be mistimed or too quiet. */
+  lyricShown: boolean;
+  onShowLyric: () => void;
   /** Nothing was picked or typed, so the dock has no answer to show. */
   selfGraded: boolean;
   /** Romaji under the Japanese. Null hides the switch, on cards that have none. */
@@ -81,6 +84,8 @@ export function PhoneCard({
   breakdown,
   onWord,
   revealed,
+  lyricShown,
+  onShowLyric,
   selfGraded,
   peek,
   onPeek,
@@ -142,6 +147,17 @@ export function PhoneCard({
       )}
 
       <div className="ph-answer" key={turn}>
+        {card.kind === "listening" &&
+          !revealed &&
+          (lyricShown ? (
+            <Lyric>{words ?? <Furigana segments={back.furigana ?? [{ text: back.answer, ruby: "" }]} />}</Lyric>
+          ) : (
+            <div className="ph-ghosts">
+              <button type="button" className="ghost small" onClick={onShowLyric}>
+                Show the Japanese
+              </button>
+            </div>
+          ))}
         {showLine && (
           <Lyric
             romaji={peek && revealed ? (breakdown ? lineRomaji(breakdown) : line.romaji) : null}
