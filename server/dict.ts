@@ -194,12 +194,14 @@ class Dict {
 
   /**
    * Whether people write this word in kana, whatever the dictionary files it under.
-   * Of several such words that sound the same only the most common one counts, so
-   * that いる is always 居る and never 要る.
+   * Of several words that would look the same only the most common one counts, so
+   * that まだ is 未だ and あら is "oh!", not a fish.
    */
   usuallyKana(entry: DictEntryLite): boolean {
     const written = this.entriesFor(entry.reading).filter(
-      (e) => e.reading === entry.reading && !!e.senses[0]?.misc.includes('uk'),
+      (e) =>
+        e.reading === entry.reading &&
+        (e.headword === e.reading || !!e.senses[0]?.misc.includes('uk')),
     );
     return written[0]?.id === entry.id;
   }

@@ -111,6 +111,14 @@ describe('a corrected line', () => {
     expect(glosses).toEqual(expect.arrayContaining(['like', 'appearing ...']));
   });
 
+  test('takes a native kana word before an obscure one that sounds the same', async () => {
+    const line = 'あら雨だ';
+    const song = await importSong(line);
+    saveLineWords(lineId(song), [correct('あら', line, 'あら', 'あら')], 'hand');
+    await rebuildLesson(song);
+    expect(wordsOf(song).find((w) => w.lemma === 'あら')!.glosses[0]).toBe('oh!');
+  });
+
   test('teaches nothing where there is no word', async () => {
     const song = await importSong(LINE);
     saveLineWords(lineId(song), [correct('虹', LINE, null)], 'hand');
