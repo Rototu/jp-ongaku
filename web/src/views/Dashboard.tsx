@@ -3,6 +3,7 @@ import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCommands } from '../lib/shell';
 import { Furigana } from '../components/Furigana';
+import { RubyText } from '../components/RubyText';
 import { duration, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
@@ -143,7 +144,7 @@ export function Dashboard({
                 </div>
                 {line.romaji && <div className="romaji">{line.romaji}</div>}
                 <div style={{ fontSize: 12.5, color: 'var(--muted)', marginTop: 2 }}>
-                  <span className="jps">{line.songTitle}</span> · missed {line.lapses}×
+                  <RubyText className="jps" text={line.songTitle} /> · missed {line.lapses}×
                 </div>
               </div>
               <button
@@ -203,9 +204,16 @@ function SongMapRowView({
 
 function Pair({ cluster }: { cluster: TroubleCluster }) {
   return (
-    <div className="pg-pair" title={cluster.reason ?? undefined}>
-      <b>{cluster.items.join(' ・ ')}</b>
+    <div className={cluster.items.join('').length > 10 ? 'pg-pair long' : 'pg-pair'}>
+      <b>
+        <RubyText text={cluster.items.join(' ・ ')} />
+      </b>
       <span>missed {cluster.lapses}×</span>
+      {cluster.reason && (
+        <q>
+          <RubyText text={cluster.reason} />
+        </q>
+      )}
     </div>
   );
 }

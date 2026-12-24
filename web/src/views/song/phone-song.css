@@ -141,8 +141,8 @@ html.phone .stage-bar .ph-play {
   padding: 0;
   border: 0;
   border-radius: 50%;
-  background: var(--lime);
-  color: var(--ink);
+  background: var(--forest-3);
+  color: var(--on-forest);
   font-size: 14px;
   display: flex;
   align-items: center;

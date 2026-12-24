@@ -126,6 +126,13 @@
   white-space: nowrap;
 }
 
+.ph-overline > span {
+  padding: 2px 10px;
+  border-radius: 20px;
+  background: #07160ed9;
+  color: var(--show-paper);
+}
+
 .ph-overline span:first-child {
   min-width: 0;
   overflow: hidden;
@@ -134,10 +141,6 @@
 
 .ph-overline .ph-icon {
   vertical-align: -0.2em;
-}
-
-.ph-end[data-stage="4"] .ph-overline {
-  color: #211909;
 }
 
 .ph-end h2 {

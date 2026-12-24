@@ -103,6 +103,7 @@
 
 .pg-pairs {
   display: grid;
+  grid-auto-flow: dense;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
 }
@@ -118,7 +119,22 @@
   font: 700 26px/1.4 var(--jp);
 }
 
-.pg-pair span {
+.pg-pair.long {
+  grid-column: 1 / -1;
+}
+
+.pg-pair.long b {
+  font-size: 19px;
+  line-height: 2;
+}
+
+.pg-pair q {
+  display: block;
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.pg-pair > span {
   color: var(--muted);
   font-size: 14px;
 }

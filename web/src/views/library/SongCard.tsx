@@ -49,6 +49,7 @@ export function SongCard({
           </>
         ) : (
           <>
+            {!song.analyzed && <em>Not explained yet</em>}
             <span>{song.artistFurigana?.length ? <Furigana segments={song.artistFurigana} /> : song.artist}</span>
             <button type="button" aria-label={`Delete ${song.title}`} onClick={() => setConfirming(true)}>
               <CrossIcon />

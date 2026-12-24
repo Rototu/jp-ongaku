@@ -10,7 +10,7 @@
 .lib-sorts button {
   flex: none;
   min-height: 44px;
-  padding: 0 16px;
+  padding: 0 13px;
   border: 0;
   border-radius: 14px;
   color: var(--muted);
@@ -37,6 +37,12 @@
   line-height: 2;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.lib-foot em {
+  flex: none;
+  color: var(--amber-text);
+  font-style: normal;
 }
 
 .lib-foot button {

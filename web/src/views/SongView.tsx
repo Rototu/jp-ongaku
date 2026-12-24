@@ -938,6 +938,7 @@ export function SongView({
                     Section {focusVerse + 1} only ✕
                   </button>
                 )}
+                {!detail.analyzed && <span className="tag">Not explained yet</span>}
                 <details className="ph-legend-key">
                   <summary>Colour key</summary>
                   <div className="legend">
@@ -954,9 +955,7 @@ export function SongView({
               <>
                 <div className="legend">
                   <span className="cap">
-                    {focusVerse === null
-                      ? "every section"
-                      : `section ${focusVerse + 1} only`}
+                    {focusVerse !== null && `section ${focusVerse + 1} only`}
                   </span>
                   {focusVerse !== null && (
                     <button
@@ -967,12 +966,17 @@ export function SongView({
                     </button>
                   )}
                   <span className="spacer" />
-                  <RoleKey />
+                  {!detail.analyzed && <span className="tag">Not explained yet</span>}
                 </div>
-
-                <div className="legend" style={{ marginBottom: 8 }}>
-                  <MasteryKey />
-                </div>
+                <details className="song-key">
+                  <summary>Colour key</summary>
+                  <div className="legend">
+                    <RoleKey />
+                  </div>
+                  <div className="legend">
+                    <MasteryKey />
+                  </div>
+                </details>
               </>
             )}
 

@@ -179,7 +179,6 @@
   .ph-review .ph-links button { height: 44px; font-size: 17px; }
   .ph-end h2 { top: 40px; font-size: 48px; }
   .ph-overline { top: 10px; }
-  .ph-end .ph-overline > span { padding: 2px 9px; border-radius: 20px; background: #07160ed9; color: var(--show-paper); }
 
   /* The print lies on its side as well: picture left, words right. */
   .ph-prize { flex-direction: row; }
@@ -201,6 +200,7 @@
 
 /* Its address bar is showing. */
 @media (min-width: 721px) and (max-height: 385px) {
+  .ph-game { --banner: 0.39; }
   .ph-live-set { --act: 0.4; height: 84px; }
   .ph-live-combo { top: 5px; scale: 0.44; }
   .ph-live-set .ph-booth-crowd { height: 36px; }
@@ -294,13 +294,15 @@
 }
 
 @media (min-width: 721px) and (min-height: 541px) and (max-height: 840px) {
+  .ph-game { --banner: 0.94; }
   .ph-game .ph-live-set { --act: 1; }
-  .ph-print { --by-height: 0.87; }
+  .ph-print { --by-height: 0.74; }
 }
 
 @media (min-width: 721px) and (min-height: 541px) and (max-height: 700px) {
+  .ph-game { --banner: 0.76; }
   .ph-game .ph-live-set { --act: 0.76; }
-  .ph-print { --by-height: 0.62; }
+  .ph-print { --by-height: 0.55; }
 }
 
 @container (min-height: 600px) {
