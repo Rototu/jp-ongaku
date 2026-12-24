@@ -638,7 +638,12 @@ export function SongView({
               </span>
               <span className="mono" style={{ fontSize: 12 }}>
                 {detail.titleRomaji ? `${detail.titleRomaji} · ` : ""}
-                {detail.artist} · {detail.lineCount} lines
+                {detail.artistFurigana?.length ? (
+                  <Furigana segments={detail.artistFurigana} />
+                ) : (
+                  detail.artist
+                )}{" "}
+                · {detail.lineCount} lines
               </span>
               {/* The palette carries this too, but a wrong video is something you
                 notice while looking at it, so the control lives next to it. */}
@@ -953,21 +958,23 @@ export function SongView({
 
             {!phone && (
               <>
-                <div className="legend">
-                  <span className="cap">
-                    {focusVerse !== null && `section ${focusVerse + 1} only`}
-                  </span>
-                  {focusVerse !== null && (
-                    <button
-                      className="ghost small"
-                      onClick={() => setFocusVerse(null)}
-                    >
-                      Show the whole song
-                    </button>
-                  )}
-                  <span className="spacer" />
-                  {!detail.analyzed && <span className="tag">Not explained yet</span>}
-                </div>
+                {(focusVerse !== null || !detail.analyzed) && (
+                  <div className="legend">
+                    <span className="cap">
+                      {focusVerse !== null && `section ${focusVerse + 1} only`}
+                    </span>
+                    {focusVerse !== null && (
+                      <button
+                        className="ghost small"
+                        onClick={() => setFocusVerse(null)}
+                      >
+                        Show the whole song
+                      </button>
+                    )}
+                    <span className="spacer" />
+                    {!detail.analyzed && <span className="tag">Not explained yet</span>}
+                  </div>
+                )}
                 <details className="song-key">
                   <summary>Colour key</summary>
                   <div className="legend">

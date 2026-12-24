@@ -415,3 +415,48 @@ html.phone .stage .ph-stage-tb.ph-stage-en.on {
 html.phone .stage .kbd {
   display: none;
 }
+
+/* A phone on its side: the line, its notes side by side, and one row of controls. */
+@media (min-width: 721px) {
+  html.phone .stage .stack-lines {
+    gap: 0;
+  }
+
+  html.phone .stage .stack-lines > .neighbour {
+    display: none;
+  }
+
+  html.phone .stage .stack-lines > .now {
+    min-height: 0;
+    margin-block: auto;
+    gap: 4px;
+  }
+
+  html.phone .stage .big {
+    font-size: 36px;
+  }
+
+  html.phone .stage .band {
+    flex-direction: row;
+    gap: 24px;
+    max-height: 30dvh;
+  }
+
+  html.phone .stage .band .col {
+    flex: 1;
+  }
+
+  html.phone .stage .transport {
+    padding-block: 8px;
+  }
+
+  html.phone .stage .ph-stage-transport {
+    gap: 6px;
+  }
+
+  html.phone .stage .ph-stage-tb,
+  html.phone .stage .ph-stage-tb.ph-stage-play {
+    height: 48px;
+    min-height: 48px;
+  }
+}

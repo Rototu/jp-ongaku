@@ -1,3 +1,4 @@
+import { RubyText } from './RubyText';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Command } from '../lib/shell';
 
@@ -93,7 +94,7 @@ export function CommandPalette({
                 onMouseEnter={() => setCursor(i)}
                 onClick={() => run(cmd)}
               >
-                <span>{cmd.label}</span>
+                <RubyText text={cmd.label} />
                 {cmd.hint && <span className="kbd">{cmd.hint}</span>}
                 {cmd.where && <span className="where">{cmd.where}</span>}
               </li>

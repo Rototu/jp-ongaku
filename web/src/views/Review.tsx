@@ -622,11 +622,11 @@ export function Review({
       const isSpace =
         e.code === "Space" || e.key === " " || e.key === "Spacebar";
 
-      // On a word of the lyric these keys open it.
+      // On a word of the lyric, or a button reached with Tab, these keys press it.
       if (
         (isSpace || e.key === "Enter") &&
         e.target instanceof Element &&
-        e.target.closest(".ph-word")
+        e.target.closest(".ph-word, button:focus-visible")
       )
         return;
 
@@ -707,7 +707,7 @@ export function Review({
   }, [card]);
 
   if (loading) {
-    return <Notice>Shuffling cards…</Notice>;
+    return <Notice onLeave={onDone}>Shuffling cards…</Notice>;
   }
 
   if (error) {

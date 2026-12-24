@@ -303,7 +303,7 @@ button.icon-star.on .ph-icon {
 /* on-forest buttons, used in the sidebar and the dark bars */
 button.forest {
  background: var(--forest-2);
- color: var(--lime);
+ color: var(--on-forest);
  border: 1.5px solid var(--forest-3);
  font-weight: 600;
 }
@@ -710,7 +710,7 @@ h3 {
  width: 14px;
  height: 14px;
  border: 2px solid var(--line);
- border-top-color: var(--edge);
+ border-top-color: var(--lime);
  border-radius: 50%;
  animation: spin 0.7s linear infinite;
 }
@@ -761,7 +761,7 @@ h3 {
 
 .tag.new {
  background: var(--leaf);
- color: var(--white);
+ color: #04240f;
 }
 
 .tag.loan {
@@ -1164,13 +1164,13 @@ rt {
 
 .chip:hover:not(:disabled) {
  background: var(--paper);
- border-color: var(--edge);
+ border-color: var(--faint);
 }
 
 .chip.on {
  background: var(--tile);
  color: var(--lime);
- border-color: var(--edge);
+ border-color: var(--lime);
 }
 
 .chip.mono {

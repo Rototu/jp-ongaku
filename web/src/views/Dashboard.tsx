@@ -151,7 +151,7 @@ export function Dashboard({
                 type="button"
                 onClick={() => onOpenSong(line.songId)}
               >
-                Play
+                Open
               </button>
             </div>
           ))}

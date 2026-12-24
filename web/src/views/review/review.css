@@ -94,6 +94,10 @@
   outline-offset: 0;
 }
 
+.ph-review .ph-typing input:focus-visible {
+  outline-color: var(--lime);
+}
+
 /* Grades wait a moment, so a tap meant for the answer cannot land on them. They must not look disabled. */
 .ph-review button.ph-unarmed:disabled {
   opacity: 1;
@@ -417,6 +421,7 @@
 
 .ph-answer .reason-row div div {
   font-size: 16px !important;
+  color: #405248 !important;
 }
 
 .ph-answer .chips,

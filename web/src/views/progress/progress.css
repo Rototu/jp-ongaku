@@ -144,6 +144,12 @@
   background: var(--canvas);
 }
 
+.songmap .row-song .who .t {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 @media (max-width: 720px) {
   .pg-numbers {
     grid-template-columns: 1fr 1fr;

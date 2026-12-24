@@ -108,29 +108,23 @@
   .ph-topline b { font-size: 16px; line-height: 1.7; }
   .ph-topline rt { font-size: 9px; }
 
-  .ph-live-set { --act: 0.52; height: 116px; border-radius: 0 0 18px 18px; }
-  .ph-live-set .ph-booth-crowd { height: 50px; }
+  .ph-game .ph-live .ph-live-set { --act: 0.52; height: 116px; border-radius: 0 0 18px 18px; }
+  .ph-game .ph-live .ph-booth-crowd { height: 50px; }
 
-  .ph-live-combo {
+  .ph-game .ph-live .ph-live-combo {
     top: 8px;
     left: 16px;
     transform-origin: 0 0;
     scale: 0.56;
   }
 
-  .ph-meter {
+  .ph-game .ph-live .ph-meter {
     height: 32px;
     padding: 0 6px;
     font-size: 16px;
   }
 
   .ph-lamps i { height: 9px; }
-
-  /* Typing needs the room for the keyboard, so those cards never have the show. */
-  .ph-live-low .ph-live-set,
-  .ph-live-low .ph-meter {
-    display: none;
-  }
 
   .ph-live-low + .ph-card .ph-ask,
   .ph-ask { min-height: 42px; padding-top: 2px; font-size: 16px; }
@@ -201,9 +195,9 @@
 /* Its address bar is showing. */
 @media (min-width: 721px) and (max-height: 385px) {
   .ph-game { --banner: 0.39; }
-  .ph-live-set { --act: 0.4; height: 84px; }
-  .ph-live-combo { top: 5px; scale: 0.44; }
-  .ph-live-set .ph-booth-crowd { height: 36px; }
+  .ph-game .ph-live .ph-live-set { --act: 0.4; height: 84px; }
+  .ph-game .ph-live .ph-live-combo { top: 5px; scale: 0.44; }
+  .ph-game .ph-live .ph-booth-crowd { height: 36px; }
   .ph-print { --by-height: 0.84; }
   .ph-end h2 { font-size: 42px; }
 }
@@ -211,7 +205,7 @@
 /* Its keyboard is up: the word and the field, nothing else. */
 @media (min-width: 721px) and (max-height: 260px) {
   .ph-game { grid-template-rows: 0 0 minmax(0, 1fr); }
-  .ph-game .ph-topline, .ph-game .ph-ask { display: none; }
+  .ph-game .ph-topline, .ph-game .ph-live, .ph-game .ph-ask { display: none; }
   .ph-game .ph-card { margin-block: 8px; }
   .ph-game .ph-card .ph-target { flex: 1; min-height: 0; padding-block: 0; }
   .ph-game .ph-answer { display: none; }
@@ -232,7 +226,7 @@
       "top top" 72px
       ". ." minmax(16px, 1fr)
       "card live" auto
-      "card dock" 290px
+      "card dock" clamp(196px, 100dvh - 344px, 290px)
       ". ." minmax(16px, 1.3fr)
       / minmax(0, 1.1fr) minmax(0, 1fr);
     column-gap: 28px;
