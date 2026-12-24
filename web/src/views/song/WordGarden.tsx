@@ -151,7 +151,7 @@ export function WordGarden({ words, onChanged }: { words: SongWord[]; onChanged:
               N4 and above or marked common, and not already in your deck.
             </div>
           </div>
-          <button className="primary" onClick={addAll} disabled={busy}>
+          <button className="forest" onClick={addAll} disabled={busy}>
             {busy ? 'Adding…' : `＋ Add all ${worthKeeping.length}`}
           </button>
         </div>

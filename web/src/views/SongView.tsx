@@ -6,9 +6,8 @@ import { useCommands, useRail } from "../lib/shell";
 import { usePhone } from "../lib/usePhone";
 import { useBackToClose } from "../lib/useBackToClose";
 import { DetailHostProvider } from "../lib/detailHost";
-import { Furigana } from "../components/Furigana";
 import { BackIcon, PauseIcon, PlayIcon } from "../components/icons";
-import { SongReadings } from "../components/RubyText";
+import { SongReadings, TitleText } from "../components/RubyText";
 import { YouTubePlayer, type PlayerHandle } from "../components/YouTubePlayer";
 import { AnkiExportButton } from "../components/AnkiExportButton";
 import { useAnkiExport } from "../lib/useAnkiExport";
@@ -577,11 +576,7 @@ export function SongView({
                 <BackIcon />
               </button>
               <span className="ph-song-title">
-                {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
-                  <Furigana segments={detail.titleFurigana} />
-                ) : (
-                  detail.title
-                )}
+                <TitleText text={detail.title} furigana={detail.titleFurigana} />
               </span>
               <button
                 className="ph-stage"
@@ -630,19 +625,11 @@ export function SongView({
             {!phone && (
               <div className="row" style={{ gap: 10, alignItems: "baseline" }}>
               <span className="title">
-                {detail.titleFurigana && detail.titleFurigana.length > 0 ? (
-                  <Furigana segments={detail.titleFurigana} />
-                ) : (
-                  detail.title
-                )}
+                <TitleText text={detail.title} furigana={detail.titleFurigana} />
               </span>
               <span className="mono" style={{ fontSize: 12 }}>
                 {detail.titleRomaji ? `${detail.titleRomaji} · ` : ""}
-                {detail.artistFurigana?.length ? (
-                  <Furigana segments={detail.artistFurigana} />
-                ) : (
-                  detail.artist
-                )}{" "}
+                <TitleText text={detail.artist} furigana={detail.artistFurigana} />{" "}
                 · {detail.lineCount} lines
               </span>
               {/* The palette carries this too, but a wrong video is something you
@@ -1209,8 +1196,8 @@ export function SongView({
 
         {stage && (
           <Stage
-            title={detail.title}
-            artist={detail.artist}
+            title={<TitleText text={detail.title} furigana={detail.titleFurigana} />}
+            artist={<TitleText text={detail.artist} furigana={detail.artistFurigana} />}
             lines={lines}
             activeIdx={activeIdx}
             player={player}

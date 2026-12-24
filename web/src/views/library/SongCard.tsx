@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { api, type LibrarySong } from '../../lib/api';
 import { Pips } from '../../components/bits';
-import { Furigana } from '../../components/Furigana';
+import { TitleText } from '../../components/RubyText';
 import { CrossIcon } from '../../components/icons';
 import { SongTile } from '../../components/SongTile';
 import type { SongMapRow } from '../../../../shared/types';
@@ -50,7 +50,7 @@ export function SongCard({
         ) : (
           <>
             {song.analyzed ? (
-              <span>{song.artistFurigana?.length ? <Furigana segments={song.artistFurigana} /> : song.artist}</span>
+              <TitleText text={song.artist} furigana={song.artistFurigana} />
             ) : (
               <em>Not explained yet</em>
             )}

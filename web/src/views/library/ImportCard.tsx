@@ -7,7 +7,7 @@ import {
 } from '../../lib/api';
 import { Art } from '../../components/bits';
 import { usePhone } from '../../lib/usePhone';
-import { TitleText } from '../../components/Furigana';
+import { TitleText } from '../../components/RubyText';
 
 /** True for text the import field should treat as a video rather than a title. */
 export function isYoutubeLink(text: string): boolean {

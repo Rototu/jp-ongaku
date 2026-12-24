@@ -257,23 +257,6 @@ export function Review({
     setPeek(!peek);
   }, [peek]);
 
-  // While the jackpot is open the review behind it is inert, not just covered.
-  useEffect(() => {
-    const page = pageRef.current;
-    if (!page) return;
-    if (jackpot) {
-      page.setAttribute("inert", "");
-      page.setAttribute("aria-hidden", "true");
-    } else {
-      page.removeAttribute("inert");
-      page.removeAttribute("aria-hidden");
-    }
-    return () => {
-      page.removeAttribute("inert");
-      page.removeAttribute("aria-hidden");
-    };
-  }, [jackpot]);
-
   const recordVerdict = useCallback(
     (source: VerdictSource, feedback: boolean): VerdictOutcome => {
       const previousCombo = juiceRef.current.combo;
@@ -606,6 +589,41 @@ export function Review({
     sheet: wordSheet,
   } = useWordSheet(breakdown, revealed && !jackpot);
 
+  // While the jackpot or a word is open, the review behind it is inert, not just covered.
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    if (jackpot || sheetOpen) {
+      page.setAttribute("inert", "");
+      page.setAttribute("aria-hidden", "true");
+    } else {
+      page.removeAttribute("inert");
+      page.removeAttribute("aria-hidden");
+    }
+    return () => {
+      page.removeAttribute("inert");
+      page.removeAttribute("aria-hidden");
+    };
+  }, [jackpot, sheetOpen]);
+
+  // Whether focus got where it is with Tab. `:focus-visible` cannot tell: Chrome
+  // also matches it on a clicked button once any key is pressed.
+  const tabbed = useRef(false);
+  useEffect(() => {
+    const onTab = (e: KeyboardEvent) => {
+      if (e.key === "Tab") tabbed.current = true;
+    };
+    const onPointer = () => {
+      tabbed.current = false;
+    };
+    window.addEventListener("keydown", onTab, true);
+    window.addEventListener("pointerdown", onPointer, true);
+    return () => {
+      window.removeEventListener("keydown", onTab, true);
+      window.removeEventListener("pointerdown", onPointer, true);
+    };
+  }, []);
+
   // --- keyboard -------------------------------------------------------------
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -625,8 +643,9 @@ export function Review({
       // On a word of the lyric, or a button reached with Tab, these keys press it.
       if (
         (isSpace || e.key === "Enter") &&
+        tabbed.current &&
         e.target instanceof Element &&
-        e.target.closest(".ph-word, button:focus-visible")
+        e.target.closest(".ph-word, button")
       )
         return;
 

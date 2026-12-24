@@ -498,6 +498,10 @@ select:focus {
  color: var(--sage-dim);
 }
 
+.sidebar-foot .status.off {
+ color: var(--coral-text);
+}
+
 .sidebar-foot .hint {
  font-family: var(--mono);
  font-size: 10px;
@@ -700,7 +704,7 @@ h3 {
 
 .notice {
  background: var(--lime-pale);
- border: 2px dashed var(--edge);
+ border: 2px dashed var(--line);
  border-radius: var(--radius-sm);
  padding: 11px 14px;
 }
@@ -786,7 +790,7 @@ h3 {
 
 .tag.outline {
  background: var(--tile);
- border: 1.5px solid var(--edge);
+ border: 1.5px solid var(--line);
  color: var(--text);
 }
 
@@ -871,7 +875,7 @@ button.dark .kbd {
 }
 
 .ring.low > span {
- color: #6b7a63;
+ color: var(--muted);
 }
 
 /* art placeholder for songs with no cover */
@@ -1817,7 +1821,7 @@ rt {
 
 .word-card.songonly {
  background: var(--lime-pale);
- border: 2px dashed var(--edge);
+ border: 2px dashed var(--line);
  box-shadow: none;
 }
 
@@ -1896,8 +1900,8 @@ rt {
 }
 
 .spine button.on {
- background: var(--lime);
- color: var(--ink);
+ background: var(--forest-3);
+ color: var(--lime);
  font-weight: 800;
 }
 

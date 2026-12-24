@@ -3,7 +3,7 @@ import { api } from '../lib/api';
 import { useAsync } from '../lib/useAsync';
 import { useCommands } from '../lib/shell';
 import { Furigana } from '../components/Furigana';
-import { RubyText } from '../components/RubyText';
+import { RubyText, TitleText } from '../components/RubyText';
 import { duration, knowledgeClass } from '../components/bits';
 import type { ReviewOptions } from './Review';
 import type { SongMapRow, TroubleCluster } from '../../../shared/types';
@@ -115,7 +115,7 @@ export function Dashboard({
         <div className="stack">
           <header className="pg-head">
             <h2>Easy to mix up</h2>
-            {!!trouble.data?.clusters?.length && (
+            {!!trouble.data?.leeches.length && (
               <button type="button" onClick={() => onReview({ leeches: true, title: 'Trouble drill' })}>
                 Drill
               </button>
@@ -177,11 +177,7 @@ function SongMapRowView({
     >
       <span className="who">
         <span className="t">
-          {row.titleFurigana && row.titleFurigana.length > 0 ? (
-            <Furigana segments={row.titleFurigana} />
-          ) : (
-            row.title
-          )}
+          <TitleText text={row.title} furigana={row.titleFurigana} />
         </span>
       </span>
       <span className="cells">
@@ -206,7 +202,7 @@ function Pair({ cluster }: { cluster: TroubleCluster }) {
   return (
     <div className={cluster.items.join('').length > 10 ? 'pg-pair long' : 'pg-pair'}>
       <b>
-        <RubyText text={cluster.items.join(' ・ ')} />
+        <RubyText text={cluster.items.join(' ⇄ ')} />
       </b>
       <span>missed {cluster.lapses}×</span>
       {cluster.reason && (

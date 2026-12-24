@@ -365,6 +365,7 @@ html.phone .lyric .chunk .mastery > span {
 }
 
 html.phone .lyric .stamp {
+  position: relative;
   min-height: 0;
   display: inline;
   margin-right: 6px;
@@ -378,6 +379,13 @@ html.phone .lyric .stamp {
   letter-spacing: 0;
   color: var(--faint);
   vertical-align: baseline;
+}
+
+/* A thumb-sized target around small type. Words after it sit on top. */
+html.phone .lyric button.stamp::after {
+  content: "";
+  position: absolute;
+  inset: -15px -6px -15px -12px;
 }
 
 html.phone .lyric .lyric-head {
