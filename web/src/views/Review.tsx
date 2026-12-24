@@ -584,8 +584,8 @@ export function Review({
       api.grade(card.id, quality, ms, given, facts);
       if (quality >= 3 && firstAsked?.srs.reps === 0) setLearned((n) => n + 1);
       if (quality < 3) {
-        const next = afterAnswer(card, quality);
-        setSession((s) => s && withRepeat(s, pos, next.card, next.preview));
+        const next = afterAnswer(card.srs, quality);
+        setSession((s) => s && withRepeat(s, pos, next.srs, next.preview));
       }
       setSessionXp((n) => n + xpFor(facts ?? selfFacts(quality)));
       if (facts) {
