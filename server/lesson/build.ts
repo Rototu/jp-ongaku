@@ -161,14 +161,6 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
         input.context?.trim() || null,
         songId,
       );
-      // Lines are updated in place rather than deleted and re-inserted.
-      // Deleting them would cascade to cards and from there to reviews,
-      // throwing away the user's history the moment they re-import a song to
-      // pick up better or newly synced lyrics.
-      db.prepare('DELETE FROM lines WHERE song_id = ? AND idx >= ?').run(
-        songId,
-        input.lines.length,
-      );
     } else {
       const res = db
         .prepare(
@@ -195,6 +187,10 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
       songId = Number(res.lastInsertRowid);
     }
 
+    // Lines are updated in place rather than deleted and re-inserted.
+    // Deleting them would cascade to cards and from there to reviews,
+    // throwing away the user's history the moment they re-import a song to
+    // pick up better or newly synced lyrics.
     const insLine = db.prepare(
       `INSERT INTO lines (song_id, idx, text, time_ms, verse_idx, tokens)
        VALUES (?, ?, ?, ?, ?, ?)
@@ -235,6 +231,10 @@ export async function buildLesson(input: BuildInput): Promise<BuildResult> {
       ? pruneStale(db, songId, built)
       : { cardsPruned: 0, linksPruned: 0, movedTo };
     movedTo = pruned.movedTo;
+    // Lines past the end of the new lyrics go last, once no card needs them.
+    const { length } = input.lines;
+    for (const id of freeLines(db, songId, length)) movedTo.add(id);
+    db.prepare('DELETE FROM lines WHERE song_id = ? AND idx >= ?').run(songId, length);
 
     stats = {
       wordsEnrolled: built.wordsEnrolled,
@@ -593,7 +593,7 @@ function materialize(
  * reviews still count for the streak and the XP. It is cut loose from the song, so
  * that nothing takes it for a card in use and the same card can be made again.
  */
-function removeCards(db: Db, ids: number[]): void {
+export function removeCards(db: Db, ids: number[]): void {
   const answered = db.query<{ n: number }, [number]>(
     'SELECT COUNT(*) AS n FROM reviews WHERE card_id = ?',
   );
@@ -608,6 +608,62 @@ function removeCards(db: Db, ids: number[]): void {
          dedupe_key = 'retired:' || id WHERE id = ?`,
     ).run(id);
   }
+}
+
+/**
+ * Clears the cards off a song's lines from `fromIdx` on, before those lines are
+ * deleted: a deleted line takes its cards with it, answered or not. A word that is
+ * still sung elsewhere takes its cards there, to its own song first. The rest is
+ * removed. Returns the other songs that received a card.
+ */
+function freeLines(db: Db, songId: number, fromIdx: number): Set<number> {
+  const cards = db
+    .query<{ id: number; kind: string; word_id: number | null; song_id: number | null }, [number, number]>(
+      `SELECT c.id, c.kind, c.word_id, c.song_id FROM cards c JOIN lines l ON l.id = c.line_id
+       WHERE l.song_id = ? AND l.idx >= ?`,
+    )
+    .all(songId, fromIdx);
+  const nextLink = db.query<{ song_id: number; line_id: number }, [number, number, number, number | null]>(
+    `SELECT ws.song_id, ws.line_id FROM word_songs ws JOIN lines l ON l.id = ws.line_id
+     WHERE ws.word_id = ? AND NOT (l.song_id = ? AND l.idx >= ?)
+     ORDER BY ws.song_id IS ? DESC, ws.line_id LIMIT 1`,
+  );
+  const move = db.prepare('UPDATE cards SET song_id = ?, line_id = ? WHERE id = ?');
+  const movedTo = new Set<number>();
+  for (const card of cards) {
+    // An old fill-in-the-blank card is about its line, not only about its word.
+    const next =
+      card.word_id === null || card.kind === 'cloze'
+        ? null
+        : nextLink.get(card.word_id, songId, fromIdx, card.song_id);
+    if (!next) {
+      removeCards(db, [card.id]);
+      continue;
+    }
+    move.run(next.song_id, next.line_id, card.id);
+    if (next.song_id !== songId) movedTo.add(next.song_id);
+  }
+  return movedTo;
+}
+
+/**
+ * Deletes a song with its lesson. Words that only this song has go with it. The
+ * reviews stay, because they count for the streak and the XP.
+ */
+export async function deleteSong(songId: number): Promise<boolean> {
+  const db = getDb();
+  const movedTo = new Set<number>();
+  let deleted = false;
+  db.transaction(() => {
+    const pruned = pruneStale(db, songId, { keys: new Set(), wordLinks: new Set() });
+    for (const id of [...pruned.movedTo, ...freeLines(db, songId, 0)]) movedTo.add(id);
+    const left = db.query<{ id: number }, [number]>('SELECT id FROM cards WHERE song_id = ?').all(songId);
+    removeCards(db, left.map((c) => c.id));
+    deleted = db.prepare('DELETE FROM songs WHERE id = ?').run(songId).changes > 0;
+  })();
+  // A card that went to another song is written for that song: its line, its meaning.
+  for (const id of movedTo) await rebuildLesson(id);
+  return deleted;
 }
 
 interface StoredWord {

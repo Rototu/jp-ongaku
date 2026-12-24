@@ -16,7 +16,7 @@ import * as providers from "../lyrics/providers";
 import { hasJapanese, NotFound, type FetchedLyrics, type LyricHit } from "../lyrics/rank";
 import * as youtube from "../lyrics/youtube";
 import { parseLrc, parsePlain } from "../lyrics/lrc";
-import { buildLesson, lineFurigana } from "../lesson/build";
+import { buildLesson, deleteSong, lineFurigana, removeCards } from "../lesson/build";
 import { seedKatakanaDeck, katakanaDeckSize } from "../lesson/kana-deck";
 import { kanaChoices } from "../lesson/kana-choices";
 import { buildVocabChoices, tooAlike } from "../srs/vocab-choices";
@@ -481,10 +481,8 @@ api.get("/songs/:id", (c) => {
   return c.json(detail);
 });
 
-api.delete("/songs/:id", (c) => {
-  const id = Number(c.req.param("id"));
-  const res = getDb().prepare("DELETE FROM songs WHERE id = ?").run(id);
-  return c.json({ deleted: res.changes > 0 });
+api.delete("/songs/:id", async (c) => {
+  return c.json({ deleted: await deleteSong(Number(c.req.param("id"))) });
 });
 
 api.post("/songs/:id/anki-export", async (c) => {
@@ -683,23 +681,17 @@ export function rebuildListeningCards(songId: number) {
 
 /**
  * Drops a song's listening cards, for when its video is taken away. Their whole
- * prompt is a clip of that video, so without it there is nothing to answer; the
- * srs rows and review history go with them by foreign key.
+ * prompt is a clip of that video, so without it there is nothing to answer.
  */
 export function removeListeningCards(songId: number): number {
   const db = getDb();
-  // Counted before the delete: `changes` also takes in the srs and review rows
-  // that cascade, so it would report a multiple of the cards actually removed.
-  const doomed =
-    db
-      .query<{ n: number }, [number]>(
-        "SELECT COUNT(*) AS n FROM cards WHERE song_id = ? AND kind = 'listening'",
-      )
-      .get(songId)?.n ?? 0;
-  db.prepare("DELETE FROM cards WHERE song_id = ? AND kind = 'listening'").run(
-    songId,
-  );
-  return doomed;
+  const cards = db
+    .query<{ id: number }, [number]>(
+      "SELECT id FROM cards WHERE song_id = ? AND kind = 'listening'",
+    )
+    .all(songId);
+  db.transaction(() => removeCards(db, cards.map((c) => c.id)))();
+  return cards.length;
 }
 
 api.get("/songs/:id/words", (c) => {

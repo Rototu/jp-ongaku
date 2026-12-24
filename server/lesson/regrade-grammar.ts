@@ -1,5 +1,6 @@
 import { getDb } from '../db';
 import type { AnalyzedToken } from '../nlp/tokenize';
+import { removeCards } from './build';
 import { PATTERNS, markerPresent } from '../nlp/grammar';
 import type { CardFront } from '../../shared/types';
 
@@ -52,10 +53,7 @@ export function pruneMismatchedGrammarCards(): { removed: number; checked: numbe
   }
 
   if (doomed.length > 0) {
-    const placeholders = doomed.map(() => '?').join(',');
-    db.transaction(() => {
-      db.prepare(`DELETE FROM cards WHERE id IN (${placeholders})`).run(...doomed);
-    })();
+    db.transaction(() => removeCards(db, doomed))();
   }
 
   return { removed: doomed.length, checked: rows.length };
