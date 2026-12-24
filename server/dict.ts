@@ -180,6 +180,35 @@ class Dict {
   }
 
   /**
+   * The entry that is written `headword` and can be read `reading`, or nothing.
+   * The entry filed under that spelling wins: 虹 is also slang for 二次.
+   */
+  find(headword: string, reading: string): DictEntryLite | undefined {
+    const entries = this.entriesFor(headword).filter(
+      (e) => e.reading === reading || this.isReadingOf(e.id, reading),
+    );
+    return entries.find((e) => e.headword === headword) ?? entries[0];
+  }
+
+  /**
+   * Whether people write this word in kana, whatever the dictionary files it under.
+   * Of several such words that sound the same only the most common one counts, so
+   * that いる is always 居る and never 要る.
+   */
+  usuallyKana(entry: DictEntryLite): boolean {
+    const written = this.entriesFor(entry.reading).filter(
+      (e) => e.reading === entry.reading && !!e.senses[0]?.misc.includes('uk'),
+    );
+    return written[0]?.id === entry.id;
+  }
+
+  private isReadingOf(entryId: string, reading: string): boolean {
+    return !!this.db
+      ?.query("SELECT 1 FROM terms WHERE entry_id = ? AND term = ? AND kind = 'kana'")
+      .get(entryId, reading);
+  }
+
+  /**
    * Best entry for a word.
    *
    * Tries the dictionary form first (走る beats the noun 走り for a conjugated

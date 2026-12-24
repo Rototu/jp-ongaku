@@ -13,7 +13,7 @@ import { rebuildLesson } from './build';
  * than on every boot. Bump `BUILD_GENERATION` whenever the builder's output
  * changes for lyrics it has already seen.
  */
-const BUILD_GENERATION = '2';
+const BUILD_GENERATION = '3';
 
 const SETTING_KEY = 'lesson_build_generation';
 

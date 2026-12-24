@@ -7,7 +7,7 @@ import { REPLICA_DB, USER_DB, ensureDirs, remoteDbConfig } from "./paths";
  * back up by hand.
  */
 
-const SCHEMA_VERSION = 10;
+const SCHEMA_VERSION = 11;
 
 export { SCHEMA_VERSION };
 
@@ -77,6 +77,7 @@ function migrate(d: Db) {
   // v9 adds the xp_events table, which createBaseSchema above already
   // covers — a new table needs no step of its own.
   addReviewClientIdColumn(d); // v10
+  // v11 adds the line_words table, which createBaseSchema above already covers.
 
   // Fill-in-the-blank cards are gone: they tested the lyric, not the language.
   // Without a schedule they are never served or counted. The card rows stay,
@@ -257,6 +258,15 @@ function createBaseSchema(d: Db) {
       loanword   INTEGER NOT NULL DEFAULT 0,
       created_at TEXT NOT NULL,
       UNIQUE (lemma, reading)
+    );
+
+    -- Which dictionary words a line really has, checked against the whole line.
+    -- A line that is right as it stands has a row with an empty list.
+    CREATE TABLE IF NOT EXISTS line_words (
+      line_id    INTEGER PRIMARY KEY REFERENCES lines(id) ON DELETE CASCADE,
+      words      TEXT NOT NULL,
+      source     TEXT NOT NULL,
+      updated_at TEXT NOT NULL
     );
 
     -- Which songs a word appears in, and where it was first seen.

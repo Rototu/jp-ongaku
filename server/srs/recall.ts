@@ -35,6 +35,54 @@ function parse<T>(text: string, fallback: T): T {
   }
 }
 
+interface WordRow {
+  lemma: string;
+  reading: string;
+  romaji: string;
+  furigana: string;
+  glosses: string;
+}
+
+/** Both sides of a word's recall card, or null for a word that has no clue to give. */
+function recallFace(row: WordRow): { front: CardFront; back: CardBack } | null {
+  const glosses = parse<string[]>(row.glosses, []);
+  // A gloss that is the word in romaji — "sushi" for 寿司, "karaoke" for
+  // カラオケ — is the answer printed on the question. Those go, and a word
+  // with nothing else to say for itself gets no recall card.
+  const reading = normalizeReading(row.reading);
+  const clues = glosses.filter((g) => normalizeReading(typedToKana(g.toLowerCase())) !== reading);
+  if (clues.length === 0) return null;
+  return {
+    // The front carries the meaning and nothing else: no headword, no ruby,
+    // no romaji. Any of those is the answer.
+    front: { prompt: PROMPT, meaning: clues.slice(0, 3).join('; ') },
+    back: {
+      answer: row.lemma,
+      reading: row.reading,
+      romaji: row.romaji,
+      furigana: parse<FuriganaSegment[]>(row.furigana, []),
+      glosses,
+    },
+  };
+}
+
+/** Rewrites a word's recall card, if it has one, after the word itself was corrected. */
+export function refreshRecallCard(wordId: number): void {
+  const db = getDb();
+  const row = db
+    .query<WordRow, [number]>(
+      'SELECT lemma, reading, romaji, furigana, glosses FROM words WHERE id = ?',
+    )
+    .get(wordId);
+  const face = row && recallFace(row);
+  if (!face) return;
+  db.prepare('UPDATE cards SET front = ?, back = ? WHERE dedupe_key = ?').run(
+    JSON.stringify(face.front),
+    JSON.stringify(face.back),
+    `recall:${wordId}`,
+  );
+}
+
 /**
  * Creates the recall cards whose vocabulary card has earned one.
  *
@@ -52,12 +100,7 @@ export function unlockRecallCards(wordId?: number): number {
         word_id: number;
         song_id: number | null;
         line_id: number | null;
-        lemma: string;
-        reading: string;
-        romaji: string;
-        furigana: string;
-        glosses: string;
-      },
+      } & WordRow,
       { $days: number; $word: number | null }
     >(
       `SELECT c.word_id, c.song_id, c.line_id,
@@ -89,35 +132,15 @@ export function unlockRecallCards(wordId?: number): number {
   const now = nowIso();
   db.transaction(() => {
     for (const row of rows) {
-      const glosses = parse<string[]>(row.glosses, []);
-      // A gloss that is the word in romaji — "sushi" for 寿司, "karaoke" for
-      // カラオケ — is the answer printed on the question. Those go, and a word
-      // with nothing else to say for itself gets no recall card.
-      const reading = normalizeReading(row.reading);
-      const clues = glosses.filter(
-        (g) => normalizeReading(typedToKana(g.toLowerCase())) !== reading,
-      );
-      if (clues.length === 0) continue;
-      // The front carries the meaning and nothing else: no headword, no ruby,
-      // no romaji. Any of those is the answer.
-      const front: CardFront = {
-        prompt: PROMPT,
-        meaning: clues.slice(0, 3).join('; '),
-      };
-      const back: CardBack = {
-        answer: row.lemma,
-        reading: row.reading,
-        romaji: row.romaji,
-        furigana: parse<FuriganaSegment[]>(row.furigana, []),
-        glosses,
-      };
+      const face = recallFace(row);
+      if (!face) continue;
       const card = insCard.get(
         row.song_id,
         row.line_id,
         row.word_id,
         `recall:${row.word_id}`,
-        JSON.stringify(front),
-        JSON.stringify(back),
+        JSON.stringify(face.front),
+        JSON.stringify(face.back),
         now,
       ) as { id: number } | null;
       if (!card) continue;

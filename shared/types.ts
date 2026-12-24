@@ -47,6 +47,8 @@ export interface DictEntryLite {
   freqRank: number | null;
   senses: DictSense[];
   jlpt: number | null;
+  /** The dictionary's kanji spelling, when `headword` is the kana the word is usually written in. */
+  kanjiForm?: string;
 }
 
 export interface DictSense {

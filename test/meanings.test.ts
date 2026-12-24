@@ -45,9 +45,9 @@ describe('word class', () => {
 
   test('kana spellings that used to resolve to the wrong entry still hold', async () => {
     const iu = await tokenizeLine('いつか');
-    expect(iu[0]?.entry?.headword).toBe('何時か');
+    expect(iu[0]?.entry).toMatchObject({ headword: 'いつか', kanjiForm: '何時か' });
     const naru = await tokenizeLine('なる');
-    expect(naru[0]?.entry?.headword).toBe('成る');
+    expect(naru[0]?.entry).toMatchObject({ headword: 'なる', kanjiForm: '成る' });
   });
 });
 
