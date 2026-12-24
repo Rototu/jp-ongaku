@@ -102,6 +102,15 @@ describe('a corrected line', () => {
     expect(wordsOf(song).find((w) => w.lemma === '虹')!.glosses).toEqual(['rainbow']);
   });
 
+  test('takes a word in kana for the common one, not for a particle', async () => {
+    const line = '猫のように歩く';
+    const song = await importSong(line);
+    saveLineWords(lineId(song), [correct('よう', line, 'よう', 'よう', ['like'])], 'hand');
+    await rebuildLesson(song);
+    const { glosses } = wordsOf(song).find((w) => w.lemma === 'よう')!;
+    expect(glosses).toEqual(expect.arrayContaining(['like', 'appearing ...']));
+  });
+
   test('teaches nothing where there is no word', async () => {
     const song = await importSong(LINE);
     saveLineWords(lineId(song), [correct('虹', LINE, null)], 'hand');

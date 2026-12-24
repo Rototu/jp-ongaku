@@ -181,13 +181,15 @@ class Dict {
 
   /**
    * The entry that is written `headword` and can be read `reading`, or nothing.
-   * The entry filed under that spelling wins: 虹 is also slang for 二次.
+   * The entry filed under that spelling wins: 虹 is also slang for 二次. In kana
+   * the word usually written so comes first: こと is 事 before it is a particle.
    */
   find(headword: string, reading: string): DictEntryLite | undefined {
     const entries = this.entriesFor(headword).filter(
       (e) => e.reading === reading || this.isReadingOf(e.id, reading),
     );
-    return entries.find((e) => e.headword === headword) ?? entries[0];
+    const inKana = headword === reading ? entries.find((e) => this.usuallyKana(e)) : undefined;
+    return inKana ?? entries.find((e) => e.headword === headword) ?? entries[0];
   }
 
   /**
